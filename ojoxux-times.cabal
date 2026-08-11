@@ -26,6 +26,7 @@ library
       Handler.Home
       Import
       Import.NoFoundation
+      Model.Reaction
       Model.Schema
       Settings
       Settings.StaticFiles
