@@ -1,50 +1,23 @@
+$# scaffold の Bootstrap 前提のマークアップは削除した。
+$# CSS を同梱していないので、クラス名だけ残しても意味を持たない。
+$# スタイルは style/base ブランチで自前の Lucius を書く。
 
-<!-- Static navbar -->
-<nav .navbar.navbar-default.navbar-static-top>
-    <div .container>
-        <div .navbar-header>
-            <button type="button" .navbar-toggle.collapsed data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
-                <span class="sr-only">Toggle navigation
-                <span class="icon-bar">
-                <span class="icon-bar">
-                <span class="icon-bar">
+<header .site-header>
+  <a .site-title href=@{HomeR}>times
 
-        <div #navbar .collapse.navbar-collapse>
-            <ul .nav.navbar-nav>
-                $forall MenuItem label route _ <- navbarLeftFilteredMenuItems
-                    <li :Just route == mcurrentRoute:.active>
-                        <a href="@{route}">#{label}
+  <nav .site-nav>
+    $maybe (_, user) <- muser
+      <span .me>
+        $maybe avatar <- userAvatarUrl user
+          <img .me-avatar src=#{avatar} alt="" width=20 height=20>
+        #{userLogin user}
+      <form method=post action=@{AuthR LogoutR} .logout-form>
+        ^{csrfField}
+        <button type=submit .linklike>ログアウト
+    $nothing
+      <a href=@{AuthR LoginR}>ログイン
 
-            <ul .nav.navbar-nav.navbar-right>
-                $forall MenuItem label route _ <- navbarRightFilteredMenuItems
-                    <li :Just route == mcurrentRoute:.active>
-                        <a href="@{route}">#{label}
+$maybe msg <- mmsg
+  <div .flash>#{msg}
 
-<!-- Page Contents -->
-
-<div .container>
-    $if not $ Just HomeR == mcurrentRoute
-        <ul .breadcrumb>
-            $forall bc <- parents
-                <li>
-                    <a href="@{fst bc}">#{snd bc}
-
-            <li .active>#{title}
-
-    $maybe msg <- mmsg
-      <div .alert.alert-info #message>#{msg}
-
-
-$if (Just HomeR == mcurrentRoute)
-    ^{widget}
-$else
-    <div .container>
-        <div .row>
-            <div .col-md-12>
-                ^{widget}
-
-<!-- Footer -->
-<footer .footer>
-    <div .container>
-        <p .text-muted>
-            #{appCopyright $ appSettings master}
+^{widget}
