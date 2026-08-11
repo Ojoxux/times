@@ -144,6 +144,7 @@ test-suite ojoxux-times-test
   main-is: Spec.hs
   other-modules:
       Handler.CommonSpec
+      ServiceTestSupport
       Model.TimelineSpec
       Support.EmojiSpec
       Support.MarkdownSpec
