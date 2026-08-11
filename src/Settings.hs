@@ -59,8 +59,8 @@ data AppSettings = AppSettings
     , appAnalytics              :: Maybe Text
     -- ^ Google Analytics code
 
-    , appAuthDummyLogin         :: Bool
-    -- ^ Indicate if auth dummy login should be enabled.
+    -- appAuthDummyLogin は削除した。認証は GitHub OAuth のみで、
+    -- dummy ログインを有効にする経路を設定として残さない。
 
     -- 秘密情報。全て環境変数から与える（config/settings.yml 参照）。
     -- セッション鍵はここに無い。envClientSessionBackend が環境変数を
@@ -96,8 +96,6 @@ instance FromJSON AppSettings where
 
         appCopyright              <- o .:  "copyright"
         appAnalytics              <- o .:? "analytics"
-
-        appAuthDummyLogin         <- o .:? "auth-dummy-login"      .!= dev
 
         -- .:? で受けるのは compileTimeAppSettings が環境変数なしで
         -- この YAML をパースするため。"_env:NAME:" の空デフォルトは

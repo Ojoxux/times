@@ -8,4 +8,3 @@ database:
   #   database: "_env:SQLITE_DATABASE:ojoxux-times_test.sqlite3"
   database: ojoxux-times_test.sqlite3
 
-auth-dummy-login: true
