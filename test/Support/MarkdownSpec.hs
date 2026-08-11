@@ -23,3 +23,29 @@ spec = describe "Support.Markdown の描画" $ do
 
     it "コードブロックを pre にする" $
         renderMarkdownText "```\nfoo\n```" `shouldSatisfy` isInfixOf "<pre>"
+
+    describe "サニタイズ" $ do
+
+        it "script タグを通さない" $
+            renderMarkdownText "<script>alert(1)</script>"
+                `shouldNotSatisfy` isInfixOf "<script>"
+
+        it "img の onerror を除去する" $
+            renderMarkdownText "<img src=x onerror=alert(1)>"
+                `shouldNotSatisfy` isInfixOf "onerror"
+
+        it "javascript: スキームのリンクを通さない" $
+            renderMarkdownText "[x](javascript:alert(1))"
+                `shouldNotSatisfy` isInfixOf "javascript:"
+
+        it "iframe を通さない" $
+            renderMarkdownText "<iframe src=\"https://evil.example\"></iframe>"
+                `shouldNotSatisfy` isInfixOf "<iframe"
+
+        it "onclick 属性を除去する" $
+            renderMarkdownText "<div onclick=\"steal()\">x</div>"
+                `shouldNotSatisfy` isInfixOf "onclick"
+
+        it "data: スキームの img を通さない" $
+            renderMarkdownText "![x](data:text/html;base64,PHNjcmlwdD4=)"
+                `shouldNotSatisfy` isInfixOf "data:text/html"
