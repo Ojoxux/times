@@ -7,6 +7,7 @@
 --   Post を作らないこと。
 module Service.Posting
     ( create
+    , reply
     ) where
 
 import Data.Text (Text)
@@ -20,3 +21,22 @@ create :: ConnectionPool -> UserId -> Text -> IO PostId
 create pool authorId body = do
     now <- getCurrentTime
     runSqlPool (insert (Post authorId Nothing body now now Nothing)) pool
+
+-- | 返信を作る。
+--
+--   target が既に返信だった場合、その親を引き継ぐ。これによりスレッドの
+--   深さは常に1に保たれる（Slack と同じ挙動）。
+--   target が存在しない場合は Nothing。
+reply :: ConnectionPool -> UserId -> PostId -> Text -> IO (Maybe PostId)
+reply pool authorId target body = do
+    now <- getCurrentTime
+    runSqlPool (go now) pool
+  where
+    go now = do
+        mTarget <- get target
+        case mTarget of
+            Nothing -> pure Nothing
+            Just t  -> do
+                -- target が返信ならその親を、ルートなら target 自身を親にする
+                let root = maybe target id (postParentId t)
+                Just <$> insert (Post authorId (Just root) body now now Nothing)
