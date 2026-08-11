@@ -81,6 +81,7 @@ library
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
+    , yesod-auth-oauth2
     , yesod-core >=1.6
     , yesod-form >=1.6
     , yesod-static >=1.6
@@ -136,6 +137,7 @@ executable ojoxux-times
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
+    , yesod-auth-oauth2
     , yesod-core >=1.6
     , yesod-form >=1.6
     , yesod-static >=1.6
@@ -205,6 +207,7 @@ test-suite ojoxux-times-test
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
+    , yesod-auth-oauth2
     , yesod-core >=1.6
     , yesod-form >=1.6
     , yesod-static >=1.6
