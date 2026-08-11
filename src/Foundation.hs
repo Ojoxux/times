@@ -45,15 +45,9 @@ data App = App
     , appLogger      :: Logger
     }
 
-data MenuItem = MenuItem
-    { menuItemLabel :: Text
-    , menuItemRoute :: Route App
-    , menuItemAccessCallback :: Bool
-    }
-
-data MenuTypes
-    = NavbarLeft MenuItem
-    | NavbarRight MenuItem
+-- scaffold の MenuItem / MenuTypes は削除した。
+-- Bootstrap の navbar を組み立てるための型で、自前のヘッダに置き換えた際に
+-- 使わなくなった。ヘッダは templates/default-layout.hamlet で直接書く。
 
 -- This is where we define all of the routes in our application. For a full
 -- explanation of the syntax, please see:
@@ -133,48 +127,19 @@ instance Yesod App where
 
     defaultLayout :: Widget -> Handler Html
     defaultLayout widget = do
-        master <- getYesod
-        mmsg <- getMessage
-
+        mmsg  <- getMessage
         muser <- maybeAuthPair
-        mcurrentRoute <- getCurrentRoute
 
         -- htmx に渡す CSRF トークン。body に一度だけ置いて配下に継承させる。
         mtoken <- reqToken <$> getRequest
 
-        -- Get the breadcrumbs, as defined in the YesodBreadcrumbs instance.
-        (title, parents) <- breadcrumbs
+        -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
+        -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
+        -- どれも使わなくなったため。ヘッダは default-layout.hamlet で直接書く。
 
-        -- Define the menu items of the header.
-        let menuItems =
-                [ NavbarLeft $ MenuItem
-                    { menuItemLabel = "Home"
-                    , menuItemRoute = HomeR
-                    , menuItemAccessCallback = True
-                    }
-                , NavbarRight $ MenuItem
-                    { menuItemLabel = "Login"
-                    , menuItemRoute = AuthR LoginR
-                    , menuItemAccessCallback = isNothing muser
-                    }
-                , NavbarRight $ MenuItem
-                    { menuItemLabel = "Logout"
-                    , menuItemRoute = AuthR LogoutR
-                    , menuItemAccessCallback = isJust muser
-                    }
-                ]
-
-        let navbarLeftMenuItems = [x | NavbarLeft x <- menuItems]
-        let navbarRightMenuItems = [x | NavbarRight x <- menuItems]
-
-        let navbarLeftFilteredMenuItems = [x | x <- navbarLeftMenuItems, menuItemAccessCallback x]
-        let navbarRightFilteredMenuItems = [x | x <- navbarRightMenuItems, menuItemAccessCallback x]
-
-        -- We break up the default layout into two components:
-        -- default-layout is the contents of the body tag, and
-        -- default-layout-wrapper is the entire page. Since the final
-        -- value passed to hamletToRepHtml cannot be a widget, this allows
-        -- you to use normal widget features in default-layout.
+        -- default-layout が body の中身、default-layout-wrapper がページ全体。
+        -- 分けているのは、最終的に hamletToRepHtml へ渡す値が Widget に
+        -- なれないため。この構造にすると body 側で Widget の機能が使える。
 
         pc <- widgetToPageContent $ do
             $(widgetFile "default-layout")
