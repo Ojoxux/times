@@ -13,6 +13,7 @@ module Foundation where
 
 import Import.NoFoundation
 import Data.Kind            (Type)
+import System.Environment   (lookupEnv)
 -- NoImplicitPrelude のため ~ がスコープ外になる。
 -- GHC 9.4 以降 ~ は Data.Type.Equality から export される通常の型演算子。
 import Data.Type.Equality   (type (~))
@@ -88,10 +89,28 @@ instance Yesod App where
 
     -- Store session data on the client in encrypted cookies,
     -- default session idle timeout is 120 minutes
+    -- セッション鍵は環境変数から読む。
+    --
+    -- scaffold の既定は config/client_session_key.aes への自動生成だが、
+    -- それだとコンテナ環境で再起動のたびに鍵が変わり、全員がログアウトされる。
+    -- ローカルでは動いてしまいデプロイ時に初めて顕在化する種類の不具合なので、
+    -- 最初から環境変数に寄せる。
+    --
+    -- 鍵が未設定なら envClientSessionBackend が起動時に失敗する。
+    -- 黙って自動生成する経路を残さないことが目的。
     makeSessionBackend :: App -> IO (Maybe SessionBackend)
-    makeSessionBackend _ = Just <$> defaultClientSessionBackend
-        120    -- timeout in minutes
-        "config/client_session_key.aes"
+    makeSessionBackend _ = do
+        mKey <- lookupEnv "SESSION_KEY"
+        case mKey of
+            Just k | not (null k) ->
+                Just <$> envClientSessionBackend
+                    120           -- timeout in minutes
+                    "SESSION_KEY"
+            _ -> error $ unlines
+                [ "SESSION_KEY が未設定です。"
+                , "  openssl rand -base64 96 | tr -d '\\n'"
+                , "で生成して .env に設定してください。"
+                ]
 
     -- Yesod Middleware allows you to run code before and after each handler function.
     -- The defaultYesodMiddleware adds the response header "Vary: Accept, Accept-Language" and performs authorization checks.

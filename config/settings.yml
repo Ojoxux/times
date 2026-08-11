@@ -9,9 +9,9 @@ port:           "_env:YESOD_PORT:3000" # NB: The port `yesod devel` uses is dist
 
 ip-from-header: "_env:YESOD_IP_FROM_HEADER:false"
 
-# Default behavior: determine the application root from the request headers.
-# Uncomment to set an explicit approot
-#approot:        "_env:YESOD_APPROOT:http://localhost:3000"
+# approot は GitHub OAuth のコールバック URL の生成に使われるため必須。
+# リクエストヘッダからの推測に任せるとリバースプロキシ配下でずれる。
+approot:        "_env:YESOD_APPROOT:http://localhost:3000"
 
 # By default, `yesod devel` runs in development, and built executables use
 # production settings (see below). To override this, use the following:
@@ -38,3 +38,22 @@ database:
 
 copyright: Insert copyright statement here
 #analytics: UA-YOURCODE
+
+# --- ここから ojoxux-times 固有の設定 ---
+#
+# 秘密情報は全て環境変数から読む。デプロイ先を後から選べるようにするため、
+# およびリポジトリに秘密を置かないため。既定値は空文字にしてあるので、
+# 未設定のまま起動すると各所で明示的に失敗する。
+
+# セッションの暗号鍵は環境変数 SESSION_KEY から読む。
+# ここには書かない。Yesod の envClientSessionBackend が環境変数を
+# 直接読む設計なので、設定ファイルを経由させると情報源が二重になる。
+#
+#   openssl rand -base64 96 | tr -d '\n'
+#
+# ファイルに自動生成させると、コンテナで再起動のたびに鍵が変わり
+# 全員がログアウトされる。
+
+# GitHub OAuth App の資格情報
+github-oauth-client-id:     "_env:GITHUB_OAUTH_CLIENT_ID:"
+github-oauth-client-secret: "_env:GITHUB_OAUTH_CLIENT_SECRET:"
