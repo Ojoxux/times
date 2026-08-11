@@ -49,3 +49,41 @@ spec = describe "Support.Markdown の描画" $ do
         it "data: スキームの img を通さない" $
             renderMarkdownText "![x](data:text/html;base64,PHNjcmlwdD4=)"
                 `shouldNotSatisfy` isInfixOf "data:text/html"
+
+    -- commonmark には raw HTML を無効化する設定が無く（実測で確認済み）、
+    -- 防御は xss-sanitize の1段のみになる。単独防御なので厚めに固定する。
+    describe "サニタイズ（追加ベクタ）" $ do
+
+        it "svg の onload を通さない" $
+            renderMarkdownText "<svg onload=alert(1)>"
+                `shouldNotSatisfy` isInfixOf "onload"
+
+        it "大文字小文字を混ぜた javascript: を通さない" $
+            renderMarkdownText "[x](JaVaScRiPt:alert(1))"
+                `shouldNotSatisfy` isInfixOf "alert"
+
+        it "a href の data: スキームを通さない" $
+            renderMarkdownText "<a href=\"data:text/html,<script>alert(1)</script>\">x</a>"
+                `shouldNotSatisfy` isInfixOf "data:text/html"
+
+        it "style タグを通さない" $
+            renderMarkdownText "<style>body{background:url('javascript:alert(1)')}</style>"
+                `shouldNotSatisfy` isInfixOf "<style"
+
+        it "object タグを通さない" $
+            renderMarkdownText "<object data=\"evil.swf\">"
+                `shouldNotSatisfy` isInfixOf "<object"
+
+        it "formaction を通さない" $
+            renderMarkdownText "<button formaction=\"javascript:alert(1)\">go</button>"
+                `shouldNotSatisfy` isInfixOf "formaction"
+
+        it "MathML 内に隠した script を通さない" $
+            renderMarkdownText "<math><mtext><script>alert(1)</script></mtext></math>"
+                `shouldNotSatisfy` isInfixOf "<script"
+
+        -- 閉じられていないタグは後続のページ構造を飲み込む。
+        -- 投稿は <div class="post-body"> の中に入るので実害がある。
+        it "閉じられていないタグを閉じる" $
+            renderMarkdownText "<div>unclosed swallowing the page"
+                `shouldSatisfy` isInfixOf "</div>"
