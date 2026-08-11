@@ -1,0 +1,82 @@
+{-# LANGUAGE OverloadedStrings #-}
+
+-- | 許可リストの判定と githubId の焼き付け。
+--
+--   Transaction Script として実装する。状態を持たず、手続きの集合とする。
+--   ConnectionPool を受け取り IO を返すので、Yesod の Handler モナドに
+--   依存せず、Web アプリを起動せずテストできる。
+module Service.Allowlist
+    ( Authorized(..)
+    , authorize
+    , grant
+    , revoke
+    , listAllowed
+    ) where
+
+import Data.Text (Text)
+import Data.Time (getCurrentTime)
+import Database.Persist.Sql
+
+import Model.Schema
+
+-- | 認可が通った結果。Handler はこれを見て投稿権限を判断する
+data Authorized = Authorized
+    { allowedUserId :: AllowedUserId
+    , isAuthor      :: Bool
+    }
+    deriving (Eq, Show)
+
+-- | GitHub からのコールバックで得た (githubId, login) を照合する。
+--
+--   照合順序が重要:
+--   1. githubId で引く。ヒットすれば login を最新に更新して受理（改名に追随）
+--   2. ヒットしなければ login で引く
+--      - githubId が未設定なら焼き付けて受理（初回ログイン）
+--      - githubId が設定済みなら **別人**。拒否する
+--
+--   GitHub の login は改名可能で、空いた旧 login は第三者が取得できる。
+--   2 の分岐が無いと、その第三者が招待済みの枠で入れてしまう。
+authorize :: ConnectionPool -> Int -> Text -> IO (Maybe Authorized)
+authorize pool ghId lgn = runSqlPool go pool
+  where
+    go = do
+        byId <- selectFirst [AllowedUserGithubId ==. Just ghId] []
+        case byId of
+            Just (Entity k v) -> do
+                update k [AllowedUserLogin =. lgn]   -- 改名に追随する
+                pure (Just (Authorized k (allowedUserIsAuthor v)))
+
+            Nothing -> do
+                byLogin <- getBy (UniqueAllowedLogin lgn)
+                case byLogin of
+                    Nothing -> pure Nothing
+
+                    -- 焼き付け済み = この login は既に別の githubId のもの。拒否
+                    Just (Entity _ v) | Just _ <- allowedUserGithubId v ->
+                        pure Nothing
+
+                    -- 未焼き付け = 初回ログイン。ここで固定する
+                    Just (Entity k v) -> do
+                        update k [AllowedUserGithubId =. Just ghId]
+                        pure (Just (Authorized k (allowedUserIsAuthor v)))
+
+-- | 招待する。githubId は初回ログイン時に焼き付けられる。
+--
+--   isAuthor を引数に取るが、管理画面からは常に False を渡す運用。
+--   投稿者は自分ひとりで、増やす必要が出たら DB を直接触る。
+grant :: ConnectionPool -> Text -> Bool -> Maybe Text -> IO ()
+grant pool lgn author note = do
+    now <- getCurrentTime
+    runSqlPool (insert_ (AllowedUser lgn Nothing author note now)) pool
+
+-- | 剥奪する。
+--
+--   セッションは暗号化 Cookie で自己完結しているため、これだけでは
+--   既存セッションを止められない。認可チェック側が毎リクエストで
+--   DB を引くことで即時に効かせる。
+revoke :: ConnectionPool -> Text -> IO ()
+revoke pool lgn = runSqlPool (deleteBy (UniqueAllowedLogin lgn)) pool
+
+-- | 管理画面用の一覧
+listAllowed :: ConnectionPool -> IO [Entity AllowedUser]
+listAllowed pool = runSqlPool (selectList [] [Asc AllowedUserCreatedAt]) pool
