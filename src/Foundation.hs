@@ -7,11 +7,15 @@
 {-# LANGUAGE ExplicitForAll #-}
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE InstanceSigs #-}
+{-# LANGUAGE TypeOperators #-}
 
 module Foundation where
 
 import Import.NoFoundation
 import Data.Kind            (Type)
+-- NoImplicitPrelude のため ~ がスコープ外になる。
+-- GHC 9.4 以降 ~ は Data.Type.Equality から export される通常の型演算子。
+import Data.Type.Equality   (type (~))
 import Database.Persist.Sql (ConnectionPool, runSqlPool)
 import Text.Hamlet          (hamletFile)
 import Text.Jasmine         (minifym)
