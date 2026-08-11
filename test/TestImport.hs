@@ -16,6 +16,7 @@ import Model.Schema          as X
 import Test.Hspec            as X
 import Yesod.Default.Config2 (useEnv, loadYamlSettings)
 import System.Environment    (setEnv)
+import System.Directory      (doesFileExist, removeFile)
 import Yesod.Auth            as X
 import Yesod.Test            as X
 import Yesod.Core.Unsafe     (fakeHandlerGetLogger)
@@ -56,6 +57,16 @@ withApp = before $ do
         ["config/test-settings.yml", "config/settings.yml"]
         []
         useEnv
+    -- 前回の実行で残ったテスト DB を削除する。
+    --
+    -- スキーマを変更した後に古いファイルが残っていると、runMigration が
+    -- 安全に適用できない変更（テーブルの DROP など）を検出して
+    -- PersistUnsafeMigrationException で落ちる。
+    -- 症状はスキーマと無関係なテストの失敗として現れるため原因が分かりにくい。
+    let dbPath = unpack (sqlDatabase (appDatabaseConf settings))
+    stale <- doesFileExist dbPath
+    when stale (removeFile dbPath)
+
     foundation <- makeFoundation settings
     wipeDB foundation
     logWare <- liftIO $ makeLogWare foundation
