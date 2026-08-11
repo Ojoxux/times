@@ -1,0 +1,9 @@
+<main .timeline>
+  $if canPost
+    ^{composerWidget}
+
+  $if null items
+    <p .empty>まだ投稿がありません。
+  $else
+    $forall item <- items
+      ^{postWidget canPost item}
