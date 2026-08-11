@@ -12,8 +12,8 @@ import Control.Monad.Logger (runNoLoggingT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Text (Text)
 import Data.Time (getCurrentTime)
+-- ConnectionPool / runSqlPool も Database.Persist.Sqlite が再エクスポートする
 import Database.Persist.Sqlite
-import Database.Persist.Sql (ConnectionPool, runSqlPool)
 import Model.Schema
 
 -- | テストごとに新しい in-memory DB を用意し、マイグレーションを適用する。
