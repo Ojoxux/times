@@ -12,7 +12,7 @@ import Database.Persist      as X hiding (get)
 import Database.Persist.Sql  (SqlPersistM, runSqlPersistMPool, rawExecute, rawSql, unSingle)
 import Database.Persist.SqlBackend (getEscapedRawName)
 import Foundation            as X
-import Model                 as X
+import Model.Schema          as X
 import Test.Hspec            as X
 import Yesod.Default.Config2 (useEnv, loadYamlSettings)
 import Yesod.Auth            as X
