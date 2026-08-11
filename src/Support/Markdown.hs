@@ -4,11 +4,15 @@
 -- | Markdown を安全な HTML に変換する。
 --   本プロジェクトで HTML を生成してよい唯一の場所。
 --
---   サニタイズは意図的に2段構えにしている:
---     1. commonmark でパースする（raw HTML を無効化する設定は commonmark
---        本体には存在しないため、実質的にここは素通りする可能性がある）
---     2. その結果をさらに xss-sanitize に通す
---   将来パーサの設定を変えたときに、片方が抜けても穴が開かない構造にするため。
+--   【サニタイズの実態 — 設計文書 §7.3 からの変更】
+--   当初は「commonmark で raw HTML を無効化 → xss-sanitize」の2段構えを想定
+--   していたが、commonmark 0.2.x に raw HTML を無効化する設定は存在せず、
+--   実測で <script> / onerror / <iframe> がそのまま素通りすることを確認した。
+--   したがって防御は xss-sanitize の1段のみである。
+--
+--   sanitize ではなく sanitizeBalance を使うのは、閉じられていないタグを
+--   閉じるため。投稿は <div class="post-body"> の中に埋め込まれるので、
+--   <div>foo のような入力を通すと後続のタイムライン全体を飲み込んでしまう。
 module Support.Markdown
     ( renderMarkdown
     , renderMarkdownText
@@ -21,7 +25,7 @@ import Data.Functor.Identity (runIdentity)
 import Data.Text (Text)
 import qualified Data.Text.Lazy as TL
 import Text.Blaze.Html (Html, preEscapedToHtml)
-import Text.HTML.SanitizeXSS (sanitize)
+import Text.HTML.SanitizeXSS (sanitizeBalance)
 
 -- | View に埋め込む形
 renderMarkdown :: Text -> Html
@@ -29,7 +33,7 @@ renderMarkdown = preEscapedToHtml . renderMarkdownText
 
 -- | テスト用。サニタイズ済み HTML を Text で返す
 renderMarkdownText :: Text -> Text
-renderMarkdownText src = sanitize (parseToHtml src)
+renderMarkdownText src = sanitizeBalance (parseToHtml src)
   where
     parseToHtml :: Text -> Text
     parseToHtml t =
