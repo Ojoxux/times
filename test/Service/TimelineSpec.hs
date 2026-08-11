@@ -80,3 +80,46 @@ spec = describe "Service.Timeline" $ do
 
             items <- Timeline.timeline pool uid 2
             length items `shouldBe` 2
+
+    describe "thread" $ do
+
+        it "ルートと返信を返す" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+            _    <- Posting.reply pool uid root "r1"
+            _    <- Posting.reply pool uid root "r2"
+
+            tv <- Timeline.thread pool uid root
+            (tiBody . tvRoot <$> tv) `shouldBe` Just "root"
+            (length . tvReplies <$> tv) `shouldBe` Just 2
+
+        -- タイムラインは新しい順だが、スレッド内は会話の流れなので古い順。
+        it "返信は古い順" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+            _    <- Posting.reply pool uid root "first"
+            _    <- Posting.reply pool uid root "second"
+
+            tv <- Timeline.thread pool uid root
+            (map tiBody . tvReplies <$> tv) `shouldBe` Just ["first", "second"]
+
+        -- 返信の URL を直接開いてもスレッド全体が見えるようにする。
+        it "返信 ID を渡してもルートのスレッドを返す" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+            rid  <- fromJust <$> Posting.reply pool uid root "reply"
+
+            tv <- Timeline.thread pool uid rid
+            (tiPostId . tvRoot <$> tv) `shouldBe` Just root
+
+        it "返信がなければ空リスト" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+
+            tv <- Timeline.thread pool uid root
+            (null . tvReplies <$> tv) `shouldBe` Just True
+
+        it "存在しない投稿は Nothing" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            tv <- Timeline.thread pool uid (toSqlKey 9999)
+            tv `shouldSatisfy` isNothing
