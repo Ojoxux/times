@@ -71,3 +71,32 @@ spec = describe "Service.Allowlist" $ do
             _ <- seedAllowed pool "bob" Nothing False
             result <- Allowlist.authorize pool 5555 "bob"
             result `shouldSatisfy` isJust
+
+    describe "招待と剥奪" $ do
+
+        it "grant で招待できる" $ withTestPool $ \pool -> do
+            Allowlist.grant pool "carol" False (Just "同僚")
+            result <- Allowlist.authorize pool 3001 "carol"
+            result `shouldSatisfy` isJust
+
+        -- 管理画面からは投稿者権限を付与できない設計。
+        -- 投稿者は自分だけで、増やすなら DB を直接触る。
+        it "grant した相手は投稿権限を持たない" $ withTestPool $ \pool -> do
+            Allowlist.grant pool "carol" False Nothing
+            result <- Allowlist.authorize pool 3001 "carol"
+            (Allowlist.isAuthor <$> result) `shouldBe` Just False
+
+        it "revoke 後は拒否する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "alice" Nothing False
+            _ <- Allowlist.authorize pool 1001 "alice"
+
+            Allowlist.revoke pool "alice"
+
+            result <- Allowlist.authorize pool 1001 "alice"
+            result `shouldSatisfy` isNothing
+
+        it "listAllowed で一覧を取れる" $ withTestPool $ \pool -> do
+            Allowlist.grant pool "alice" False Nothing
+            Allowlist.grant pool "bob"   False Nothing
+            xs <- Allowlist.listAllowed pool
+            length xs `shouldBe` 2
