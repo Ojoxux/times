@@ -28,6 +28,7 @@ library
       Import.NoFoundation
       Model.Reaction
       Service.Allowlist
+      Service.Posting
       Model.Timeline
       Model.Schema
       Settings
@@ -147,6 +148,7 @@ test-suite ojoxux-times-test
       Handler.CommonSpec
       ServiceTestSupport
       Service.AllowlistSpec
+      Service.PostingSpec
       ServiceTestSupportSpec
       Model.TimelineSpec
       Support.EmojiSpec
