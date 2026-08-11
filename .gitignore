@@ -1,0 +1,22 @@
+# 設計文書は機密のため git 管理しない
+docs/
+
+dist-newstyle/
+.stack-work/
+*.hi
+*.o
+
+# ローカル DB — 投稿本文が入るので絶対にコミットしない
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+
+# セッション鍵。§7.1 により本来は環境変数から読むが、scaffold が生成しうる
+config/client_session_key.aes
+
+.env
+.env.local
+.DS_Store
+
+# direnv
+.direnv/
