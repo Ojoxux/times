@@ -29,6 +29,7 @@ library
       Model.Reaction
       Service.Allowlist
       Service.Posting
+      Service.Reacting
       Model.Timeline
       Model.Schema
       Settings
@@ -149,6 +150,7 @@ test-suite ojoxux-times-test
       ServiceTestSupport
       Service.AllowlistSpec
       Service.PostingSpec
+      Service.ReactingSpec
       ServiceTestSupportSpec
       Model.TimelineSpec
       Support.EmojiSpec
