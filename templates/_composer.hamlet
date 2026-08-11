@@ -1,0 +1,27 @@
+<form .composer method=post action=@{HomeR}>
+  ^{csrfField}
+
+  <div .toolbar>
+    <button type=button data-wrap="**" title="太字">B
+    <button type=button data-wrap="*" title="斜体">I
+    <button type=button data-wrap="`" title="コード">&lt;/&gt;
+    <button type=button data-prefix="> " title="引用">&quot;
+    <button type=button data-prefix="- " title="リスト">≡
+    <button type=button data-link title="リンク">🔗
+    <button type=button .preview-toggle title="プレビュー">プレビュー
+
+  $# プレビューはサーバーに描画させる。クライアントに Markdown 実装を置くと
+  $# 表示とサーバーのサニタイズ結果がずれる。
+  $# 打鍵ごとではなくボタン押下時のみ往復するので負荷も問題にならない。
+  <textarea name=body .composer-input rows=4
+            placeholder="いまなにしてる？"
+            hx-post=@{PreviewR}
+            hx-trigger="preview-now"
+            hx-target="#preview"
+            hx-swap="innerHTML">
+
+  <div #preview .preview .hidden>
+
+  <div .composer-footer>
+    <span .hint>Cmd+Enter で投稿
+    <button type=submit>投稿
