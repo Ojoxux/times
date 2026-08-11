@@ -14,6 +14,7 @@ module Service.Allowlist
     , upsertUser
     , isStillAllowed
     , isAuthorUser
+    , loginOf
     ) where
 
 import Data.Maybe (isJust)
@@ -136,3 +137,20 @@ isAuthorUser pool uid = runSqlPool go pool
                 mAllowed <- selectFirst
                                 [AllowedUserGithubId ==. Just (userGithubId u)] []
                 pure (maybe False (allowedUserIsAuthor . entityVal) mAllowed)
+
+-- | UserId に対応する許可リスト上の login を返す。
+--
+--   自分自身かどうかの判定に使う。User.login ではなく AllowedUser.login を
+--   返すのは、剥奪の対象が AllowedUser の行だから。
+--   両者は authorize が同期させているが、判定の基準を揃えておく。
+loginOf :: ConnectionPool -> UserId -> IO (Maybe Text)
+loginOf pool uid = runSqlPool go pool
+  where
+    go = do
+        mUser <- get uid
+        case mUser of
+            Nothing -> pure Nothing
+            Just u  -> do
+                mAllowed <- selectFirst
+                                [AllowedUserGithubId ==. Just (userGithubId u)] []
+                pure (allowedUserLogin . entityVal <$> mAllowed)
