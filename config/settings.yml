@@ -45,10 +45,14 @@ copyright: Insert copyright statement here
 # およびリポジトリに秘密を置かないため。既定値は空文字にしてあるので、
 # 未設定のまま起動すると各所で明示的に失敗する。
 
-# セッションの暗号鍵（base64）。
+# セッションの暗号鍵は環境変数 SESSION_KEY から読む。
+# ここには書かない。Yesod の envClientSessionBackend が環境変数を
+# 直接読む設計なので、設定ファイルを経由させると情報源が二重になる。
+#
+#   openssl rand -base64 96 | tr -d '\n'
+#
 # ファイルに自動生成させると、コンテナで再起動のたびに鍵が変わり
-# 全員がログアウトされる。必ず環境変数から与える。
-session-key: "_env:SESSION_KEY:"
+# 全員がログアウトされる。
 
 # GitHub OAuth App の資格情報
 github-oauth-client-id:     "_env:GITHUB_OAUTH_CLIENT_ID:"
