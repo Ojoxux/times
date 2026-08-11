@@ -7,14 +7,15 @@
 --   どのテーブルにも対応しないので、ここで複数テーブルから組み立てる。
 module Service.Timeline
     ( timeline
+    , thread
     ) where
 
 import Control.Monad.IO.Class (MonadIO)
-import Data.Maybe (isJust)
+import Data.Maybe (fromMaybe, isJust)
 import Database.Persist.Sql
 
 import Model.Schema
-import Model.Timeline (TimelineItem(..))
+import Model.Timeline (TimelineItem(..), ThreadView(..))
 import Service.Reacting (summarizeDB)
 
 -- | ルート投稿を新しい順に取る。返信は含まない
@@ -26,6 +27,31 @@ timeline pool viewer limit = runSqlPool go pool
                     [PostParentId ==. Nothing]
                     [Desc PostCreatedAt, LimitTo limit]
         mapM (toItem viewer) rows
+
+-- | 指定した投稿を含むスレッドを取る。
+--
+--   返信 ID を渡された場合はそのルートに読み替える。返信の URL を
+--   直接開いてもスレッド全体が見えるようにするため。
+--   返信は古い順（会話の流れ）。タイムラインの新しい順とは逆になる。
+thread :: ConnectionPool -> UserId -> PostId -> IO (Maybe ThreadView)
+thread pool viewer pid = runSqlPool go pool
+  where
+    go = do
+        mPost <- get pid
+        case mPost of
+            Nothing -> pure Nothing
+            Just p  -> do
+                let rootId = fromMaybe pid (postParentId p)
+                mRoot <- get rootId
+                case mRoot of
+                    Nothing   -> pure Nothing
+                    Just root -> do
+                        rootItem  <- toItem viewer (Entity rootId root)
+                        replyRows <- selectList
+                                        [PostParentId ==. Just rootId]
+                                        [Asc PostCreatedAt]
+                        replyItems <- mapM (toItem viewer) replyRows
+                        pure (Just (ThreadView rootItem replyItems))
 
 -- | Post の行を TimelineItem に組み立てる。
 --   著者・リアクション集計・返信件数をここで揃える。
