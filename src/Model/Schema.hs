@@ -12,7 +12,7 @@
 {-# LANGUAGE StandaloneDeriving         #-}
 {-# LANGUAGE UndecidableInstances       #-}
 {-# LANGUAGE DataKinds                  #-}
-module Model where
+module Model.Schema where
 
 import ClassyPrelude.Yesod
 import Database.Persist.Quasi
