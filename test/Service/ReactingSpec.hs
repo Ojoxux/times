@@ -4,6 +4,7 @@ module Service.ReactingSpec (spec) where
 import Test.Hspec
 import Data.Maybe (fromJust)
 import Model.Reaction
+import Model.Timeline (countFor, reactedByMe)
 import ServiceTestSupport
 import Support.Emoji
 import qualified Service.Posting as Posting

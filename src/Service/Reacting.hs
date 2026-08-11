@@ -5,16 +5,35 @@
 --   Emoji 型は Support.Emoji で検証済みのものしか存在しないため、
 --   ここで絵文字の妥当性を再検証しない。
 module Service.Reacting
-    ( summarize
+    ( toggle
+    , summarize
     , summarizeDB
     ) where
 
 import Control.Monad.IO.Class (MonadIO)
+import Data.Time (getCurrentTime)
 import Database.Persist.Sql
 
 import Model.Reaction (ReactionSummary(..))
 import Model.Schema
-import Support.Emoji (allEmoji, emojiText)
+import Support.Emoji (Emoji, allEmoji, emojiText)
+
+-- | 押されていれば外し、なければ付ける。
+--
+--   更新後の集計を返すので、Handler はこれをそのまま View に渡せる。
+--   DB 側に UNIQUE (post_id, user_id, emoji) があるので、
+--   実装にバグがあっても不正な重複は入らない。
+toggle :: ConnectionPool -> PostId -> UserId -> Emoji -> IO [ReactionSummary]
+toggle pool pid uid emoji = do
+    now <- getCurrentTime
+    runSqlPool (go now) pool
+  where
+    go now = do
+        existing <- getBy (UniqueReaction pid uid (emojiText emoji))
+        case existing of
+            Just (Entity k _) -> delete k
+            Nothing           -> insert_ (Reaction pid uid (emojiText emoji) now)
+        summarizeDB pid uid
 
 -- | 指定した投稿の集計を取る。閲覧者視点の reactedByMe を含む
 summarize :: ConnectionPool -> PostId -> UserId -> IO [ReactionSummary]
