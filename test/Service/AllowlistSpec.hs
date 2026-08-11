@@ -3,6 +3,8 @@ module Service.AllowlistSpec (spec) where
 
 import Test.Hspec
 import Data.Maybe (isJust, isNothing)
+import Database.Persist.Sql (runSqlPool, getBy, entityVal)
+import Model.Schema
 import ServiceTestSupport
 import qualified Service.Allowlist as Allowlist
 
@@ -29,3 +31,43 @@ spec = describe "Service.Allowlist" $ do
 
             (Allowlist.isAuthor <$> author) `shouldBe` Just True
             (Allowlist.isAuthor <$> reader) `shouldBe` Just False
+
+    -- GitHub の login は改名可能。login を同一性の根拠にすると
+    -- (1) 改名で本人が締め出される
+    -- (2) 空いた旧 login を第三者が取得すると閲覧できてしまう
+    -- そのため githubId を鍵にし、初回ログインで焼き付ける。
+    describe "githubId の焼き付け" $ do
+
+        it "初回ログインで githubId を焼き付ける" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "alice" Nothing False
+            _ <- Allowlist.authorize pool 1001 "alice"
+
+            stored <- runSqlPool (getBy (UniqueAllowedLogin "alice")) pool
+            (allowedUserGithubId . entityVal <$> stored) `shouldBe` Just (Just 1001)
+
+        it "改名後も githubId が一致すれば受理する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "alice" Nothing False
+            _ <- Allowlist.authorize pool 1001 "alice"          -- 焼き付け
+            result <- Allowlist.authorize pool 1001 "alice-renamed"
+            result `shouldSatisfy` isJust
+
+        it "改名を検知して login を更新する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "alice" Nothing False
+            _ <- Allowlist.authorize pool 1001 "alice"
+            _ <- Allowlist.authorize pool 1001 "alice-renamed"
+
+            byNew <- runSqlPool (getBy (UniqueAllowedLogin "alice-renamed")) pool
+            byNew `shouldSatisfy` isJust
+
+        -- ★ 最重要: 成りすまし防止
+        it "焼き付け済みの login を第三者が取得しても拒否する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "alice" Nothing False
+            _ <- Allowlist.authorize pool 1001 "alice"          -- 本人が焼き付け済み
+            -- alice が改名し、別人 (githubId 9999) が "alice" を取得した
+            result <- Allowlist.authorize pool 9999 "alice"
+            result `shouldSatisfy` isNothing
+
+        it "未焼き付けなら別の githubId でも受理する（初回ログイン）" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "bob" Nothing False
+            result <- Allowlist.authorize pool 5555 "bob"
+            result `shouldSatisfy` isJust
