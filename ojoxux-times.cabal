@@ -22,10 +22,8 @@ library
   exposed-modules:
       Application
       Foundation
-      Handler.Comment
       Handler.Common
       Handler.Home
-      Handler.Profile
       Import
       Import.NoFoundation
       Model
@@ -137,10 +135,7 @@ test-suite ojoxux-times-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
-      Handler.CommentSpec
       Handler.CommonSpec
-      Handler.HomeSpec
-      Handler.ProfileSpec
       TestImport
       Paths_ojoxux_times
   hs-source-dirs:
