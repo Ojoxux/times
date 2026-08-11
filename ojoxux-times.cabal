@@ -38,6 +38,7 @@ library
   build-depends:
       aeson >=1.4
     , base >=4.9.1.0
+    , blaze-html
     , bytestring >=0.10
     , case-insensitive
     , classy-prelude >=1.5
