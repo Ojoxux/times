@@ -7,6 +7,10 @@ $# スタイルは style/base ブランチで自前の Lucius を書く。
 
   <nav .site-nav>
     $maybe (_, user) <- muser
+      $# 招待管理は投稿者のみ。閲覧者に押させても policyFor が 403 を返すので、
+      $# リンク自体を出さない。
+      $if canAdmin
+        <a href=@{AdminUsersR}>招待管理
       <span .me>
         $maybe avatar <- userAvatarUrl user
           <img .me-avatar src=#{avatar} alt="" width=20 height=20>

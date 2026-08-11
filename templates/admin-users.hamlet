@@ -1,0 +1,49 @@
+<main .admin>
+  <a .back href=@{HomeR}>← タイムラインへ
+
+  <h1>招待管理
+
+  <form method=post action=@{AdminUsersR} .invite-form>
+    ^{csrfField}
+    <input type=text name=login placeholder="GitHub の login 名" required autocomplete=off>
+    <input type=text name=note placeholder="メモ（任意）" autocomplete=off>
+    <button type=submit>招待する
+
+  <table .allowed-users>
+    <thead>
+      <tr>
+        <th>login
+        <th>GitHub ID
+        <th>権限
+        <th>メモ
+        <th>
+    <tbody>
+      $forall Entity _ a <- allowed
+        <tr>
+          <td>#{allowedUserLogin a}
+          <td>
+            $# githubId が未確定の招待は、旧 login 奪取による成りすましの
+            $# 余地が残る。可視化して、招待したら早くログインしてもらう。
+            $maybe gid <- allowedUserGithubId a
+              #{show gid}
+            $nothing
+              <em .pending>未ログイン
+          <td>
+            $if allowedUserIsAuthor a
+              投稿者
+            $else
+              閲覧のみ
+          <td>
+            $maybe n <- allowedUserNote a
+              #{n}
+          <td>
+            $# 自分自身は剥奪させない。剥奪は即座に効くので、自分を消すと
+            $# 管理画面ごと締め出され DB を直接触らないと復旧できない。
+            $if Just (allowedUserLogin a) == mySelf
+              <span .self>自分
+            $else
+              <form method=post action=@{AdminUsersR} .revoke-form>
+                ^{csrfField}
+                <input type=hidden name=revoke value=#{allowedUserLogin a}>
+                <button type=submit .danger
+                        onclick="return confirm('#{allowedUserLogin a} の招待を取り消しますか？')">剥奪
