@@ -23,11 +23,35 @@ data Authorized = Authorized
     deriving (Eq, Show)
 
 -- | GitHub からのコールバックで得た (githubId, login) を照合する。
+--
+--   照合順序が重要:
+--   1. githubId で引く。ヒットすれば login を最新に更新して受理（改名に追随）
+--   2. ヒットしなければ login で引く
+--      - githubId が未設定なら焼き付けて受理（初回ログイン）
+--      - githubId が設定済みなら **別人**。拒否する
+--
+--   GitHub の login は改名可能で、空いた旧 login は第三者が取得できる。
+--   2 の分岐が無いと、その第三者が招待済みの枠で入れてしまう。
 authorize :: ConnectionPool -> Int -> Text -> IO (Maybe Authorized)
-authorize pool _ghId lgn = runSqlPool go pool
+authorize pool ghId lgn = runSqlPool go pool
   where
     go = do
-        byLogin <- getBy (UniqueAllowedLogin lgn)
-        pure $ case byLogin of
-            Nothing           -> Nothing
-            Just (Entity k v) -> Just (Authorized k (allowedUserIsAuthor v))
+        byId <- selectFirst [AllowedUserGithubId ==. Just ghId] []
+        case byId of
+            Just (Entity k v) -> do
+                update k [AllowedUserLogin =. lgn]   -- 改名に追随する
+                pure (Just (Authorized k (allowedUserIsAuthor v)))
+
+            Nothing -> do
+                byLogin <- getBy (UniqueAllowedLogin lgn)
+                case byLogin of
+                    Nothing -> pure Nothing
+
+                    -- 焼き付け済み = この login は既に別の githubId のもの。拒否
+                    Just (Entity _ v) | Just _ <- allowedUserGithubId v ->
+                        pure Nothing
+
+                    -- 未焼き付け = 初回ログイン。ここで固定する
+                    Just (Entity k v) -> do
+                        update k [AllowedUserGithubId =. Just ghId]
+                        pure (Just (Authorized k (allowedUserIsAuthor v)))
