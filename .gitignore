@@ -23,3 +23,6 @@ config/client_session_key.aes
 
 # direnv
 .direnv/
+
+# Claude Code のローカル設定
+.claude/settings.local.json
