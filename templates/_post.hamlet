@@ -1,0 +1,30 @@
+<article .post>
+  <header .post-header>
+    $maybe avatar <- userAvatarUrl (tiAuthor item)
+      <img .avatar src=#{avatar} alt="" width=20 height=20>
+    <span .login>#{userLogin (tiAuthor item)}
+    <time datetime=#{formatIso (tiCreatedAt item)}>#{formatJst (tiCreatedAt item)}
+
+  $# 削除済みは本文もリアクションも返信リンクも出さない。
+  $# レコードは残してスレッドの文脈を保つが、中身は見せない。
+  $if tiDeleted item
+    <div .post-body .deleted>
+      <em>削除された投稿です
+  $else
+    <div .post-body>
+      #{renderMarkdown (tiBody item)}
+
+    ^{reactionsWidget (tiPostId item) (tiReactions item)}
+
+    <footer .post-footer>
+      <a href=@{PostR (tiPostId item)}>
+        $if tiReplyCount item == 0
+          返信する
+        $else
+          #{tiReplyCount item} 件の返信
+
+      $if canDelete
+        <form .delete-form method=post action=@{DeleteR (tiPostId item)}>
+          ^{csrfField}
+          <button type=submit .danger
+                  onclick="return confirm('この投稿を削除しますか？')">削除

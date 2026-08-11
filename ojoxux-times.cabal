@@ -28,6 +28,7 @@ library
       Handler.Post
       Handler.Preview
       Handler.Reaction
+      Handler.Widgets
       Import
       Import.NoFoundation
       Model.Reaction
