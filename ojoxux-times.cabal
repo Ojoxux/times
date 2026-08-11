@@ -29,6 +29,7 @@ library
       Model
       Settings
       Settings.StaticFiles
+      Support.Emoji
   other-modules:
       Paths_ojoxux_times
   hs-source-dirs:
@@ -136,6 +137,7 @@ test-suite ojoxux-times-test
   main-is: Spec.hs
   other-modules:
       Handler.CommonSpec
+      Support.EmojiSpec
       TestImport
       Paths_ojoxux_times
   hs-source-dirs:
