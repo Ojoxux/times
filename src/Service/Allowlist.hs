@@ -8,9 +8,13 @@
 module Service.Allowlist
     ( Authorized(..)
     , authorize
+    , grant
+    , revoke
+    , listAllowed
     ) where
 
 import Data.Text (Text)
+import Data.Time (getCurrentTime)
 import Database.Persist.Sql
 
 import Model.Schema
@@ -55,3 +59,24 @@ authorize pool ghId lgn = runSqlPool go pool
                     Just (Entity k v) -> do
                         update k [AllowedUserGithubId =. Just ghId]
                         pure (Just (Authorized k (allowedUserIsAuthor v)))
+
+-- | 招待する。githubId は初回ログイン時に焼き付けられる。
+--
+--   isAuthor を引数に取るが、管理画面からは常に False を渡す運用。
+--   投稿者は自分ひとりで、増やす必要が出たら DB を直接触る。
+grant :: ConnectionPool -> Text -> Bool -> Maybe Text -> IO ()
+grant pool lgn author note = do
+    now <- getCurrentTime
+    runSqlPool (insert_ (AllowedUser lgn Nothing author note now)) pool
+
+-- | 剥奪する。
+--
+--   セッションは暗号化 Cookie で自己完結しているため、これだけでは
+--   既存セッションを止められない。認可チェック側が毎リクエストで
+--   DB を引くことで即時に効かせる。
+revoke :: ConnectionPool -> Text -> IO ()
+revoke pool lgn = runSqlPool (deleteBy (UniqueAllowedLogin lgn)) pool
+
+-- | 管理画面用の一覧
+listAllowed :: ConnectionPool -> IO [Entity AllowedUser]
+listAllowed pool = runSqlPool (selectList [] [Asc AllowedUserCreatedAt]) pool
