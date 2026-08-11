@@ -42,6 +42,8 @@ library
     , classy-prelude >=1.5
     , classy-prelude-conduit >=1.5
     , classy-prelude-yesod >=1.5
+    , commonmark
+    , commonmark-extensions
     , conduit >=1.0
     , containers
     , data-default
@@ -67,6 +69,7 @@ library
     , wai-extra >=3.0
     , wai-logger >=2.2
     , warp >=3.0
+    , xss-sanitize
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
