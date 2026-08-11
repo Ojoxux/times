@@ -2,12 +2,36 @@
 -- Syntax for this file here: https://github.com/yesodweb/persistent/blob/master/docs/Persistent-entity-syntax.md
 
 User
-    ident Text
-    password Text Maybe
-    UniqueUser ident
-    deriving Typeable
-Email
-    email Text
-    userId UserId Maybe
-    verkey Text Maybe
-    UniqueEmail email
+    githubId      Int
+    login         Text
+    name          Text Maybe
+    avatarUrl     Text Maybe
+    createdAt     UTCTime
+    UniqueGithubId githubId
+    deriving Show Eq
+
+AllowedUser
+    login         Text
+    githubId      Int Maybe
+    isAuthor      Bool
+    note          Text Maybe
+    createdAt     UTCTime
+    UniqueAllowedLogin login
+    deriving Show Eq
+
+Post
+    authorId      UserId
+    parentId      PostId Maybe
+    body          Text
+    createdAt     UTCTime
+    updatedAt     UTCTime
+    deletedAt     UTCTime Maybe
+    deriving Show Eq
+
+Reaction
+    postId        PostId
+    userId        UserId
+    emoji         Text
+    createdAt     UTCTime
+    UniqueReaction postId userId emoji
+    deriving Show Eq
