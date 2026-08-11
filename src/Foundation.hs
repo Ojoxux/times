@@ -8,6 +8,7 @@
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 module Foundation where
 
@@ -416,3 +417,17 @@ csrfHeaders token = concat
     , token
     , "\"}"
     ]
+
+-- | 通常のフォーム用の CSRF 隠しフィールド。
+--
+--   htmx のリクエストは body の hx-headers でトークンを送るが、
+--   素の <form> による POST はヘッダを付けられないので、
+--   defaultCsrfMiddleware が見るパラメータ名で hidden に入れる。
+--   フォームを書くたびにこれを置く。
+csrfField :: Widget
+csrfField = do
+    mtoken <- reqToken <$> getRequest
+    [whamlet|
+        $maybe token <- mtoken
+            <input type=hidden name=#{defaultCsrfParamName} value=#{token}>
+    |]
