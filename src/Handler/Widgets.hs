@@ -16,7 +16,7 @@ module Handler.Widgets
     ) where
 
 import Import
-import Data.Time (UTCTime, addUTCTime, defaultTimeLocale, formatTime)
+import Data.Time (addUTCTime)
 import Model.Reaction (ReactionSummary(..))
 import Model.Timeline (TimelineItem(..))
 import Support.Emoji (Emoji, emojiText)
