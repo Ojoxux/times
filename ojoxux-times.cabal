@@ -36,6 +36,7 @@ library
       Settings
       Settings.StaticFiles
       Support.Emoji
+      Support.GitHubProfile
       Support.Markdown
   other-modules:
       Paths_ojoxux_times
@@ -158,6 +159,7 @@ test-suite ojoxux-times-test
       ServiceTestSupportSpec
       Model.TimelineSpec
       Support.EmojiSpec
+      Support.GitHubProfileSpec
       Support.MarkdownSpec
       TestImport
       Paths_ojoxux_times
