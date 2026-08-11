@@ -173,16 +173,15 @@ instance Yesod App where
         -> Maybe (Route App)
     authRoute _ = Just $ AuthR LoginR
 
+    -- 認可は policyFor に一元化する。ここは解釈するだけ。
     isAuthorized
         :: Route App  -- ^ The route the user is visiting.
         -> Bool       -- ^ Whether or not this is a "write" request.
         -> Handler AuthResult
-    -- Routes not requiring authentication.
-    isAuthorized (AuthR _) _ = return Authorized
-    isAuthorized HomeR _ = return Authorized
-    isAuthorized FaviconR _ = return Authorized
-    isAuthorized RobotsR _ = return Authorized
-    isAuthorized (StaticR _) _ = return Authorized
+    isAuthorized route isWrite = case policyFor route isWrite of
+        Open   -> pure Authorized
+        Viewer -> requireAllowed
+        Author -> requireAuthor
 
     -- This function creates static content files in the static folder
     -- and names them based on a hash of their content. This allows
@@ -332,3 +331,62 @@ unsafeHandler = Unsafe.fakeHandlerGetLogger appLogger
 -- https://github.com/yesodweb/yesod/wiki/Sending-email
 -- https://github.com/yesodweb/yesod/wiki/Serve-static-files-from-a-separate-domain
 -- https://github.com/yesodweb/yesod/wiki/i18n-messages-in-the-scaffolding
+
+-- | ルートに必要な権限。
+--
+--   純粋関数にしてあるので、対応表そのものをテストできる。
+--   isAuthorized の中に判定を直書きすると、「どのルートにどの権限を
+--   割り当てたか」を検証する手段が無くなる。
+data Policy
+    = Open        -- ^ 認証不要
+    | Viewer      -- ^ 許可リストに載っていれば可
+    | Author      -- ^ 投稿者のみ
+    deriving (Eq, Show)
+
+-- | 既定拒否のホワイトリスト。
+--
+--   ワイルドカードを置かず、ルートごとに明示する。網羅パターンマッチなので
+--   ルートを1本足すとコンパイラが未記述を指摘する。
+--   ブラックリスト方式だと、新しいルートを足した瞬間に穴が開く。
+policyFor :: Route App -> Bool -> Policy
+policyFor (StaticR _)  _     = Open
+policyFor (AuthR _)    _     = Open
+policyFor FaviconR     _     = Open
+policyFor RobotsR      _     = Open
+
+policyFor AdminUsersR  _     = Author
+
+policyFor HomeR        True  = Author    -- POST = 投稿
+policyFor HomeR        False = Viewer    -- GET  = 閲覧
+
+policyFor (ReplyR _)   _     = Author
+policyFor (DeleteR _)  _     = Author
+policyFor PreviewR     _     = Author
+
+policyFor (PostR _)    _     = Viewer
+policyFor (ReactR _)   _     = Viewer    -- 閲覧者も押せる
+
+-- | 閲覧権限。毎リクエストで DB を引く。
+--
+--   セッションは暗号化 Cookie で自己完結しているため、DB を見ないと
+--   許可リストから削除しても Cookie の期限切れまで閲覧され続ける。
+requireAllowed :: Handler AuthResult
+requireAllowed = do
+    mUser <- maybeAuthId
+    case mUser of
+        Nothing  -> pure AuthenticationRequired
+        Just uid -> do
+            pool <- getsYesod appConnPool
+            ok   <- liftIO (Allowlist.isStillAllowed pool uid)
+            pure (if ok then Authorized else Unauthorized "招待されていません")
+
+-- | 投稿権限。投稿者のみ
+requireAuthor :: Handler AuthResult
+requireAuthor = do
+    mUser <- maybeAuthId
+    case mUser of
+        Nothing  -> pure AuthenticationRequired
+        Just uid -> do
+            pool <- getsYesod appConnPool
+            ok   <- liftIO (Allowlist.isAuthorUser pool uid)
+            pure (if ok then Authorized else Unauthorized "投稿権限がありません")
