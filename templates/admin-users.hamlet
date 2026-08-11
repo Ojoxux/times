@@ -37,8 +37,13 @@
             $maybe n <- allowedUserNote a
               #{n}
           <td>
-            <form method=post action=@{AdminUsersR} .revoke-form>
-              ^{csrfField}
-              <input type=hidden name=revoke value=#{allowedUserLogin a}>
-              <button type=submit .danger
-                      onclick="return confirm('#{allowedUserLogin a} の招待を取り消しますか？')">剥奪
+            $# 自分自身は剥奪させない。剥奪は即座に効くので、自分を消すと
+            $# 管理画面ごと締め出され DB を直接触らないと復旧できない。
+            $if Just (allowedUserLogin a) == mySelf
+              <span .self>自分
+            $else
+              <form method=post action=@{AdminUsersR} .revoke-form>
+                ^{csrfField}
+                <input type=hidden name=revoke value=#{allowedUserLogin a}>
+                <button type=submit .danger
+                        onclick="return confirm('#{allowedUserLogin a} の招待を取り消しますか？')">剥奪
