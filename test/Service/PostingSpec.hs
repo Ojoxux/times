@@ -2,7 +2,7 @@
 module Service.PostingSpec (spec) where
 
 import Test.Hspec
-import Data.Maybe (fromJust, isNothing)
+import Data.Maybe (fromJust, isJust, isNothing)
 import Database.Persist.Sql (runSqlPool, get, toSqlKey)
 import Model.Schema
 import ServiceTestSupport
@@ -68,3 +68,41 @@ spec = describe "Service.Posting" $ do
             uid <- seedUser pool 1 "me"
             result <- Posting.reply pool uid (toSqlKey 9999) "orphan"
             result `shouldSatisfy` isNothing
+
+    -- 返信がぶら下がった親を物理削除すると孤児レコードが生じる。
+    -- deletedAt を立てて「削除された投稿です」と表示し、文脈を保つ。
+    describe "softDelete" $ do
+
+        it "deletedAt を立てる" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            pid <- Posting.create pool uid "bye"
+            Posting.softDelete pool pid
+
+            stored <- runSqlPool (get pid) pool
+            (postDeletedAt =<< stored) `shouldSatisfy` isJust
+
+        it "レコード自体は残る（返信の孤児化を防ぐ）" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+            _    <- Posting.reply pool uid root "reply"
+            Posting.softDelete pool root
+
+            stored <- runSqlPool (get root) pool
+            stored `shouldSatisfy` isJust
+
+        it "返信も残る" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+            rid  <- fromJust <$> Posting.reply pool uid root "reply"
+            Posting.softDelete pool root
+
+            stored <- runSqlPool (get rid) pool
+            stored `shouldSatisfy` isJust
+
+        it "本文は消さない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            pid <- Posting.create pool uid "secret"
+            Posting.softDelete pool pid
+
+            stored <- runSqlPool (get pid) pool
+            (postBody <$> stored) `shouldBe` Just "secret"
