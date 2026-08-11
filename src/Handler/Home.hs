@@ -7,14 +7,29 @@
 module Handler.Home where
 
 import Import
+import Handler.Widgets (postWidget)
+import qualified Service.Allowlist as Allowlist
+import qualified Service.Timeline as Timeline
 
--- ブランチ 15 (feat/timeline-ui) でタイムライン表示に置き換える。
--- ここでは scaffold のサンプルを外した後もビルドが通る状態を保つための最小実装。
+-- | タイムラインの表示件数。
+--   ページングは入れていないので、当面はこの固定値で足りる。
+timelineLimit :: Int
+timelineLimit = 50
+
 getHomeR :: Handler Html
-getHomeR = defaultLayout $ do
-    setTitle "times"
-    [whamlet|<p>準備中|]
+getHomeR = do
+    uid     <- requireAuthId
+    pool    <- getsYesod appConnPool
+    items   <- liftIO (Timeline.timeline pool uid timelineLimit)
+    canPost <- liftIO (Allowlist.isAuthorUser pool uid)
+    defaultLayout $ do
+        setTitle "times"
+        $(widgetFile "timeline")
 
--- ブランチ 17 (feat/composer) で投稿処理に置き換える。
+-- | feat/composer で投稿フォームに置き換える。
+composerWidget :: Widget
+composerWidget = mempty
+
+-- | feat/composer で投稿処理に置き換える。
 postHomeR :: Handler Html
 postHomeR = redirect HomeR

@@ -1,0 +1,12 @@
+$# 初回のページ描画と htmx の部分更新の両方から使う。
+$# 片方だけ直して表示がずれる事故を防ぐため、テンプレートを分けない。
+<div .reactions #reactions-#{toPathPiece postId}>
+  $forall r <- summaries
+    <button .reaction :rsReactedByMe r:.reacted
+            hx-post=@{ReactR postId}
+            hx-vals=#{emojiVals (rsEmoji r)}
+            hx-target="#reactions-#{toPathPiece postId}"
+            hx-swap="outerHTML">
+      <span .emoji>#{emojiText (rsEmoji r)}
+      $if rsCount r > 0
+        <span .count>#{rsCount r}
