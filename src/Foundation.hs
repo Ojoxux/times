@@ -22,10 +22,7 @@ import Text.Hamlet          (hamletFile)
 import Text.Jasmine         (minifym)
 import Control.Monad.Logger (LogSource)
 
--- Used only when in "auth-dummy-login" setting is enabled.
-import Yesod.Auth.Dummy
-
-import Yesod.Auth.OpenId    (authOpenId, IdentifierType (Claimed))
+import Yesod.Auth.OAuth2.GitHub (oauth2GitHub)
 import Yesod.Auth.Message   (AuthMessage (InvalidLogin))
 import Yesod.Default.Util   (addStaticContentExternal)
 import Yesod.Core.Types     (Logger)
@@ -265,10 +262,17 @@ instance YesodAuth App where
     authenticate _ = pure (UserError InvalidLogin)
 
     -- You can add other plugins like Google Email, email or OAuth here
+    -- GitHub OAuth のみ。
+    --
+    -- scaffold の authDummy は削除した。appAuthDummyLogin は開発時に
+    -- True になるため、残すと開発中は誰でも任意の ident でログインできる。
+    -- クローズドなサイトでその迂回路を用意しない。
     authPlugins :: App -> [AuthPlugin App]
-    authPlugins app = [authOpenId Claimed []] ++ extraAuthPlugins
-        -- Enable authDummy login if enabled.
-        where extraAuthPlugins = [authDummy | appAuthDummyLogin $ appSettings app]
+    authPlugins app =
+        [ oauth2GitHub
+            (appGithubOauthClientId (appSettings app))
+            (appGithubOauthClientSecret (appSettings app))
+        ]
 
 -- | Access function to determine if a user is logged in.
 isAuthenticated :: Handler AuthResult
