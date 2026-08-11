@@ -7,8 +7,10 @@
 module Handler.Home where
 
 import Import
+import Data.Text (strip)
 import Handler.Widgets (postWidget)
 import qualified Service.Allowlist as Allowlist
+import qualified Service.Posting as Posting
 import qualified Service.Timeline as Timeline
 
 -- | タイムラインの表示件数。
@@ -26,10 +28,23 @@ getHomeR = do
         setTitle "times"
         $(widgetFile "timeline")
 
--- | feat/composer で投稿フォームに置き換える。
 composerWidget :: Widget
-composerWidget = mempty
+composerWidget = $(widgetFile "_composer")
 
--- | feat/composer で投稿処理に置き換える。
+-- | 新しい投稿を作る。
+--
+--   本文の検証は Handler の責務とする。Service は「誰が呼んだか」も
+--   「入力が妥当か」も判断せず、渡されたものを保存する。
 postHomeR :: Handler Html
-postHomeR = redirect HomeR
+postHomeR = do
+    uid  <- requireAuthId
+    body <- runInputPost (ireq textField "body")
+
+    -- 空白だけの投稿を弾く。strip してから判定しないと
+    -- 改行やスペースだけの投稿が通ってしまう。
+    let trimmed = strip body
+    when (null trimmed) (redirect HomeR)
+
+    pool <- getsYesod appConnPool
+    _    <- liftIO (Posting.create pool uid trimmed)
+    redirect HomeR
