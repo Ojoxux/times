@@ -2,7 +2,8 @@
 module Service.TimelineSpec (spec) where
 
 import Test.Hspec
-import Data.Maybe (fromJust)
+import Data.Maybe (fromJust, isNothing)
+import Database.Persist.Sql (toSqlKey)
 import Model.Schema (userLogin)
 import Model.Timeline
 import ServiceTestSupport
