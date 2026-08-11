@@ -61,6 +61,15 @@ data AppSettings = AppSettings
 
     , appAuthDummyLogin         :: Bool
     -- ^ Indicate if auth dummy login should be enabled.
+
+    -- 秘密情報。全て環境変数から与える（config/settings.yml 参照）
+    , appSessionKey             :: Text
+    -- ^ セッションの暗号鍵（base64）。ファイルに自動生成させると
+    --   コンテナ再起動のたびに鍵が変わり全員ログアウトされる
+    , appGithubOauthClientId    :: Text
+    -- ^ GitHub OAuth App の Client ID
+    , appGithubOauthClientSecret :: Text
+    -- ^ GitHub OAuth App の Client Secret
     }
 
 instance FromJSON AppSettings where
@@ -90,6 +99,14 @@ instance FromJSON AppSettings where
         appAnalytics              <- o .:? "analytics"
 
         appAuthDummyLogin         <- o .:? "auth-dummy-login"      .!= dev
+
+        -- .:? で受けるのは compileTimeAppSettings が環境変数なしで
+        -- この YAML をパースするため。"_env:NAME:" の空デフォルトは
+        -- Null になり .: だとコンパイル時に落ちる。
+        -- 未設定の検出は起動時に行う（Foundation の makeSessionBackend 等）。
+        appSessionKey              <- o .:? "session-key"                .!= ""
+        appGithubOauthClientId     <- o .:? "github-oauth-client-id"     .!= ""
+        appGithubOauthClientSecret <- o .:? "github-oauth-client-secret" .!= ""
 
         return AppSettings {..}
 
