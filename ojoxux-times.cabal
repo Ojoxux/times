@@ -146,6 +146,10 @@ test-suite ojoxux-times-test
   hs-source-dirs:
       test
   ghc-options: -Wall
+  -- test/Spec.hs が -pgmF hspec-discover を使うため実行ファイルが要る。
+  -- scaffold は stack が供給する前提だったので宣言が無かった。
+  build-tool-depends:
+      hspec-discover:hspec-discover
   build-depends:
       aeson >=1.4
     , base >=4.9.1.0
