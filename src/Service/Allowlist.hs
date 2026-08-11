@@ -12,8 +12,11 @@ module Service.Allowlist
     , revoke
     , listAllowed
     , upsertUser
+    , isStillAllowed
+    , isAuthorUser
     ) where
 
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import Data.Time (getCurrentTime)
 import Database.Persist.Sql
@@ -103,3 +106,33 @@ upsertUser pool ghId lgn name avatar = do
                 pure k
             Nothing ->
                 insert (User ghId lgn name avatar now)
+
+-- | UserId が現在も許可されているかを判定する。
+--
+--   User → githubId → AllowedUser の順に引く。login では引かない。
+--   毎リクエストで呼ばれる想定。セッションは暗号化 Cookie で自己完結して
+--   いるため、ここで DB を見ないと剥奪が Cookie の期限切れまで効かない。
+isStillAllowed :: ConnectionPool -> UserId -> IO Bool
+isStillAllowed pool uid = runSqlPool go pool
+  where
+    go = do
+        mUser <- get uid
+        case mUser of
+            Nothing -> pure False
+            Just u  -> do
+                mAllowed <- selectFirst
+                                [AllowedUserGithubId ==. Just (userGithubId u)] []
+                pure (isJust mAllowed)
+
+-- | UserId が投稿権限を持つか
+isAuthorUser :: ConnectionPool -> UserId -> IO Bool
+isAuthorUser pool uid = runSqlPool go pool
+  where
+    go = do
+        mUser <- get uid
+        case mUser of
+            Nothing -> pure False
+            Just u  -> do
+                mAllowed <- selectFirst
+                                [AllowedUserGithubId ==. Just (userGithubId u)] []
+                pure (maybe False (allowedUserIsAuthor . entityVal) mAllowed)
