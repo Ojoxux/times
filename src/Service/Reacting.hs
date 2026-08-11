@@ -10,7 +10,6 @@ module Service.Reacting
     ) where
 
 import Control.Monad.IO.Class (MonadIO)
-import Control.Monad.Reader (ReaderT)
 import Database.Persist.Sql
 
 import Model.Reaction (ReactionSummary(..))
@@ -25,9 +24,11 @@ summarize pool pid uid = runSqlPool (summarizeDB pid uid) pool
 --
 --   0 件の絵文字も含めるのは、View が常に6個のボタンを並べるため。
 --   Service.Timeline からも使うので公開している（集計ロジックを二重に持たない）。
+--   SqlPersistT は persistent が用意する ReaderT SqlBackend の型シノニム。
+--   mtl を直接依存に足さずに済む。
 summarizeDB
     :: (MonadIO m)
-    => PostId -> UserId -> ReaderT SqlBackend m [ReactionSummary]
+    => PostId -> UserId -> SqlPersistT m [ReactionSummary]
 summarizeDB pid uid = do
     rows <- selectList [ReactionPostId ==. pid] []
     let reactions = map entityVal rows
