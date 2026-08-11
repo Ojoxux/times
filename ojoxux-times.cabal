@@ -27,6 +27,7 @@ library
       Import
       Import.NoFoundation
       Model.Reaction
+      Model.Timeline
       Model.Schema
       Settings
       Settings.StaticFiles
@@ -143,6 +144,7 @@ test-suite ojoxux-times-test
   main-is: Spec.hs
   other-modules:
       Handler.CommonSpec
+      Model.TimelineSpec
       Support.EmojiSpec
       Support.MarkdownSpec
       TestImport
