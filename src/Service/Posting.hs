@@ -8,6 +8,7 @@
 module Service.Posting
     ( create
     , reply
+    , softDelete
     ) where
 
 import Data.Text (Text)
@@ -40,3 +41,13 @@ reply pool authorId target body = do
                 -- target が返信ならその親を、ルートなら target 自身を親にする
                 let root = maybe target id (postParentId t)
                 Just <$> insert (Post authorId (Just root) body now now Nothing)
+
+-- | 論理削除。レコードは残す。
+--
+--   返信がぶら下がった親を物理削除すると孤児レコードが生じるため、
+--   deletedAt を立てるだけにして「削除された投稿です」と表示し、
+--   スレッドの文脈を保つ。本文も消さない。
+softDelete :: ConnectionPool -> PostId -> IO ()
+softDelete pool pid = do
+    now <- getCurrentTime
+    runSqlPool (update pid [PostDeletedAt =. Just now]) pool
