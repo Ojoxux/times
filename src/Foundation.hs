@@ -118,8 +118,17 @@ instance Yesod App where
     --   b) Validates that incoming write requests include that token in either a header or POST parameter.
     -- To add it, chain it together with the defaultMiddleware: yesodMiddleware = defaultYesodMiddleware . defaultCsrfMiddleware
     -- For details, see the CSRF documentation in the Yesod.Core.Handler module of the yesod-core package.
+    -- CSRF 検証を有効にする。
+    --
+    -- scaffold の既定は defaultYesodMiddleware のみで、CSRF は無効。
+    -- 認証が Cookie ベースなので、無効のままだと攻撃者のサイトから
+    -- 被害者のブラウザ経由で POST を発行され、投稿・削除・招待の剥奪が
+    -- 実行できてしまう。
+    --
+    -- csrfSetCookieMiddleware がトークンを Cookie に置き、
+    -- csrfCheckMiddleware が write リクエストで検証する。
     yesodMiddleware :: ToTypedContent res => Handler res -> Handler res
-    yesodMiddleware = defaultYesodMiddleware
+    yesodMiddleware = defaultYesodMiddleware . defaultCsrfMiddleware
 
     defaultLayout :: Widget -> Handler Html
     defaultLayout widget = do
@@ -128,6 +137,9 @@ instance Yesod App where
 
         muser <- maybeAuthPair
         mcurrentRoute <- getCurrentRoute
+
+        -- htmx に渡す CSRF トークン。body に一度だけ置いて配下に継承させる。
+        mtoken <- reqToken <$> getRequest
 
         -- Get the breadcrumbs, as defined in the YesodBreadcrumbs instance.
         (title, parents) <- breadcrumbs
@@ -390,3 +402,17 @@ requireAuthor = do
             pool <- getsYesod appConnPool
             ok   <- liftIO (Allowlist.isAuthorUser pool uid)
             pure (if ok then Authorized else Unauthorized "投稿権限がありません")
+
+-- | htmx の hx-headers に渡す JSON を作る。
+--
+--   body に一度だけ置けば、配下の全 htmx リクエストがこのヘッダを送る。
+--   ヘッダ名は yesod-core の defaultCsrfHeaderName（実測で "X-XSRF-TOKEN"）を
+--   使う。ハードコードすると yesod 側の変更に追随できない。
+csrfHeaders :: Text -> Text
+csrfHeaders token = concat
+    [ "{\""
+    , TE.decodeUtf8 (CI.original defaultCsrfHeaderName)
+    , "\": \""
+    , token
+    , "\"}"
+    ]
