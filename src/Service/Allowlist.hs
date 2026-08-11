@@ -11,6 +11,7 @@ module Service.Allowlist
     , grant
     , revoke
     , listAllowed
+    , upsertUser
     ) where
 
 import Data.Text (Text)
@@ -80,3 +81,25 @@ revoke pool lgn = runSqlPool (deleteBy (UniqueAllowedLogin lgn)) pool
 -- | 管理画面用の一覧
 listAllowed :: ConnectionPool -> IO [Entity AllowedUser]
 listAllowed pool = runSqlPool (selectList [] [Asc AllowedUserCreatedAt]) pool
+
+-- | ログイン時に User レコードを作るか更新する。
+--
+--   login / name / avatar は GitHub 側で変わりうるので毎回上書きする
+--   （改名やプロフィール変更に追随するため）。
+--   照合は githubId で行う。login は同一性の根拠にしない。
+upsertUser :: ConnectionPool -> Int -> Text -> Maybe Text -> Maybe Text -> IO UserId
+upsertUser pool ghId lgn name avatar = do
+    now <- getCurrentTime
+    runSqlPool (go now) pool
+  where
+    go now = do
+        existing <- getBy (UniqueGithubId ghId)
+        case existing of
+            Just (Entity k _) -> do
+                update k [ UserLogin     =. lgn
+                         , UserName      =. name
+                         , UserAvatarUrl =. avatar
+                         ]
+                pure k
+            Nothing ->
+                insert (User ghId lgn name avatar now)

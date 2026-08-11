@@ -36,6 +36,7 @@ library
       Settings
       Settings.StaticFiles
       Support.Emoji
+      Support.GitHubProfile
       Support.Markdown
   other-modules:
       Paths_ojoxux_times
@@ -81,6 +82,7 @@ library
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
+    , yesod-auth-oauth2
     , yesod-core >=1.6
     , yesod-form >=1.6
     , yesod-static >=1.6
@@ -136,6 +138,7 @@ executable ojoxux-times
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
+    , yesod-auth-oauth2
     , yesod-core >=1.6
     , yesod-form >=1.6
     , yesod-static >=1.6
@@ -156,6 +159,7 @@ test-suite ojoxux-times-test
       ServiceTestSupportSpec
       Model.TimelineSpec
       Support.EmojiSpec
+      Support.GitHubProfileSpec
       Support.MarkdownSpec
       TestImport
       Paths_ojoxux_times
@@ -205,6 +209,7 @@ test-suite ojoxux-times-test
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
+    , yesod-auth-oauth2
     , yesod-core >=1.6
     , yesod-form >=1.6
     , yesod-static >=1.6

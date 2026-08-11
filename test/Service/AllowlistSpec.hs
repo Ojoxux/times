@@ -3,7 +3,7 @@ module Service.AllowlistSpec (spec) where
 
 import Test.Hspec
 import Data.Maybe (isJust, isNothing)
-import Database.Persist.Sql (runSqlPool, getBy, entityVal)
+import Database.Persist.Sql (runSqlPool, getBy, entityVal, get)
 import Model.Schema
 import ServiceTestSupport
 import qualified Service.Allowlist as Allowlist
@@ -100,3 +100,31 @@ spec = describe "Service.Allowlist" $ do
             Allowlist.grant pool "bob"   False Nothing
             xs <- Allowlist.listAllowed pool
             length xs `shouldBe` 2
+
+    -- ログイン時に User レコードを作る/更新する。
+    -- login・name・avatar は GitHub 側で変わりうるので毎回上書きする。
+    describe "upsertUser" $ do
+
+        it "初回はユーザーを作る" $ withTestPool $ \pool -> do
+            uid <- Allowlist.upsertUser pool 1001 "alice" (Just "Alice") Nothing
+            stored <- runSqlPool (get uid) pool
+            (userLogin <$> stored) `shouldBe` Just "alice"
+
+        it "2回目は同じ UserId を返す" $ withTestPool $ \pool -> do
+            uid1 <- Allowlist.upsertUser pool 1001 "alice" Nothing Nothing
+            uid2 <- Allowlist.upsertUser pool 1001 "alice" Nothing Nothing
+            uid1 `shouldBe` uid2
+
+        it "改名を反映する" $ withTestPool $ \pool -> do
+            uid <- Allowlist.upsertUser pool 1001 "alice" Nothing Nothing
+            _   <- Allowlist.upsertUser pool 1001 "alice-renamed" Nothing Nothing
+
+            stored <- runSqlPool (get uid) pool
+            (userLogin <$> stored) `shouldBe` Just "alice-renamed"
+
+        it "アバターを更新する" $ withTestPool $ \pool -> do
+            uid <- Allowlist.upsertUser pool 1001 "alice" Nothing Nothing
+            _   <- Allowlist.upsertUser pool 1001 "alice" Nothing (Just "https://x/a.png")
+
+            stored <- runSqlPool (get uid) pool
+            (userAvatarUrl =<< stored) `shouldBe` Just "https://x/a.png"

@@ -14,6 +14,8 @@ module Foundation where
 import Import.NoFoundation
 import Data.Kind            (Type)
 import System.Environment   (lookupEnv)
+import Support.GitHubProfile (GitHubProfile(..), parseGitHubProfile)
+import qualified Service.Allowlist as Allowlist
 -- NoImplicitPrelude のため ~ がスコープ外になる。
 -- GHC 9.4 以降 ~ は Data.Type.Equality から export される通常の型演算子。
 import Data.Type.Equality   (type (~))
@@ -22,10 +24,7 @@ import Text.Hamlet          (hamletFile)
 import Text.Jasmine         (minifym)
 import Control.Monad.Logger (LogSource)
 
--- Used only when in "auth-dummy-login" setting is enabled.
-import Yesod.Auth.Dummy
-
-import Yesod.Auth.OpenId    (authOpenId, IdentifierType (Claimed))
+import Yesod.Auth.OAuth2.GitHub (oauth2GitHub)
 import Yesod.Auth.Message   (AuthMessage (InvalidLogin))
 import Yesod.Default.Util   (addStaticContentExternal)
 import Yesod.Core.Types     (Logger)
@@ -262,13 +261,43 @@ instance YesodAuth App where
                  => Creds App -> m (AuthenticationResult App)
     -- GitHub OAuth と許可リスト照合は後続ブランチで実装する。
     -- それまでは既定拒否にしておく（誰も入れない方が安全側）。
-    authenticate _ = pure (UserError InvalidLogin)
+    -- GitHub のコールバックを許可リストと照合する。
+    --
+    -- yesod-auth-oauth2 は credsExtra に accessToken と userResponse の
+    -- 2つだけを入れてくる（実測で確認）。プロフィール情報は userResponse の
+    -- JSON にまとまっているので、Support.GitHubProfile でパースする。
+    --
+    -- 順序が重要: authorize を先に呼び、通過した場合のみ upsertUser する。
+    -- 逆にすると、招待していない人の User レコードが溜まる。
+    authenticate creds = do
+        pool <- liftHandler $ getsYesod appConnPool
+        case lookup "userResponse" (credsExtra creds) of
+            Nothing -> pure (UserError InvalidLogin)
+            Just raw -> case parseGitHubProfile raw of
+                Left _ -> pure (UserError InvalidLogin)
+                Right p -> do
+                    mAuth <- liftIO (Allowlist.authorize pool (ghpId p) (ghpLogin p))
+                    case mAuth of
+                        -- 招待されていない
+                        Nothing -> pure (UserError InvalidLogin)
+                        Just _  -> do
+                            uid <- liftIO $ Allowlist.upsertUser pool
+                                        (ghpId p) (ghpLogin p)
+                                        (ghpName p) (ghpAvatarUrl p)
+                            pure (Authenticated uid)
 
     -- You can add other plugins like Google Email, email or OAuth here
+    -- GitHub OAuth のみ。
+    --
+    -- scaffold の authDummy は削除した。appAuthDummyLogin は開発時に
+    -- True になるため、残すと開発中は誰でも任意の ident でログインできる。
+    -- クローズドなサイトでその迂回路を用意しない。
     authPlugins :: App -> [AuthPlugin App]
-    authPlugins app = [authOpenId Claimed []] ++ extraAuthPlugins
-        -- Enable authDummy login if enabled.
-        where extraAuthPlugins = [authDummy | appAuthDummyLogin $ appSettings app]
+    authPlugins app =
+        [ oauth2GitHub
+            (appGithubOauthClientId (appSettings app))
+            (appGithubOauthClientSecret (appSettings app))
+        ]
 
 -- | Access function to determine if a user is logged in.
 isAuthenticated :: Handler AuthResult
