@@ -133,6 +133,14 @@ instance Yesod App where
         -- htmx に渡す CSRF トークン。body に一度だけ置いて配下に継承させる。
         mtoken <- reqToken <$> getRequest
 
+        -- ヘッダに招待管理へのリンクを出すかどうか。表示の制御だけで、
+        -- 実際の権限判定は policyFor が行う。
+        canAdmin <- case muser of
+            Nothing       -> pure False
+            Just (uid, _) -> do
+                pool <- getsYesod appConnPool
+                liftIO (Allowlist.isAuthorUser pool uid)
+
         -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
         -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
         -- どれも使わなくなったため。ヘッダは default-layout.hamlet で直接書く。
