@@ -1,73 +1,322 @@
-.masthead,
-.navbar {
-    background-color: rgb(27, 28, 29);
+/* 個人 times のスタイル。
+ *
+ * scaffold の Bootstrap 前提のスタイルは削除した。
+ * OS の設定に追随してライト/ダークを切り替える。 */
+
+:root {
+    --bg: #fbfbfa;
+    --fg: #2f3437;
+    --muted: #787774;
+    --border: #e9e9e7;
+    --accent: #2383e2;
+    --danger: #c0392b;
+    --code-bg: rgba(135, 131, 120, 0.15);
 }
 
-.navbar-default .navbar-nav > .active > a {
-    background-color: transparent;
-    border-bottom: 2px solid white;
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #191919;
+        --fg: #d4d4d4;
+        --muted: #9b9b9b;
+        --border: #2f2f2f;
+        --accent: #529cca;
+        --danger: #e06c5f;
+        --code-bg: rgba(135, 131, 120, 0.25);
+    }
 }
 
-.navbar-nav {
-    padding-bottom: 1em;
+* { box-sizing: border-box; }
+
+body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
+                 "Noto Sans JP", sans-serif;
+    line-height: 1.7;
+    margin: 0;
+    font-size: 15px;
 }
 
-.masthead {
-    margin-top: -21px;
-    color: white;
-    text-align: center;
-    min-height: 500px;
-}
+a { color: var(--accent); }
 
-.masthead .header {
-    max-width: 700px;
+/* ヘッダ */
+
+.site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 42rem;
     margin: 0 auto;
-    font-family: Lato,'Helvetica Neue',Arial,Helvetica,sans-serif;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
 }
 
-.masthead h1.header {
-    margin-top: 1em;
-    margin-bottom: 0em;
-    font-size: 4.5em;
-    line-height: 1.2em;
-    font-weight: normal;
- }
-
-.masthead h2 {
-    font-size: 1.7em;
-    font-weight: normal;
+.site-title {
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--fg);
 }
 
-.masthead .btn {
-    margin: 1em 0;
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    font-size: .85rem;
 }
 
+.me { display: flex; align-items: center; gap: .35rem; color: var(--muted); }
+.me-avatar, .avatar { border-radius: 50%; }
 
-/* Common styles for all types */
-.bs-callout {
-  padding: 20px;
-  margin: 20px 0;
-  border: 1px solid #eee;
-  border-left-width: 5px;
-  border-radius: 3px;
-}
-
-.bs-callout p:last-child {
-  margin-bottom: 0;
+.linklike {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
 }
 
-.bs-callout-info {
-  border-left-color: #1b809e;
+.logout-form { display: inline; }
+
+.flash {
+    max-width: 42rem;
+    margin: .75rem auto 0;
+    padding: .5rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: .9rem;
 }
 
-/* Space things out */
-.bs-docs-section {
-  margin-bottom: 60px;
-}
-.bs-docs-section:last-child {
-  margin-bottom: 0;
+/* 本文の器 */
+
+.timeline, .thread, .admin {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
 }
 
-#message {
-    margin-bottom: 40px;
+.back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-size: .85rem;
+    text-decoration: none;
 }
+
+.empty { color: var(--muted); }
+
+/* 投稿 */
+
+.post { border-bottom: 1px solid var(--border); padding: 1.25rem 0; }
+
+.post-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .8rem;
+    color: var(--muted);
+    margin-bottom: .35rem;
+}
+
+.post-header .login { font-weight: 600; color: var(--fg); }
+
+.post-body { word-wrap: break-word; overflow-wrap: break-word; }
+.post-body > :first-child { margin-top: 0; }
+.post-body > :last-child { margin-bottom: 0; }
+
+.post-body pre {
+    background: var(--code-bg);
+    padding: .75rem;
+    border-radius: 4px;
+    overflow-x: auto;
+}
+
+.post-body code {
+    background: var(--code-bg);
+    padding: .1rem .3rem;
+    border-radius: 3px;
+    font-size: .9em;
+}
+
+.post-body pre code { background: none; padding: 0; }
+
+.post-body blockquote {
+    margin: .5rem 0;
+    padding-left: .75rem;
+    border-left: 3px solid var(--border);
+    color: var(--muted);
+}
+
+.post-body img { max-width: 100%; height: auto; }
+.post-body table { border-collapse: collapse; }
+.post-body th, .post-body td {
+    border: 1px solid var(--border);
+    padding: .3rem .5rem;
+}
+
+.deleted { color: var(--muted); }
+
+.post-footer {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: .5rem;
+    font-size: .8rem;
+}
+
+.post-footer a { text-decoration: none; }
+.delete-form { display: inline; }
+
+/* リアクション */
+
+.reactions {
+    display: flex;
+    gap: .35rem;
+    flex-wrap: wrap;
+    margin: .6rem 0 0;
+}
+
+.reaction {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: .15rem .55rem;
+    cursor: pointer;
+    font-size: .9rem;
+    color: var(--fg);
+    line-height: 1.5;
+}
+
+.reaction:hover { border-color: var(--accent); }
+
+.reaction.reacted {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.reaction .count {
+    margin-left: .25rem;
+    font-size: .8rem;
+    color: var(--muted);
+}
+
+/* エディタ */
+
+.composer {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .75rem;
+    margin-bottom: 2rem;
+}
+
+.toolbar { display: flex; gap: .25rem; margin-bottom: .5rem; flex-wrap: wrap; }
+
+.toolbar button {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: .2rem .5rem;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: .8rem;
+}
+
+.toolbar button:hover { color: var(--fg); border-color: var(--accent); }
+
+.composer-input, .reply-form textarea {
+    width: 100%;
+    border: none;
+    background: none;
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.7;
+    resize: vertical;
+}
+
+.composer-input:focus, .reply-form textarea:focus { outline: none; }
+
+.hidden { display: none; }
+
+.preview {
+    border-top: 1px dashed var(--border);
+    margin-top: .5rem;
+    padding-top: .5rem;
+}
+
+.composer-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: .5rem;
+}
+
+.hint { font-size: .75rem; color: var(--muted); }
+
+/* ボタン全般 */
+
+button[type=submit] {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: .35rem .9rem;
+    cursor: pointer;
+    font: inherit;
+    font-size: .85rem;
+}
+
+button[type=submit]:hover { opacity: .9; }
+
+button.danger {
+    background: none;
+    color: var(--danger);
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+    font-size: .8rem;
+}
+
+/* スレッド */
+
+.replies { margin-left: 1.25rem; border-left: 2px solid var(--border); padding-left: 1rem; }
+
+.reply-form {
+    margin-top: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .75rem;
+}
+
+.reply-form button { margin-top: .5rem; }
+
+/* 招待管理 */
+
+.admin h1 { font-size: 1.2rem; }
+
+.invite-form { display: flex; gap: .5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+
+.invite-form input {
+    flex: 1 1 12rem;
+    padding: .35rem .5rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: .9rem;
+}
+
+.allowed-users { width: 100%; border-collapse: collapse; font-size: .9rem; }
+
+.allowed-users th, .allowed-users td {
+    text-align: left;
+    padding: .5rem .4rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.allowed-users th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+
+.pending, .self { color: var(--muted); font-size: .85rem; }
+.revoke-form { display: inline; }
