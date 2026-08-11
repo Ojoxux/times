@@ -30,8 +30,7 @@ spec = describe "Service.Timeline" $ do
             _    <- Posting.reply pool uid root "reply"
 
             items <- Timeline.timeline pool uid 20
-            length items `shouldBe` 1
-            tiPostId (head items) `shouldBe` root
+            map tiPostId items `shouldBe` [root]
 
         it "新しい順に並べる" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
@@ -48,7 +47,7 @@ spec = describe "Service.Timeline" $ do
             _    <- Posting.reply pool uid root "r2"
 
             items <- Timeline.timeline pool uid 20
-            tiReplyCount (head items) `shouldBe` 2
+            map tiReplyCount items `shouldBe` [2]
 
         it "リアクション集計を含む" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
@@ -56,14 +55,14 @@ spec = describe "Service.Timeline" $ do
             _   <- Reacting.toggle pool pid uid thumbsUp
 
             items <- Timeline.timeline pool uid 20
-            countFor thumbsUp (tiReactions (head items)) `shouldBe` 1
+            map (countFor thumbsUp . tiReactions) items `shouldBe` [1]
 
         it "著者情報を含む" $ withTestPool $ \pool -> do
             uid <- seedUser pool 42 "me"
             _   <- Posting.create pool uid "hi"
 
             items <- Timeline.timeline pool uid 20
-            userLogin (tiAuthor (head items)) `shouldBe` "me"
+            map (userLogin . tiAuthor) items `shouldBe` ["me"]
 
         -- 論理削除した投稿もタイムラインには残す（返信の文脈を保つため）。
         -- 表示側で「削除された投稿です」に出し分ける。
@@ -73,8 +72,7 @@ spec = describe "Service.Timeline" $ do
             Posting.softDelete pool pid
 
             items <- Timeline.timeline pool uid 20
-            length items `shouldBe` 1
-            tiDeleted (head items) `shouldBe` True
+            map tiDeleted items `shouldBe` [True]
 
         it "limit を守る" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
