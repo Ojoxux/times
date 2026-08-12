@@ -1,0 +1,16 @@
+packages: .
+
+-- 開発時は dev フラグを有効にする。
+--
+-- dev が無効だと widgetFileNoReload が使われ、テンプレートがバイナリに
+-- 埋め込まれる。この場合 addDependentFile が登録されないため、
+-- .hamlet / .lucius を編集しても cabal build が "Up to date" と判断し、
+-- 変更がバイナリに入らない（実測で確認）。
+--
+-- dev を有効にすると widgetFileReload になり、テンプレートは実行時に
+-- 読み込まれる。保存してリロードするだけで反映され、再ビルドも要らない。
+--
+-- 本番ビルドではフラグを外して埋め込みに戻す:
+--   cabal build --flags=-dev
+package ojoxux-times
+    flags: +dev
