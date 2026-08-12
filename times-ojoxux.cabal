@@ -4,7 +4,7 @@ cabal-version: 1.12
 --
 -- see: https://github.com/sol/hpack
 
-name:           ojoxux-times
+name:           times-ojoxux
 version:        0.0.0
 build-type:     Simple
 
@@ -44,7 +44,7 @@ library
       Support.GitHubProfile
       Support.Markdown
   other-modules:
-      Paths_ojoxux_times
+      Paths_times_ojoxux
   hs-source-dirs:
       src
   build-depends:
@@ -98,11 +98,11 @@ library
   else
     ghc-options: -Wall -fwarn-tabs -Werror=incomplete-patterns -O2
 
-executable ojoxux-times
+executable times-ojoxux
   main-is: main.hs
   other-modules:
       DevelMain
-      Paths_ojoxux_times
+      Paths_times_ojoxux
   hs-source-dirs:
       app
   ghc-options: -threaded -rtsopts -with-rtsopts=-N
@@ -126,7 +126,7 @@ executable ojoxux-times
     , http-conduit >=2.3
     , monad-control >=0.3
     , monad-logger >=0.3
-    , ojoxux-times
+    , times-ojoxux
     , persistent >=2.9
     , persistent-sqlite >=2.9
     , safe
@@ -151,7 +151,7 @@ executable ojoxux-times
   if flag(library-only)
     buildable: False
 
-test-suite ojoxux-times-test
+test-suite times-ojoxux-test
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   other-modules:
@@ -169,7 +169,7 @@ test-suite ojoxux-times-test
       Support.GitHubProfileSpec
       Support.MarkdownSpec
       TestImport
-      Paths_ojoxux_times
+      Paths_times_ojoxux
   hs-source-dirs:
       test
   ghc-options: -Wall
@@ -199,7 +199,7 @@ test-suite ojoxux-times-test
     , microlens
     , monad-control >=0.3
     , monad-logger >=0.3
-    , ojoxux-times
+    , times-ojoxux
     , persistent >=2.9
     , persistent-sqlite >=2.9
     , safe

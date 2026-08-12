@@ -28,7 +28,7 @@ nix develop --command bash -c 'cabal test  2>&1' | tail -20
 
 ### ビルド構成の注意
 
-- **`package.yaml` は存在しない。`ojoxux-times.cabal` を直接編集する。** hpack を実行すると手編集が消える
+- **`package.yaml` は存在しない。`times-ojoxux.cabal` を直接編集する。** hpack を実行すると手編集が消える
 - 新しいモジュールを足したら `.cabal` の `exposed-modules` / `other-modules` に登録する
 - `-Wall` 有効。**警告0を維持する**
 - **`cabal.project` で `dev` フラグを既定にしている。** テンプレート（`.hamlet` / `.lucius`）は実行時に読み込まれるので、保存してブラウザをリロードすれば反映される。再ビルドは不要
