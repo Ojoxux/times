@@ -20,7 +20,7 @@ As your code changes, your site will be automatically recompiled and redeployed 
 ## Tests
 
 ```
-stack test --flag ojoxux-times_LOWER:library-only --flag ojoxux-times_LOWER:dev
+stack test --flag times-ojoxux_LOWER:library-only --flag times-ojoxux_LOWER:dev
 ```
 
 (Because `yesod devel` passes the `library-only` and `dev` flags, matching those flags means you don't need to recompile between tests and development, and it disables optimization to speed up your test compile times).

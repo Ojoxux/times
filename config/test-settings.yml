@@ -5,6 +5,5 @@ database:
   # would like to have environment variable overrides, you could instead use
   # something like:
   #
-  #   database: "_env:SQLITE_DATABASE:ojoxux-times_test.sqlite3"
-  database: ojoxux-times_test.sqlite3
-
+  #   database: "_env:SQLITE_DATABASE:times-ojoxux_test.sqlite3"
+  database: times-ojoxux_test.sqlite3

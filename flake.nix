@@ -1,5 +1,5 @@
 {
-  description = "ojoxux-times — Yesod で作るクローズドな times サイト";
+  description = "times-ojoxux — Yesod で作るクローズドな times サイト";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -18,7 +18,7 @@
       in
       {
         devShells.default = pkgs.mkShell {
-          name = "ojoxux-times";
+          name = "times-ojoxux";
 
           nativeBuildInputs = [
             pkgs.pkg-config
@@ -50,7 +50,7 @@
             # cabal が入れるバイナリ（あれば）を拾う
             export PATH="$HOME/.cabal/bin:$PATH"
 
-            echo "ojoxux-times dev shell"
+            echo "times-ojoxux dev shell"
             echo "  ghc      $(ghc --numeric-version)"
             echo "  cabal    $(cabal --numeric-version)"
             echo ""
