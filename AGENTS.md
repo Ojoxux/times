@@ -31,7 +31,10 @@ nix develop --command bash -c 'cabal test  2>&1' | tail -20
 - **`package.yaml` は存在しない。`ojoxux-times.cabal` を直接編集する。** hpack を実行すると手編集が消える
 - 新しいモジュールを足したら `.cabal` の `exposed-modules` / `other-modules` に登録する
 - `-Wall` 有効。**警告0を維持する**
-- `config/models.persistentmodels` などの TH 依存ファイルは、内容が変わればビルドが検知する（mtime だけ変える `touch` では "Up to date" のままだが、それは正しい挙動）
+- **`cabal.project` で `dev` フラグを既定にしている。** テンプレート（`.hamlet` / `.lucius`）は実行時に読み込まれるので、保存してブラウザをリロードすれば反映される。再ビルドは不要
+- **本番ビルドでは `dev` を外す** → `cabal build --flags=-dev`。テンプレートがバイナリに埋め込まれる
+
+> `dev` を外した状態でテンプレートを編集すると、`cabal build` が "Up to date" と判断して**変更がバイナリに入らない**。`widgetFileNoReload` が `addDependentFile` を登録しないため。実測で確認済み。
 
 ## アーキテクチャ
 
