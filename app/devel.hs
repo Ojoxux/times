@@ -1,5 +1,5 @@
 {-# LANGUAGE PackageImports #-}
-import "ojoxux-times" Application (develMain)
+import "times-ojoxux" Application (develMain)
 import Prelude (IO)
 
 main :: IO ()

@@ -12,5 +12,5 @@ packages: .
 --
 -- 本番ビルドではフラグを外して埋め込みに戻す:
 --   cabal build --flags=-dev
-package ojoxux-times
+package times-ojoxux
     flags: +dev
