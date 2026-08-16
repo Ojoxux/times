@@ -59,10 +59,14 @@
     if (preview.classList.contains('hidden')) {
       htmx.trigger(input, 'preview-now');
       preview.classList.remove('hidden');
-      toggle.textContent = '編集';
+      toggle.classList.add('previewing');
+      toggle.title = '編集に戻る';
+      toggle.setAttribute('aria-label', '編集に戻る');
     } else {
       preview.classList.add('hidden');
-      toggle.textContent = 'プレビュー';
+      toggle.classList.remove('previewing');
+      toggle.title = 'プレビュー';
+      toggle.setAttribute('aria-label', 'プレビュー');
     }
   });
 
