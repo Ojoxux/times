@@ -35,6 +35,12 @@ services:
       - .env
     depends_on:
       - times
+    # SSH もこのトンネル経由にするため、ホストの sshd に届く経路を用意する。
+    # cloudflared はコンテナなので localhost:22 は自分自身を指してしまう。
+    # ブリッジのゲートウェイ IP を直書きするとネットワーク再作成で変わるため、
+    # host-gateway の別名を使う。
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     logging:
       driver: json-file
       options:
