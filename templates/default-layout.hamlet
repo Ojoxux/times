@@ -6,6 +6,11 @@ $# スタイルは style/base ブランチで自前の Lucius を書く。
   <a .site-title href=@{HomeR}>times
 
   <nav .site-nav>
+    $# ログインの有無に関わらず出す。閲覧者にも切り替えさせたい。
+    <button type=button .theme-toggle #theme-toggle
+            title="表示テーマを切り替える" aria-label="表示テーマを切り替える">
+      <span .icon-light>☾
+      <span .icon-dark>☀
     $maybe (_, user) <- muser
       $# 招待管理は投稿者のみ。閲覧者に押させても policyFor が 403 を返すので、
       $# リンク自体を出さない。
