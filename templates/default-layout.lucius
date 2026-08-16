@@ -89,7 +89,7 @@ body {
      * 両方同梱しているため OS による差が出ない。 */
     font-family: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont,
                  "Hiragino Sans", sans-serif;
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.75;
     margin: 0;
     -webkit-font-smoothing: antialiased;
@@ -125,7 +125,7 @@ a:hover { color: var(--accent); }
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    max-width: 44rem;
+    max-width: 52rem;
     margin: 0 auto;
     padding: 1.25rem 1rem;
     border-bottom: 1px solid var(--border);
@@ -133,7 +133,7 @@ a:hover { color: var(--accent); }
 
 .site-title {
     font-weight: 600;
-    font-size: 1rem;
+    font-size: 1.125rem;
     letter-spacing: -0.01em;
     text-decoration: none;
     color: var(--fg);
@@ -144,7 +144,7 @@ a:hover { color: var(--accent); }
     display: flex;
     align-items: center;
     gap: .875rem;
-    font-size: .8125rem;
+    font-size: .875rem;
 }
 
 .me {
@@ -200,16 +200,16 @@ a:hover { color: var(--accent); }
 /* 本文の器 */
 
 .flash {
-    max-width: 44rem;
+    max-width: 52rem;
     margin: 1rem auto 0;
     padding: .75rem 1rem;
     background: var(--accent-weak);
     border-radius: var(--radius);
-    font-size: .875rem;
+    font-size: .9375rem;
 }
 
 .timeline, .thread, .admin {
-    max-width: 44rem;
+    max-width: 52rem;
     margin: 0 auto;
     padding: 1.5rem 1rem 6rem;
 }
@@ -217,7 +217,7 @@ a:hover { color: var(--accent); }
 .back {
     display: inline-block;
     margin-bottom: 1.25rem;
-    font-size: .8125rem;
+    font-size: .875rem;
     color: var(--muted);
 }
 .back:hover { color: var(--accent); }
@@ -226,7 +226,7 @@ a:hover { color: var(--accent); }
     color: var(--subtle);
     text-align: center;
     padding: 3rem 0;
-    font-size: .875rem;
+    font-size: .9375rem;
 }
 
 /* 投稿 */
@@ -241,7 +241,7 @@ a:hover { color: var(--accent); }
     align-items: center;
     gap: .5rem;
     margin-bottom: .5rem;
-    font-size: .8125rem;
+    font-size: .875rem;
     color: var(--subtle);
 }
 .post-header .login {
@@ -260,9 +260,9 @@ a:hover { color: var(--accent); }
     line-height: 1.4;
     margin: 1.5rem 0 .5rem;
 }
-.post-body h1 { font-size: 1.25rem; }
-.post-body h2 { font-size: 1.125rem; }
-.post-body h3 { font-size: 1rem; }
+.post-body h1 { font-size: 1.375rem; }
+.post-body h2 { font-size: 1.25rem; }
+.post-body h3 { font-size: 1.125rem; }
 
 .post-body strong { color: var(--fg); font-weight: 600; }
 
@@ -272,7 +272,7 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius);
     padding: .875rem 1rem;
     overflow-x: auto;
-    font-size: .8125rem;
+    font-size: .875rem;
     line-height: 1.6;
 }
 
@@ -305,7 +305,7 @@ a:hover { color: var(--accent); }
 .post-body table {
     width: 100%;
     border-collapse: collapse;
-    font-size: .875rem;
+    font-size: .9375rem;
 }
 .post-body th, .post-body td {
     border: 1px solid var(--border);
@@ -325,7 +325,7 @@ a:hover { color: var(--accent); }
     align-items: center;
     gap: .875rem;
     margin-top: .75rem;
-    font-size: .8125rem;
+    font-size: .875rem;
 }
 .post-footer a { color: var(--muted); }
 .post-footer a:hover { color: var(--accent); }
@@ -352,7 +352,7 @@ a:hover { color: var(--accent); }
     color: var(--muted);
     cursor: pointer;
     font: inherit;
-    font-size: .8125rem;
+    font-size: .875rem;
     line-height: 1.5;
 }
 .reaction:hover { border-color: var(--border-strong); }
@@ -363,7 +363,7 @@ a:hover { color: var(--accent); }
 }
 .reaction .count {
     font-variant-numeric: tabular-nums;
-    font-size: .75rem;
+    font-size: .8125rem;
 }
 
 /* 投稿フォーム */
@@ -394,7 +394,7 @@ a:hover { color: var(--accent); }
     color: var(--muted);
     cursor: pointer;
     font: inherit;
-    font-size: .8125rem;
+    font-size: .875rem;
 }
 .toolbar button:hover {
     background: var(--muted-bg);
@@ -432,7 +432,7 @@ a:hover { color: var(--accent); }
 }
 
 .hint {
-    font-size: .75rem;
+    font-size: .8125rem;
     color: var(--subtle);
 }
 
@@ -444,7 +444,7 @@ button[type=submit] {
     color: var(--bg);
     cursor: pointer;
     font: inherit;
-    font-size: .8125rem;
+    font-size: .875rem;
     font-weight: 500;
 }
 button[type=submit]:hover { opacity: .85; }
@@ -456,7 +456,7 @@ button.danger {
     color: var(--subtle);
     cursor: pointer;
     font: inherit;
-    font-size: .8125rem;
+    font-size: .875rem;
     font-weight: 400;
 }
 button.danger:hover { color: var(--danger); }
@@ -486,7 +486,7 @@ button.danger:hover { color: var(--danger); }
     color: var(--bg);
     cursor: pointer;
     font: inherit;
-    font-size: .8125rem;
+    font-size: .875rem;
     font-weight: 500;
 }
 
@@ -494,7 +494,7 @@ button.danger:hover { color: var(--danger); }
 
 .admin h1 {
     color: var(--fg);
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     margin: 0 0 1.25rem;
@@ -515,7 +515,7 @@ button.danger:hover { color: var(--danger); }
     border-radius: var(--radius-sm);
     color: var(--fg);
     font: inherit;
-    font-size: .875rem;
+    font-size: .9375rem;
 }
 .invite-form input:focus {
     outline: none;
@@ -525,7 +525,7 @@ button.danger:hover { color: var(--danger); }
 .allowed-users {
     width: 100%;
     border-collapse: collapse;
-    font-size: .875rem;
+    font-size: .9375rem;
 }
 .allowed-users th, .allowed-users td {
     padding: .625rem .75rem;
@@ -535,11 +535,11 @@ button.danger:hover { color: var(--danger); }
 .allowed-users th {
     color: var(--muted);
     font-weight: 500;
-    font-size: .75rem;
+    font-size: .8125rem;
     letter-spacing: .02em;
     text-transform: uppercase;
 }
 
-.pending, .self { color: var(--subtle); font-size: .8125rem; }
+.pending, .self { color: var(--subtle); font-size: .875rem; }
 
 .revoke-form { display: inline; }
