@@ -8,6 +8,8 @@ import Yesod.Static (staticFiles)
 
 -- This generates easy references to files in the static directory at compile time,
 -- giving you compile-time verification that referenced files exist.
+-- Lucide の原本 SVG とライセンスも static/icons/lucide に同梱する。
+-- 表示時は currentColor を継承させるため、必要なパスを Hamlet に埋め込む。
 -- Warning: any files added to your static directory during run-time can't be
 -- accessed this way. You'll have to use their FilePath or URL to access them.
 --
