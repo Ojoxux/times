@@ -52,3 +52,18 @@ echo "検証済み: $KEY (post 件数 $POSTS)"
 # 古い世代の削除は検証が通った後にのみ行う。
 rclone delete "r2:$BUCKET/times/" --min-age "${KEEP_DAYS}d"
 echo "保持期間 ${KEEP_DAYS} 日より古い世代を削除した"
+
+# 検証が通ったことを示すハートビートを別バケットへ書く。
+#
+# 監視側（GitHub Actions）にはこのバケットの読み取り権限しか渡さない。
+# バックアップ本体と同じバケットに置くと、監視用トークンが漏れたときに
+# DB 全体が読まれる。R2 のトークンはバケット単位でしかスコープを切れない
+# ため、バケットを分けることが権限分離の条件になる。
+#
+# 中身をタイムスタンプと件数だけに留めるのも同じ理由。漏れても失うものが
+# ないようにしておく。
+# 1行目はエポック秒。監視側に日付文字列を解析させると、書式の揺れや
+# date コマンドの実装差を持ち込むことになるため。
+printf '%s\n%s\n%s\n' "$(date -u +%s)" "$STAMP" "$POSTS" > "$TMP/last-success.txt"
+rclone copyto "$TMP/last-success.txt" "r2:$R2_HEARTBEAT_BUCKET/last-success.txt"
+echo "ハートビートを更新した"
