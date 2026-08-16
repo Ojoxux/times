@@ -95,11 +95,22 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+/* リンクは通常時は無彩色で、hover のときだけ violet にする。
+ * アクセントを常時出すと、ナビだけで色が主張して本文から視線を奪う。 */
 a {
-    color: var(--accent);
+    color: var(--fg);
     text-decoration: none;
 }
-a:hover { text-decoration: underline; }
+a:hover { color: var(--accent); }
+
+/* ただし投稿本文の中は別。周囲が地の文なので、色を落とすと
+ * リンクだと分からなくなる。薄い下線を常時出して手がかりを残す。 */
+.post-body a {
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 2px;
+}
+.post-body a:hover { text-decoration-color: var(--accent); }
 
 :focus-visible {
     outline: 2px solid var(--accent);
@@ -148,12 +159,12 @@ a:hover { text-decoration: underline; }
     background: none;
     border: none;
     padding: 0;
-    color: var(--accent);
+    color: var(--fg);
     cursor: pointer;
     font: inherit;
     font-size: inherit;
 }
-.linklike:hover { text-decoration: underline; }
+.linklike:hover { color: var(--accent); }
 
 .logout-form { display: inline; }
 
@@ -209,7 +220,7 @@ a:hover { text-decoration: underline; }
     font-size: .8125rem;
     color: var(--muted);
 }
-.back:hover { color: var(--fg); }
+.back:hover { color: var(--accent); }
 
 .empty {
     color: var(--subtle);
