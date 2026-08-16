@@ -1,0 +1,42 @@
+services:
+  times:
+    image: times-ojoxux:latest
+    container_name: times
+    restart: always
+    # Cloudflare Tunnel 経由でのみ公開する。ホストの外にはポートを出さない。
+    # 127.0.0.1 に束縛することで、Oracle の Security List とは無関係に
+    # インターネットから直接叩けない状態を保証する。
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data:/data
+    env_file:
+      - .env
+    environment:
+      YESOD_PORT: "3000"
+      YESOD_SQLITE_DATABASE: /data/times-ojoxux.sqlite3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Cloudflare へアウトバウンドで接続し、times.ojoxux.com への
+  # リクエストを同じネットワーク内の times:3000 に転送する。
+  # サーバー側で公開ポートを開ける必要がない。
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: always
+    # トークンは .env の TUNNEL_TOKEN から読む。cloudflared が
+    # 環境変数を直接参照するので、コマンドラインに出さずに済む。
+    command: tunnel --no-autoupdate run
+    env_file:
+      - .env
+    depends_on:
+      - times
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
