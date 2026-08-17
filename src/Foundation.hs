@@ -133,6 +133,14 @@ instance Yesod App where
         -- htmx に渡す CSRF トークン。body に一度だけ置いて配下に継承させる。
         mtoken <- reqToken <$> getRequest
 
+        -- ログイン画面はヘッダー（サイト名・テーマ切替・ログインリンク）を
+        -- 出さない。未認証で到達できる画面は実質ここだけなので、判定は
+        -- ルート一致だけで十分。テーマもヘッダーのトグルが無くなる分、
+        -- data-theme を適用せず OS 設定にそのまま従わせる
+        -- （default-layout-wrapper.hamlet 側で isLoginPage を見て制御）。
+        mCurrentRoute <- getCurrentRoute
+        let isLoginPage = mCurrentRoute == Just (AuthR LoginR)
+
         -- ヘッダに招待管理へのリンクを出すかどうか。表示の制御だけで、
         -- 実際の権限判定は policyFor が行う。
         canAdmin <- case muser of
@@ -283,6 +291,18 @@ instance YesodAuth App where
             (appGithubOauthClientId (appSettings app))
             (appGithubOauthClientSecret (appSettings app))
         ]
+
+    -- yesod-auth-oauth2 のプラグインは "<a>Login via github</a>" という
+    -- 素のリンクしか出さない。クラスもidも無いので、CSS フックとして
+    -- .login-page / .login-card を自前で被せる。
+    authLayout :: (MonadHandler m, HandlerSite m ~ App) => Widget -> m Html
+    authLayout widget = liftHandler $ defaultLayout
+        [whamlet|
+            <div .login-page>
+              <div .login-card>
+                <p .login-brand>times
+                ^{widget}
+        |]
 
 -- | Access function to determine if a user is logged in.
 isAuthenticated :: Handler AuthResult
