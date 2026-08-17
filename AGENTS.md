@@ -36,6 +36,20 @@ nix develop --command bash -c 'cabal test  2>&1' | tail -20
 
 > `dev` を外した状態でテンプレートを編集すると、`cabal build` が "Up to date" と判断して**変更がバイナリに入らない**。`widgetFileNoReload` が `addDependentFile` を登録しないため。実測で確認済み。
 
+### ローカルで起動して見る
+
+`SESSION_KEY` が無いと `envClientSessionBackend` が起動時に落ちる。
+
+```bash
+SESSION_KEY=$(openssl rand -base64 96 | tr -d '\n')
+nix develop --command bash -c "SESSION_KEY='$SESSION_KEY' cabal run times-ojoxux"
+```
+
+- ポートは既定 3000（`config/settings.yml`）。 `http://localhost:3000`
+- `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` を渡さないとログインできないが、ログイン画面自体（`/auth/login`）は見える
+- `dev` フラグが既定で有効なので、テンプレートの変更はプロセスを再起動せずリロードだけで反映される。`.hs` を変更した場合は再起動が要る
+- 起動しっぱなしのプロセスが残りやすい。`lsof -nP -iTCP:3000 -sTCP:LISTEN` で確認し、不要なら `kill`
+
 ## アーキテクチャ
 
 **レイヤードアーキテクチャ + Service Layer。** Yesod の慣習から導出したものではない。「Yesod 的にはこう書く」より優先する。
