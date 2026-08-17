@@ -203,6 +203,52 @@ a:hover { color: var(--accent); }
     :root:not([data-theme="light"]) .theme-toggle .icon-light { display: none; }
 }
 
+/* ログイン画面 */
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 22rem;
+    padding: 2rem 1.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+
+.login-brand {
+    margin: 0 0 1.5rem;
+    color: var(--fg);
+    font-weight: 600;
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+}
+
+/* プラグインが出すのは素の <a>Login via github</a> なので、
+ * ボタンらしく見せる装飾はここで全部当てる。 */
+.login-page a {
+    display: block;
+    padding: .625rem 1rem;
+    background: var(--fg);
+    border-radius: var(--radius-sm);
+    color: var(--bg);
+    font-weight: 500;
+    font-size: .9375rem;
+    text-decoration: none;
+}
+.login-page a:hover {
+    color: var(--bg);
+    opacity: .85;
+}
+
 /* 本文の器 */
 
 .flash {
