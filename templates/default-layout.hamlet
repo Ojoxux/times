@@ -6,7 +6,7 @@ $# ログイン画面には出さない。未認証で見えるのはこの画�
 $# ヘッダーのナビ（テーマ切替・ログインリンク）を出す意味が無い。
 $if not isLoginPage
   <header .site-header>
-    <a .site-title href=@{HomeR}>times
+    <a .site-title href=@{HomeR}>times_ojoxux
 
     <nav .site-nav>
       $# ログインの有無に関わらず出す。閲覧者にも切り替えさせたい。
