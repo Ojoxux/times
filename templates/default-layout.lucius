@@ -389,6 +389,7 @@ a:hover { color: var(--accent); }
 .reactions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: .375rem;
     margin-top: .75rem;
 }
@@ -416,6 +417,70 @@ a:hover { color: var(--accent); }
 .reaction .count {
     font-variant-numeric: tabular-nums;
     font-size: .8125rem;
+}
+
+.reaction-picker {
+    position: relative;
+    display: inline-flex;
+}
+
+.reaction-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: .875rem;
+    line-height: 1.5;
+    list-style: none;
+    user-select: none;
+    transition: transform .15s ease, background .15s ease, border-color .15s ease;
+}
+.reaction-add::-webkit-details-marker { display: none; }
+.reaction-add:hover { border-color: var(--border-strong); }
+.reaction-picker[open] > .reaction-add {
+    background: var(--accent-weak);
+    border-color: var(--accent);
+    color: var(--fg);
+    transform: rotate(45deg);
+}
+
+.reaction-picker-panel {
+    position: absolute;
+    top: calc(100% + .375rem);
+    left: 0;
+    z-index: 20;
+    display: flex;
+    gap: .25rem;
+    padding: .5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+}
+
+.reaction-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+.reaction-option:hover { border-color: var(--border-strong); }
+.reaction-option.reacted {
+    background: var(--accent-weak);
+    border-color: var(--accent);
 }
 
 /* 投稿フォーム */
