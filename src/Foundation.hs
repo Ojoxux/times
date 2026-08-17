@@ -300,7 +300,7 @@ instance YesodAuth App where
         [whamlet|
             <div .login-page>
               <div .login-card>
-                <p .login-brand>times
+                <p .login-brand>times_ojoxux
                 ^{widget}
         |]
 
