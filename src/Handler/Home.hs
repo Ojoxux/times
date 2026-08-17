@@ -25,7 +25,7 @@ getHomeR = do
     items   <- liftIO (Timeline.timeline pool uid timelineLimit)
     canPost <- liftIO (Allowlist.isAuthorUser pool uid)
     defaultLayout $ do
-        setTitle "times"
+        setTitle "times_ojoxux"
         $(widgetFile "timeline")
 
 composerWidget :: Widget
