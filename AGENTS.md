@@ -74,3 +74,33 @@ Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler
 `hspec` + `yesod-test`。Service 層は `test/ServiceTestSupport.hs` の `withTestPool` で in-memory SQLite を使う（プールサイズは必ず 1）。
 
 **認可のテストを最優先する。** 機能の不具合は自分が困るだけだが、認可の不具合は他人に読まれる。
+
+## 進め方
+
+**1 PR = 1 つのまとまり。`main` に直接コミットしない。**
+
+```
+ブランチを切る → 実装 → build と test を通す → Draft PR → レビュー待ち → マージ
+```
+
+| | |
+|---|---|
+| ブランチ名 | `<type>/<slug>`。例 `feat/admin`、`fix/template-reload`、`style/lucide-icons` |
+| コミット | Conventional Commits、日本語。**件名1行**に留める |
+| PR | **Draft で作る** |
+| マージ | merge commit。squash しない（レビュー単位のコミットを残す） |
+
+**背景・理由・トレードオフ・実測値は、コミットではなく PR 本文に書く。** 同じ説明を2箇所に置くと片方が腐る。読む場所は PR なので、そちらを正典にする。PR 本文には事実だけを書き、成果を誇張しない。
+
+**PR を作ったら止まる。** 本人の明示的な承認なしにマージしない。Draft にするのはそのため。
+
+完了と報告する前に、必ず次を通す。**警告0を維持する。**
+
+```bash
+nix develop --command bash -c 'cabal build 2>&1' | tail -20
+nix develop --command bash -c 'cabal test  2>&1' | tail -20
+```
+
+マージ後は `git checkout main && git pull` し、ローカルブランチを消して `git remote prune origin` する。
+
+**一人プロジェクトなので、他の開発者向けの雛形を置かない。** `.env.example` やボイラープレートを慣習で増やさない。設定項目の説明は正典1箇所にまとめる。
