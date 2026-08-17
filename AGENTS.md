@@ -75,9 +75,74 @@ Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler
 
 **認可のテストを最優先する。** 機能の不具合は自分が困るだけだが、認可の不具合は他人に読まれる。
 
+## 進め方
+
+**1 PR = 1 つのまとまり。`main` に直接コミットしない。**
+
+```
+ブランチを切る → 実装 → build と test を通す → Draft PR → レビュー待ち → マージ
+```
+
+| | |
+|---|---|
+| ブランチ名 | `<type>/<slug>`。例 `feat/admin`、`fix/template-reload`、`style/lucide-icons` |
+| コミット | Conventional Commits、日本語。**件名1行**に留める |
+| PR | **Draft で作る** |
+| マージ | merge commit。squash しない（レビュー単位のコミットを残す） |
+
+**背景・理由・トレードオフ・実測値は、コミットではなく PR 本文に書く。** 同じ説明を2箇所に置くと片方が腐る。読む場所は PR なので、そちらを正典にする。PR 本文には事実だけを書き、成果を誇張しない。
+
+**PR を作ったら止まる。** 本人の明示的な承認なしにマージしない。Draft にするのはそのため。
+
+完了と報告する前に、必ず次を通す。**警告0を維持する。**
+
+```bash
+nix develop --command bash -c 'cabal build 2>&1' | tail -20
+nix develop --command bash -c 'cabal test  2>&1' | tail -20
+```
+
+マージ後は `git checkout main && git pull` し、ローカルブランチを消して `git remote prune origin` する。
+
+**一人プロジェクトなので、他の開発者向けの雛形を置かない。** `.env.example` やボイラープレートを慣習で増やさない。設定項目の説明は正典1箇所にまとめる。
+
+## デプロイ
+
+https://times.ojoxux.com
+
+```
+ブラウザ ──HTTPS──> Cloudflare ──QUIC(outbound)──> cloudflared ──> times:3000
+                                                  （Oracle Cloud 東京 / Always Free）
+```
+
+**インターネットから届くポートは1つも無い。** cloudflared が Cloudflare へ外向きに接続し、その経路でリクエストが返る。SSH も同じトンネルを通し、22 番は OCI の Security List とホストの iptables の2層で塞いである。
+
+ホストは `VM.Standard.E2.1.Micro`（**x86_64**, 1 GB）。ARM Mac から作るので **`--platform linux/amd64` が必須**。エミュレーションでビルドに約 21 分かかる。
+
+イメージはレジストリを経由せず、手元でビルドして SSH で送り込む。
+
+```bash
+docker build --platform linux/amd64 -t times-ojoxux:amd64 .
+
+docker save times-ojoxux:amd64 | gzip -1 | ssh times 'gunzip | sudo docker load'
+
+ssh times '
+  sudo docker tag times-ojoxux:amd64 times-ojoxux:latest
+  cd /srv/times && sudo docker compose up -d
+'
+```
+
+`Dockerfile` は `cabal.project` を `packages: .` で上書きするので、`dev` フラグが外れて**常に本番ビルド**（`-O2` + テンプレート埋め込み）になる。
+
+`ssh times` は `~/.ssh/config` の定義で、`ProxyCommand cloudflared access ssh --hostname ssh.ojoxux.com` を通る。締め出されたときの逃げ道は Oracle のシリアルコンソール。
+
+DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と post 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
+
+**このファイルに秘密情報を書かない。** トークン・鍵・オリジン IP はサーバー上の `/srv/times/.env` と `/etc/times-backup.env`（いずれも 600）にだけ置く。
+
 ## ドキュメント
 
-設計文書と実装計画は `docs/` にあるが、**機密扱いで `.gitignore` 済み**。git にコミットしない。
+設計文書と運用手順は `docs/` にあるが、**機密扱いで `.gitignore` 済み**。git にコミットしない。**この Mac にしか無い**ので、失われても困らないよう要点はこのファイル側に書く。
 
 - `docs/superpowers/specs/2026-08-11-times-design.md` — 設計判断とその理由
-- `docs/superpowers/plans/2026-08-11-times-implementation.md` — 実装計画（ブランチ構成・PR ワークフローを含む）
+- `docs/superpowers/plans/2026-08-11-times-implementation.md` — 実装計画
+- `docs/deploy.md` — デプロイの詳細な runbook（サーバー上の配置、環境変数の作り方、復元手順）
