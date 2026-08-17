@@ -85,9 +85,9 @@
 body {
     background: var(--bg);
     color: var(--prose);
-    /* Inter に日本語グリフは無いので、日本語は Noto Sans JP に落ちる。
-     * 両方同梱しているため OS による差が出ない。 */
-    font-family: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont,
+    /* Zen Kaku Gothic New は英数字・日本語の両方をカバーするため、
+     * 別フォントへのフォールバックは不要。同梱しているため OS による差が出ない。 */
+    font-family: "Zen Kaku Gothic New", -apple-system, BlinkMacSystemFont,
                  "Hiragino Sans", sans-serif;
     font-size: 17px;
     line-height: 1.75;
