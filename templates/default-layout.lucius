@@ -438,9 +438,17 @@ a:hover { color: var(--accent); }
     font-size: .875rem;
     line-height: 1.5;
     list-style: none;
+    user-select: none;
+    transition: transform .15s ease, background .15s ease, border-color .15s ease;
 }
 .reaction-add::-webkit-details-marker { display: none; }
 .reaction-add:hover { border-color: var(--border-strong); }
+.reaction-picker[open] > .reaction-add {
+    background: var(--accent-weak);
+    border-color: var(--accent);
+    color: var(--fg);
+    transform: rotate(45deg);
+}
 
 .reaction-picker-panel {
     position: absolute;
