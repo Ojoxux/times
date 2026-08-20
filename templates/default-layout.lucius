@@ -125,7 +125,10 @@ a:hover { color: var(--accent); }
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    max-width: 52rem;
+    /* .shell と同じ幅・同じ左右余白。揃えないとサイト名がサイドバーの
+       真上に来ない。スレッド表示と管理画面では中身（52rem）より
+       ヘッダの罫線が広くなるが、揃えることを優先した。 */
+    max-width: 71.5rem;
     margin: 0 auto;
     padding: 1rem 1.5rem;
     border-bottom: 1px solid var(--border);
@@ -254,7 +257,8 @@ a:hover { color: var(--accent); }
 /* 本文の器 */
 
 .flash {
-    max-width: 52rem;
+    /* ヘッダと同じ幅。52rem のままだと左端が食い違う */
+    max-width: 71.5rem;
     margin: 1rem auto 0;
     padding: .75rem 1rem;
     background: var(--accent-weak);
@@ -268,17 +272,21 @@ a:hover { color: var(--accent); }
     padding: 1.5rem 1rem 6rem;
 }
 
-/* サイドバーと本文を横に並べ、二つ合わせて中央に置く。
-   本文だけを中央に固定してサイドバーを外側に出すと、
-   画面幅によって本文の位置が動いて落ち着かない。
-   minmax(0, ...) と min-width: 0 は、長いコードブロックが本文に入っても
+/* サイドバーと本文を横に並べる。
+   幅と左右余白を .site-header と揃えてあるので、ヘッダの左端と
+   サイドバーの左端が一致する。box-sizing が border-box なので、
+   71.5rem - 1.5rem * 2 = 68.5rem が中身の幅になり、
+   本文カラムは 68.5 - 14 - 2.5 = 52rem で従来と変わらない。
+   この2つの値は連動する。片方だけ変えるとヘッダと本文がずれる。
+   minmax(0, 1fr) と min-width: 0 は、長いコードブロックが本文に入っても
    グリッドの列が押し広げられないようにするため。 */
 .shell {
     display: grid;
-    grid-template-columns: 14rem minmax(0, 52rem);
+    grid-template-columns: 14rem minmax(0, 1fr);
     gap: 2.5rem;
-    justify-content: center;
-    padding: 1.5rem 1rem 6rem;
+    max-width: 71.5rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.5rem 6rem;
 }
 
 .timeline { min-width: 0; }
@@ -300,10 +308,16 @@ a:hover { color: var(--accent); }
 
 /* アーカイブ（年月ツリー） */
 
+/* 年が増えてもページ全体をスクロールさせないよう、サイドバー自身を
+   独立したスクロール領域にする。overscroll-behavior: contain は、
+   端まで来たときにページ側へスクロールが波及するのを止める。 */
 .archive {
     position: sticky;
     top: 1.5rem;
     align-self: start;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     font-size: .875rem;
 }
 
@@ -320,23 +334,42 @@ a:hover { color: var(--accent); }
 .year { border-bottom: 1px dotted var(--border-strong); }
 .year:last-child { border-bottom: 0; }
 
+/* summary の既定マーカーは消す。開閉の合図は自前の chevron が担う。
+   リアクションピッカーの .reaction-add と同じ手当て。
+
+   summary に display: flex を当ててはいけない。summary の既定の display は
+   list-item で、これを上書きすると開閉の既定動作が壊れるブラウザがある。
+   並べる指定は中の .year-row-inner に置く。 */
 .year-row {
+    padding: .5rem .25rem;
+    cursor: pointer;
+    list-style: none;
+}
+.year-row::-webkit-details-marker { display: none; }
+
+.year-row-inner {
     display: flex;
     align-items: center;
     gap: .375rem;
-    padding: .5rem .25rem;
     color: var(--fg);
     font-weight: 500;
 }
+.year-row:hover .year-row-inner { color: var(--accent); }
+.year-row:hover .chev { color: var(--accent); }
 
 .chev {
     width: 14px;
     height: 14px;
     flex: none;
     color: var(--subtle);
+    transition: transform .12s ease;
 }
-.year[data-open="false"] .chev { transform: rotate(-90deg); }
-.year[data-open="false"] .months { display: none; }
+/* 閉じているときだけ倒す。開閉自体は details が持つ */
+.year:not([open]) .chev { transform: rotate(-90deg); }
+
+@media (prefers-reduced-motion: reduce) {
+    .chev { transition: none; }
+}
 
 .count {
     color: var(--subtle);
@@ -385,8 +418,12 @@ a:hover { color: var(--accent); }
         grid-template-columns: minmax(0, 1fr);
         gap: 1.25rem;
     }
+    /* 本文の上に来るので、独立したスクロール領域にする意味が無い。
+       高さの制限を外して自然に伸ばす。 */
     .archive {
         position: static;
+        max-height: none;
+        overflow-y: visible;
         padding: .625rem .75rem;
         border: 1px solid var(--border);
         border-radius: var(--radius);
