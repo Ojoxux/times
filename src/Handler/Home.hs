@@ -19,15 +19,37 @@ import qualified Service.Timeline as Timeline
 chunkSize :: Int
 chunkSize = 20
 
+-- | タイムラインを返す。
+--
+--   before は「その日より前」を意味するカーソル（指定した日は含まない）。
+--
+--   htmx からの要求には断片だけを返し、通常の要求にはレイアウト込みで返す。
+--   before の有無で分けてはならない。/?before=2026-08-17 をブラウザで直接
+--   開いたときに、レイアウトの無い断片が返ってしまう。
+--
+--   断片用のルートを分けずに HomeR に寄せるのは、返すのが同じタイムラインの
+--   続きで認可対象のリソースが同一だから。別ルートにすると policyFor に
+--   同じ判断がもう1行増え、片方だけ書き換えたときに穴が開く。
 getHomeR :: Handler Html
 getHomeR = do
     uid     <- requireAuthId
     pool    <- getsYesod appConnPool
-    page    <- liftIO (Timeline.timeline pool uid Nothing chunkSize)
+    before  <- runInputGet (iopt dayField "before")
+    page    <- liftIO (Timeline.timeline pool uid before chunkSize)
     canPost <- liftIO (Allowlist.isAuthorUser pool uid)
-    defaultLayout $ do
-        setTitle "times_ojoxux"
-        $(widgetFile "timeline")
+    isHtmx  <- isJust <$> lookupHeader "HX-Request"
+
+    if isHtmx
+        then do
+            -- 断片のみ。レイアウトもコンポーザも含めない。
+            -- hx-* 属性は htmx が差し込まれた HTML に対しても働き、
+            -- CSRF トークンは body の hx-headers から継承されるので、
+            -- 断片側で JS を足す必要は無い。
+            pc <- widgetToPageContent (timelineChunkWidget canPost page)
+            withUrlRenderer (pageBody pc)
+        else defaultLayout $ do
+            setTitle "times_ojoxux"
+            $(widgetFile "timeline")
 
 composerWidget :: Widget
 composerWidget = $(widgetFile "_composer")
