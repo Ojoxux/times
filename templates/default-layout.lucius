@@ -127,24 +127,32 @@ a:hover { color: var(--accent); }
     gap: 1rem;
     max-width: 52rem;
     margin: 0 auto;
-    padding: 1.25rem 1rem;
+    padding: 1rem 1.5rem;
     border-bottom: 1px solid var(--border);
 }
 
 .site-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
     font-weight: 600;
     font-size: 1.125rem;
-    letter-spacing: -0.01em;
+    letter-spacing: 0.01em;
     text-decoration: none;
     color: var(--fg);
 }
 .site-title:hover { text-decoration: none; }
 
+.site-icon {
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .site-nav {
     display: flex;
     align-items: center;
-    gap: .875rem;
-    font-size: .875rem;
+    gap: 1.25rem;
+    font-size: .9375rem;
 }
 
 .me {
@@ -174,8 +182,8 @@ a:hover { color: var(--accent); }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     background: none;
     border: 1px solid var(--border);
