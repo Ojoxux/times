@@ -1,8 +1,13 @@
-<main .timeline>
-  $if canPost
-    ^{composerWidget}
+$# サイドバーは共有の骨格ではなくここに置く。default-layout.hamlet に置くと
+$# スレッド表示と管理画面にも出てしまい、骨格に有無の分岐が要る。
+<div .shell>
+  ^{archiveWidget before years}
 
-  $if null (tpGroups page)
-    <p .empty>まだ投稿がありません。
-  $else
-    ^{timelineChunkWidget canPost page}
+  <main .timeline>
+    $if canPost
+      ^{composerWidget}
+
+    $if null (tpGroups page)
+      <p .empty>まだ投稿がありません。
+    $else
+      ^{timelineChunkWidget canPost page}
