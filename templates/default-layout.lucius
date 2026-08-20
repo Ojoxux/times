@@ -283,6 +283,50 @@ a:hover { color: var(--accent); }
     font-size: .9375rem;
 }
 
+/* 日付セパレータ */
+
+/* sticky にするのは、投稿の多い日を読んでいる間も
+   「いつの話か」を見失わないようにするため */
+.day-separator {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 1rem 0 .5rem;
+    background: var(--bg);
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--subtle);
+    letter-spacing: .01em;
+}
+
+/* もっと読む */
+
+.load-more {
+    display: block;
+    width: 100%;
+    margin: 1.5rem 0 3rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--muted);
+    font: inherit;
+    font-size: .9375rem;
+    cursor: pointer;
+}
+
+.load-more:hover {
+    border-color: var(--border-strong);
+    color: var(--fg);
+}
+
+/* htmx が要求中の要素に付けるクラス。二重クリックの見た目を抑える */
+.load-more.htmx-request {
+    color: var(--subtle);
+    cursor: default;
+}
+
 /* 投稿 */
 
 .post {
