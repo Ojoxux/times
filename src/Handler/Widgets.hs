@@ -11,16 +11,19 @@
 module Handler.Widgets
     ( reactionsWidget
     , postWidget
+    , timelineChunkWidget
     , formatIso
     , formatJst
+    , formatDay
     ) where
 
 import Import
-import Data.Time (addUTCTime)
+import Data.Time (utcToLocalTime)
 import Model.Reaction (ReactionSummary(..))
-import Model.Timeline (TimelineItem(..))
+import Model.Timeline (DayGroup(..), TimelineItem(..), TimelinePage(..))
 import Support.Emoji (Emoji, emojiText)
 import Support.Markdown (renderMarkdown)
+import Support.Time (jst)
 
 -- | htmx の hx-vals に渡す JSON。
 --   絵文字はクエリ文字列ではなく POST 本文で送る。
@@ -32,14 +35,25 @@ formatIso :: UTCTime -> String
 formatIso = formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%SZ"
 
 -- | 表示用の時刻。DB は UTC で持つので JST に直す。
---   個人 times なので閲覧者のタイムゾーンは考慮せず JST 固定にする。
+--   JST の定義は Support.Time に一元化する（日付の切り分けと同じ基準を使う）。
 formatJst :: UTCTime -> String
-formatJst = formatTime defaultTimeLocale "%Y-%m-%d %H:%M" . addUTCTime (9 * 3600)
+formatJst = formatTime defaultTimeLocale "%Y-%m-%d %H:%M" . utcToLocalTime jst
 
 reactionsWidget :: PostId -> [ReactionSummary] -> Widget
 reactionsWidget postId summaries = $(widgetFile "_reactions")
+
+-- | 日付セパレータの表示。"2026年8月5日" のように 0 埋めしない
+formatDay :: Day -> String
+formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 
 -- | canDelete は投稿者本人にだけ削除ボタンを出すためのフラグ。
 --   実際の権限判定は policyFor が行うので、これは表示の制御のみ。
 postWidget :: Bool -> TimelineItem -> Widget
 postWidget canDelete item = $(widgetFile "_post")
+
+-- | タイムラインの1塊。日グループと「もっと読む」ボタン。
+--
+--   初回のページ描画と htmx の追記の両方から使う。
+--   別々のテンプレートにすると、片方だけ直して表示がずれる。
+timelineChunkWidget :: Bool -> TimelinePage -> Widget
+timelineChunkWidget canDelete page = $(widgetFile "_timeline-chunk")

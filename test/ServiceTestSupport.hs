@@ -6,12 +6,13 @@ module ServiceTestSupport
     ( withTestPool
     , seedUser
     , seedAllowed
+    , seedPostAt
     ) where
 
 import Control.Monad.Logger (runNoLoggingT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Text (Text)
-import Data.Time (getCurrentTime)
+import Data.Time (UTCTime, getCurrentTime)
 -- ConnectionPool / runSqlPool も Database.Persist.Sqlite が再エクスポートする
 import Database.Persist.Sqlite
 import Model.Schema
@@ -36,3 +37,12 @@ seedAllowed :: ConnectionPool -> Text -> Maybe Int -> Bool -> IO AllowedUserId
 seedAllowed pool lgn ghId author = do
     now <- getCurrentTime
     runSqlPool (insert (AllowedUser lgn ghId author Nothing now)) pool
+
+-- | 時刻を指定してルート投稿を作る。
+--
+--   Service.Posting.create は getCurrentTime を内部で呼ぶため、
+--   日境界の検証ができない。テストからのみ使うこと。
+--   本番コードが Post を作る入口は Service.Posting だけに保つ。
+seedPostAt :: ConnectionPool -> UserId -> Text -> UTCTime -> IO PostId
+seedPostAt pool authorId body at =
+    runSqlPool (insert (Post authorId Nothing body at at Nothing)) pool
