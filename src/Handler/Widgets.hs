@@ -60,19 +60,12 @@ postWidget canDelete item = $(widgetFile "_post")
 timelineChunkWidget :: Bool -> TimelinePage -> Widget
 timelineChunkWidget canDelete page = $(widgetFile "_timeline-chunk")
 
--- | data-* 属性に真偽値を書くための変換。
---   hamlet の条件付き属性は false のとき属性ごと消えるので、
---   CSS 側で [data-open="false"] を書けるようにこちらを使う。
-yesNo :: Bool -> Text
-yesNo True  = "true"
-yesNo False = "false"
-
 -- | 年月のツリー。
 --
---   開いている年と現在位置はサーバが before から決める。月のクリックは
---   全画面遷移なので、クライアント側に開閉状態を持たせると遷移のたびに
---   畳まれてしまう（リアクションピッカーが details で足りているのは、
---   あれがページ遷移を伴わないため）。
+--   開閉は details/summary に任せる。JS を足さずに済み、キーボードでも操作できる。
+--   サーバが決めるのは初期状態（いま見ている位置の年を開く）だけ。
+--   月のクリックは全画面遷移なので、遷移後にどの年が開いているかを
+--   サーバが決められることに意味がある。
 archiveWidget :: Maybe Day -> [ArchiveYear] -> Widget
 archiveWidget before years = $(widgetFile "_archive")
   where
