@@ -8,8 +8,8 @@ module Handler.Home where
 
 import Import
 import Data.Text (strip)
-import Handler.Widgets (postWidget)
-import Model.Timeline (DayGroup(..), TimelinePage(..))
+import Handler.Widgets (timelineChunkWidget)
+import Model.Timeline (TimelinePage(..))
 import qualified Service.Allowlist as Allowlist
 import qualified Service.Posting as Posting
 import qualified Service.Timeline as Timeline
@@ -24,7 +24,6 @@ getHomeR = do
     uid     <- requireAuthId
     pool    <- getsYesod appConnPool
     page    <- liftIO (Timeline.timeline pool uid Nothing chunkSize)
-    let items = concatMap dgItems (tpGroups page)
     canPost <- liftIO (Allowlist.isAuthorUser pool uid)
     defaultLayout $ do
         setTitle "times_ojoxux"
