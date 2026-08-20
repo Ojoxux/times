@@ -262,11 +262,26 @@ a:hover { color: var(--accent); }
     font-size: .9375rem;
 }
 
-.timeline, .thread, .admin {
+.thread, .admin {
     max-width: 52rem;
     margin: 0 auto;
     padding: 1.5rem 1rem 6rem;
 }
+
+/* サイドバーと本文を横に並べ、二つ合わせて中央に置く。
+   本文だけを中央に固定してサイドバーを外側に出すと、
+   画面幅によって本文の位置が動いて落ち着かない。
+   minmax(0, ...) と min-width: 0 は、長いコードブロックが本文に入っても
+   グリッドの列が押し広げられないようにするため。 */
+.shell {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 52rem);
+    gap: 2.5rem;
+    justify-content: center;
+    padding: 1.5rem 1rem 6rem;
+}
+
+.timeline { min-width: 0; }
 
 .back {
     display: inline-block;
@@ -281,6 +296,101 @@ a:hover { color: var(--accent); }
     text-align: center;
     padding: 3rem 0;
     font-size: .9375rem;
+}
+
+/* アーカイブ（年月ツリー） */
+
+.archive {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    font-size: .875rem;
+}
+
+.archive-label {
+    display: block;
+    margin-bottom: .75rem;
+    font-size: .75rem;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--subtle);
+}
+
+.year { border-bottom: 1px dotted var(--border-strong); }
+.year:last-child { border-bottom: 0; }
+
+.year-row {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .5rem .25rem;
+    color: var(--fg);
+    font-weight: 500;
+}
+
+.chev {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--subtle);
+}
+.year[data-open="false"] .chev { transform: rotate(-90deg); }
+.year[data-open="false"] .months { display: none; }
+
+.count {
+    color: var(--subtle);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.months {
+    list-style: none;
+    margin: 0 0 .5rem;
+    padding: 0 0 0 1.25rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.months a {
+    display: flex;
+    align-items: baseline;
+    gap: .375rem;
+    padding: .3125rem .5rem;
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.months a:hover {
+    background: var(--muted-bg);
+    color: var(--fg);
+}
+
+/* いま見ている月。before から判定してサーバが付ける */
+.months a[aria-current="true"] {
+    background: var(--accent-weak);
+    color: var(--accent);
+    font-weight: 500;
+}
+.months a[aria-current="true"] .count {
+    color: inherit;
+    opacity: .7;
+}
+
+/* 狭い画面では 14rem + 52rem を横に並べる余裕が無い。
+   サイドバーを本文の上に畳む。position: static にするので、
+   日付セパレータの sticky と交差しない。 */
+@media (max-width: 60rem) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.25rem;
+    }
+    .archive {
+        position: static;
+        padding: .625rem .75rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
 }
 
 /* 日付セパレータ */
