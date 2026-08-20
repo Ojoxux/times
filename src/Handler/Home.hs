@@ -9,20 +9,22 @@ module Handler.Home where
 import Import
 import Data.Text (strip)
 import Handler.Widgets (postWidget)
+import Model.Timeline (DayGroup(..), TimelinePage(..))
 import qualified Service.Allowlist as Allowlist
 import qualified Service.Posting as Posting
 import qualified Service.Timeline as Timeline
 
--- | タイムラインの表示件数。
---   ページングは入れていないので、当面はこの固定値で足りる。
-timelineLimit :: Int
-timelineLimit = 50
+-- | 1回に返す最小件数。
+--   日境界で切り上げるので、実際にはこれ以上返ることがある。
+chunkSize :: Int
+chunkSize = 20
 
 getHomeR :: Handler Html
 getHomeR = do
     uid     <- requireAuthId
     pool    <- getsYesod appConnPool
-    items   <- liftIO (Timeline.timeline pool uid timelineLimit)
+    page    <- liftIO (Timeline.timeline pool uid Nothing chunkSize)
+    let items = concatMap dgItems (tpGroups page)
     canPost <- liftIO (Allowlist.isAuthorUser pool uid)
     defaultLayout $ do
         setTitle "times_ojoxux"
