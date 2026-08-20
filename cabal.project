@@ -10,7 +10,9 @@ packages: .
 -- dev を有効にすると widgetFileReload になり、テンプレートは実行時に
 -- 読み込まれる。保存してリロードするだけで反映され、再ビルドも要らない。
 --
--- 本番ビルドではフラグを外して埋め込みに戻す:
---   cabal build --flags=-dev
+-- 本番ビルドではフラグを外して埋め込みに戻す。ただし下の flags 指定と
+-- 衝突するため、--flags=-dev も --constraint も効かない（Cabal-7107）。
+-- 外すには packages: だけを書いた別のプロジェクトファイルを使う。
+-- 詳細は AGENTS.md の「ビルド構成の注意」を参照。
 package times-ojoxux
     flags: +dev
