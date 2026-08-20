@@ -30,15 +30,11 @@ $if not isLoginPage
           <path d="M20 12h2">
           <path d="m6.34 17.66-1.41 1.41">
           <path d="m19.07 4.93-1.41 1.41">
-      $maybe (_, user) <- muser
+      $maybe _ <- muser
         $# 招待管理は投稿者のみ。閲覧者に押させても policyFor が 403 を返すので、
         $# リンク自体を出さない。
         $if canAdmin
           <a href=@{AdminUsersR}>招待管理
-        <span .me>
-          $maybe avatar <- userAvatarUrl user
-            <img .me-avatar src=#{avatar} alt="" width=22 height=22>
-          #{userLogin user}
         <form method=post action=@{AuthR LogoutR} .logout-form>
           ^{csrfField}
           <button type=submit .linklike>ログアウト
