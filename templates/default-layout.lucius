@@ -155,13 +155,7 @@ a:hover { color: var(--accent); }
     font-size: .9375rem;
 }
 
-.me {
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-    color: var(--muted);
-}
-.me-avatar, .avatar { border-radius: 50%; }
+.avatar { border-radius: 50%; }
 
 .linklike {
     background: none;
