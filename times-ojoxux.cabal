@@ -158,6 +158,7 @@ test-suite times-ojoxux-test
   other-modules:
       AuthzPolicySpec
       Handler.CommonSpec
+      Handler.HomeSpec
       ServiceTestSupport
       Service.AuthzSpec
       Service.AllowlistSpec
