@@ -1,16 +1,23 @@
-$# 開閉と現在位置はサーバが決める。ここでは受け取った値を書くだけ。
-$# aria-current は false のとき属性ごと落としたいので条件付き属性を使う
-$# （aria-current="false" は無効な値）。data-open は CSS で
-$# [data-open="false"] を書きたいので、常に値を出す yesNo を通す。
+$# details/summary で開閉する。JS を足さずに済み、キーボードでも操作できる。
+$# サーバが決めるのは初期状態（いま見ている位置の年を開く）だけで、
+$# そこから先は自由に開閉できる。月のクリックは全画面遷移なので、
+$# 遷移後の初期状態をサーバが決められることに意味がある。
+$#
+$# summary に直接 display: flex を当てると、Safari などで開閉の既定動作が
+$# 壊れる。並べる指定は中の span 側に置くため、この入れ子は外せない。
+$#
+$# aria-current は false のとき属性ごと落としたい（aria-current="false" は
+$# 無効な値）ので条件付き属性を使う。
 <nav .archive aria-label="投稿の年月">
   <span .archive-label>アーカイブ
   $forall y <- years
-    <div .year data-open=#{yesNo (Just (ayYear y) == opened)}>
-      <div .year-row>
-        <svg .chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m6 9 6 6 6-6">
-        #{show (ayYear y)}
-        <span .count>(#{show (ayCount y)})
+    <details .year :Just (ayYear y) == opened:open>
+      <summary .year-row>
+        <span .year-row-inner>
+          <svg .chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6">
+          #{show (ayYear y)}
+          <span .count>(#{show (ayCount y)})
       <ul .months>
         $forall m <- ayMonths y
           <li>
