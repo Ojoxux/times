@@ -9,16 +9,21 @@
 module Model.Timeline
     ( TimelineItem(..)
     , ThreadView(..)
+    , DayGroup(..)
+    , TimelinePage(..)
+    , groupByDay
     , reactedByMe
     , totalReactions
     , countFor
     ) where
 
+import qualified Data.List.NonEmpty as NE
 import Data.Text (Text)
-import Data.Time (UTCTime)
+import Data.Time (Day, UTCTime)
 import Model.Reaction (ReactionSummary(..))
 import Model.Schema (User, PostId)
 import Support.Emoji (Emoji)
+import Support.Time (jstDay)
 
 -- | タイムライン1件が必要とする情報
 data TimelineItem = TimelineItem
@@ -38,6 +43,34 @@ data ThreadView = ThreadView
     , tvReplies :: [TimelineItem]
     }
     deriving (Show)
+
+-- | 日ごとのまとまり。日付セパレータ1つ分に対応する
+data DayGroup = DayGroup
+    { dgDay   :: Day
+    , dgItems :: [TimelineItem]
+    }
+    deriving (Show)
+
+-- | タイムラインの1ページ分。
+--
+--   tpNextCursor はさらに古い投稿を取るためのカーソルで、
+--   Nothing なら終端（これより古いルート投稿は無い）。
+data TimelinePage = TimelinePage
+    { tpGroups     :: [DayGroup]
+    , tpNextCursor :: Maybe Day
+    }
+    deriving (Show)
+
+-- | 新しい順に並んだ投稿を JST の日ごとにまとめる。
+--
+--   入力が日付降順であることを前提とし、並べ替えはしない。
+--   Data.List.NonEmpty.groupBy を使うのは、空リストを返さないことが
+--   型で分かり、グループの先頭を取るのに部分関数が要らないため。
+groupByDay :: [TimelineItem] -> [DayGroup]
+groupByDay = map toGroup . NE.groupBy sameDay
+  where
+    sameDay a b = jstDay (tiCreatedAt a) == jstDay (tiCreatedAt b)
+    toGroup g   = DayGroup (jstDay (tiCreatedAt (NE.head g))) (NE.toList g)
 
 -- | 閲覧者がその絵文字を押しているか
 reactedByMe :: Emoji -> [ReactionSummary] -> Bool
