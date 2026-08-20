@@ -12,6 +12,7 @@ module Handler.Widgets
     ( reactionsWidget
     , postWidget
     , timelineChunkWidget
+    , archiveWidget
     , formatIso
     , formatJst
     , formatDay
@@ -20,6 +21,7 @@ module Handler.Widgets
 import Import
 import Data.Time (utcToLocalTime)
 import Model.Reaction (ReactionSummary(..))
+import Model.Archive (ArchiveMonth(..), ArchiveYear(..), monthCursor, openYear)
 import Model.Timeline (DayGroup(..), TimelineItem(..), TimelinePage(..))
 import Support.Emoji (Emoji, emojiText)
 import Support.Markdown (renderMarkdown)
@@ -57,3 +59,21 @@ postWidget canDelete item = $(widgetFile "_post")
 --   別々のテンプレートにすると、片方だけ直して表示がずれる。
 timelineChunkWidget :: Bool -> TimelinePage -> Widget
 timelineChunkWidget canDelete page = $(widgetFile "_timeline-chunk")
+
+-- | data-* 属性に真偽値を書くための変換。
+--   hamlet の条件付き属性は false のとき属性ごと消えるので、
+--   CSS 側で [data-open="false"] を書けるようにこちらを使う。
+yesNo :: Bool -> Text
+yesNo True  = "true"
+yesNo False = "false"
+
+-- | 年月のツリー。
+--
+--   開いている年と現在位置はサーバが before から決める。月のクリックは
+--   全画面遷移なので、クライアント側に開閉状態を持たせると遷移のたびに
+--   畳まれてしまう（リアクションピッカーが details で足りているのは、
+--   あれがページ遷移を伴わないため）。
+archiveWidget :: Maybe Day -> [ArchiveYear] -> Widget
+archiveWidget before years = $(widgetFile "_archive")
+  where
+    opened = openYear before years
