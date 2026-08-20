@@ -6,7 +6,9 @@ $# ログイン画面には出さない。未認証で見えるのはこの画�
 $# ヘッダーのナビ（テーマ切替・ログインリンク）を出す意味が無い。
 $if not isLoginPage
   <header .site-header>
-    <a .site-title href=@{HomeR}>times_ojoxux
+    <a .site-title href=@{HomeR}>
+      <img .site-icon src=@{StaticR img_site_icon_png} alt="" width=28 height=28>
+      times_ojoxux
 
     <nav .site-nav>
       $# ログインの有無に関わらず出す。閲覧者にも切り替えさせたい。
@@ -35,7 +37,7 @@ $if not isLoginPage
           <a href=@{AdminUsersR}>招待管理
         <span .me>
           $maybe avatar <- userAvatarUrl user
-            <img .me-avatar src=#{avatar} alt="" width=20 height=20>
+            <img .me-avatar src=#{avatar} alt="" width=22 height=22>
           #{userLogin user}
         <form method=post action=@{AuthR LogoutR} .logout-form>
           ^{csrfField}
