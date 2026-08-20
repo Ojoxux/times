@@ -2,8 +2,7 @@
   $if canPost
     ^{composerWidget}
 
-  $if null items
+  $if null (tpGroups page)
     <p .empty>まだ投稿がありません。
   $else
-    $forall item <- items
-      ^{postWidget canPost item}
+    ^{timelineChunkWidget canPost page}

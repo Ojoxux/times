@@ -1,0 +1,15 @@
+$# 初回のページ描画と htmx の追記の両方から使う。
+$# ボタンは自分自身を次の塊に置き換える（hx-swap="outerHTML"）ので、
+$# 塊が連なってもボタンは常に末尾に1つだけ残る。
+$forall g <- tpGroups page
+  <section .day-group>
+    <h2 .day-separator>#{formatDay (dgDay g)}
+    $forall item <- dgItems g
+      ^{postWidget canDelete item}
+
+$maybe cursor <- tpNextCursor page
+  <button .load-more
+          hx-get=@?{(HomeR, [("before", toPathPiece cursor)])}
+          hx-target="this"
+          hx-swap="outerHTML">
+    もっと読む
