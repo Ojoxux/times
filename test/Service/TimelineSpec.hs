@@ -3,6 +3,7 @@ module Service.TimelineSpec (spec) where
 
 import Test.Hspec
 import Data.Maybe (fromJust, isNothing)
+import Data.Time (UTCTime(..), fromGregorian)
 import Database.Persist.Sql (toSqlKey)
 import Model.Schema (userLogin)
 import Model.Timeline
@@ -19,10 +20,17 @@ spec = describe "Service.Timeline" $ do
 
     describe "timeline" $ do
 
+        -- 中身と並び順だけを見る検証は日のまとまりに関心が無いので、平坦化してから確認する
+        let flat page = concatMap dgItems (tpGroups page)
+
+            -- JST 正午。UTC と JST で日付が一致するので、テストの意図が読みやすい
+            jstNoon y m d = UTCTime (fromGregorian y m d) (3 * 3600)
+
         it "投稿がなければ空" $ withTestPool $ \pool -> do
-            uid <- seedUser pool 1 "me"
-            items <- Timeline.timeline pool uid 20
-            items `shouldSatisfy` null
+            uid  <- seedUser pool 1 "me"
+            page <- Timeline.timeline pool uid Nothing 20
+            tpGroups page `shouldSatisfy` null
+            tpNextCursor page `shouldSatisfy` isNothing
 
         -- 返信はスレッド内でのみ表示する。タイムラインに独立して出さない。
         it "返信をルートとして混ぜない" $ withTestPool $ \pool -> do
@@ -30,16 +38,16 @@ spec = describe "Service.Timeline" $ do
             root <- Posting.create pool uid "root"
             _    <- Posting.reply pool uid root "reply"
 
-            items <- Timeline.timeline pool uid 20
-            map tiPostId items `shouldBe` [root]
+            page <- Timeline.timeline pool uid Nothing 20
+            map tiPostId (flat page) `shouldBe` [root]
 
         it "新しい順に並べる" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
             _   <- Posting.create pool uid "first"
             _   <- Posting.create pool uid "second"
 
-            items <- Timeline.timeline pool uid 20
-            map tiBody items `shouldBe` ["second", "first"]
+            page <- Timeline.timeline pool uid Nothing 20
+            map tiBody (flat page) `shouldBe` ["second", "first"]
 
         it "返信件数を数える" $ withTestPool $ \pool -> do
             uid  <- seedUser pool 1 "me"
@@ -47,23 +55,23 @@ spec = describe "Service.Timeline" $ do
             _    <- Posting.reply pool uid root "r1"
             _    <- Posting.reply pool uid root "r2"
 
-            items <- Timeline.timeline pool uid 20
-            map tiReplyCount items `shouldBe` [2]
+            page <- Timeline.timeline pool uid Nothing 20
+            map tiReplyCount (flat page) `shouldBe` [2]
 
         it "リアクション集計を含む" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
             pid <- Posting.create pool uid "hi"
             _   <- Reacting.toggle pool pid uid thumbsUp
 
-            items <- Timeline.timeline pool uid 20
-            map (countFor thumbsUp . tiReactions) items `shouldBe` [1]
+            page <- Timeline.timeline pool uid Nothing 20
+            map (countFor thumbsUp . tiReactions) (flat page) `shouldBe` [1]
 
         it "著者情報を含む" $ withTestPool $ \pool -> do
             uid <- seedUser pool 42 "me"
             _   <- Posting.create pool uid "hi"
 
-            items <- Timeline.timeline pool uid 20
-            map (userLogin . tiAuthor) items `shouldBe` ["me"]
+            page <- Timeline.timeline pool uid Nothing 20
+            map (userLogin . tiAuthor) (flat page) `shouldBe` ["me"]
 
         -- 論理削除した投稿もタイムラインには残す（返信の文脈を保つため）。
         -- 表示側で「削除された投稿です」に出し分ける。
@@ -72,15 +80,85 @@ spec = describe "Service.Timeline" $ do
             pid <- Posting.create pool uid "bye"
             Posting.softDelete pool pid
 
-            items <- Timeline.timeline pool uid 20
-            map tiDeleted items `shouldBe` [True]
+            page <- Timeline.timeline pool uid Nothing 20
+            map tiDeleted (flat page) `shouldBe` [True]
 
-        it "limit を守る" $ withTestPool $ \pool -> do
+        it "日ごとにグループを分ける" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
-            mapM_ (Posting.create pool uid) ["a", "b", "c"]
+            _   <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _   <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
 
-            items <- Timeline.timeline pool uid 2
-            length items `shouldBe` 2
+            page <- Timeline.timeline pool uid Nothing 20
+            map dgDay (tpGroups page)
+                `shouldBe` [fromGregorian 2026 8 17, fromGregorian 2026 8 16]
+
+        it "before で指定した日は含まない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _   <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.timeline pool uid (Just (fromGregorian 2026 8 17)) 20
+            map tiBody (flat page) `shouldBe` ["8/16"]
+
+        -- 件数ちょうどで切ると塊の境界が日の途中に落ち、
+        -- 同じ日付セパレータが2つの塊にまたがって重複表示される。
+        -- そのため最も古い日は必ず全件返す。件数は「何日分返すか」の目安でしかない。
+        it "最も古い日を件数で途中まで切らない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/16 朝" (UTCTime (fromGregorian 2026 8 16) (1 * 3600))
+            _   <- seedPostAt pool uid "8/16 昼" (UTCTime (fromGregorian 2026 8 16) (3 * 3600))
+            _   <- seedPostAt pool uid "8/16 夜" (UTCTime (fromGregorian 2026 8 16) (5 * 3600))
+
+            page <- Timeline.timeline pool uid Nothing 2
+            map (length . dgItems) (tpGroups page) `shouldBe` [3]
+
+        -- 日付だけで1日ずつ遡ると、書かなかった日の分だけ空振りする
+        it "投稿の無い日を飛ばして次に投稿がある日まで進む" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/20" (jstNoon 2026 8 20)
+            _   <- seedPostAt pool uid "8/10" (jstNoon 2026 8 10)
+
+            first  <- Timeline.timeline pool uid Nothing 1
+            second <- Timeline.timeline pool uid (tpNextCursor first) 1
+            map tiBody (flat second) `shouldBe` ["8/10"]
+
+        it "さらに古い投稿があればカーソルを返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _   <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.timeline pool uid Nothing 1
+            tpNextCursor page `shouldBe` Just (fromGregorian 2026 8 17)
+
+        it "終端ではカーソルを返さない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "唯一" (jstNoon 2026 8 17)
+
+            page <- Timeline.timeline pool uid Nothing 20
+            tpNextCursor page `shouldSatisfy` isNothing
+
+        -- UTC では 8/16 だが JST では 8/17 の投稿
+        it "JST の 0 時直後の投稿をその日に入れる" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "深夜"
+                       (UTCTime (fromGregorian 2026 8 16) (15 * 3600 + 60))
+
+            page <- Timeline.timeline pool uid Nothing 20
+            map dgDay (tpGroups page) `shouldBe` [fromGregorian 2026 8 17]
+
+        it "カーソルを辿ると重複も取りこぼしも無い" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/18" (jstNoon 2026 8 18)
+            _   <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _   <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            p1 <- Timeline.timeline pool uid Nothing 1
+            p2 <- Timeline.timeline pool uid (tpNextCursor p1) 1
+            p3 <- Timeline.timeline pool uid (tpNextCursor p2) 1
+
+            map tiBody (flat p1 ++ flat p2 ++ flat p3)
+                `shouldBe` ["8/18", "8/17", "8/16"]
+            tpNextCursor p3 `shouldSatisfy` isNothing
 
     describe "thread" $ do
 

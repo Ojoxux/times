@@ -43,6 +43,7 @@ library
       Support.Emoji
       Support.GitHubProfile
       Support.Markdown
+      Support.Time
   other-modules:
       Paths_times_ojoxux
   hs-source-dirs:
@@ -157,6 +158,7 @@ test-suite times-ojoxux-test
   other-modules:
       AuthzPolicySpec
       Handler.CommonSpec
+      Handler.HomeSpec
       ServiceTestSupport
       Service.AuthzSpec
       Service.AllowlistSpec
@@ -168,6 +170,7 @@ test-suite times-ojoxux-test
       Support.EmojiSpec
       Support.GitHubProfileSpec
       Support.MarkdownSpec
+      Support.TimeSpec
       TestImport
       Paths_times_ojoxux
   hs-source-dirs:
