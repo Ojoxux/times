@@ -1,0 +1,19 @@
+$# 開閉と現在位置はサーバが決める。ここでは受け取った値を書くだけ。
+$# aria-current は false のとき属性ごと落としたいので条件付き属性を使う
+$# （aria-current="false" は無効な値）。data-open は CSS で
+$# [data-open="false"] を書きたいので、常に値を出す yesNo を通す。
+<nav .archive aria-label="投稿の年月">
+  <span .archive-label>アーカイブ
+  $forall y <- years
+    <div .year data-open=#{yesNo (Just (ayYear y) == opened)}>
+      <div .year-row>
+        <svg .chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6">
+        #{show (ayYear y)}
+        <span .count>(#{show (ayCount y)})
+      <ul .months>
+        $forall m <- ayMonths y
+          <li>
+            <a href=@?{(HomeR, [("before", toPathPiece (monthCursor m))])} :before == Just (monthCursor m):aria-current="true">
+              #{show (amYear m)} / #{show (amMonth m)}
+              <span .count>(#{show (amCount m)})
