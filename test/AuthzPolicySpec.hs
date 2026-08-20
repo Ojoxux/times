@@ -27,6 +27,12 @@ spec = describe "認可ポリシーの対応表" $ do
     describe "閲覧系は Viewer" $ do
         it "GET / は Viewer" $
             policyFor HomeR False `shouldBe` Viewer
+
+        -- ページネーションの追記は before クエリ付きの GET / なので、
+        -- ルートは HomeR のまま。断片用のルートを足すと、この判定が
+        -- policyFor にもう1箇所増えて、片方だけ書き換えたときに穴が開く。
+        it "追記の要求も GET / なので Viewer のまま" $
+            policyFor HomeR False `shouldBe` Viewer
         it "スレッド表示は Viewer" $
             policyFor (PostR somePost) False `shouldBe` Viewer
         it "リアクションは Viewer（閲覧者も押せる）" $
