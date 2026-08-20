@@ -32,9 +32,22 @@ nix develop --command bash -c 'cabal test  2>&1' | tail -20
 - 新しいモジュールを足したら `.cabal` の `exposed-modules` / `other-modules` に登録する
 - `-Wall` 有効。**警告0を維持する**
 - **`cabal.project` で `dev` フラグを既定にしている。** テンプレート（`.hamlet` / `.lucius`）は実行時に読み込まれるので、保存してブラウザをリロードすれば反映される。再ビルドは不要
-- **本番ビルドでは `dev` を外す** → `cabal build --flags=-dev`。テンプレートがバイナリに埋め込まれる
+- **本番ビルドでは `dev` を外す。** テンプレートがバイナリに埋め込まれる
 
 > `dev` を外した状態でテンプレートを編集すると、`cabal build` が "Up to date" と判断して**変更がバイナリに入らない**。`widgetFileNoReload` が `addDependentFile` を登録しないため。実測で確認済み。
+
+**`dev` はコマンドラインからは外せない。** `cabal.project` の `package times-ojoxux / flags: +dev` と衝突し、`--flags=-dev` も `--constraint='times-ojoxux -dev'` も依存解決に失敗する（Cabal-7107）。フラグ指定はプロジェクトファイル側でしか効かない。
+
+本番と同じ構成でビルドを確認したいときは、`packages:` だけを書いた別のプロジェクトディレクトリを用意する。`cabal.project.freeze` を一緒に置かないと依存が固定されず、無関係な箇所（`yesod-static` など）でコンパイルエラーになる。
+
+```bash
+D=$(mktemp -d)
+echo "packages: $PWD" > "$D/cabal.project"
+cp cabal.project.freeze "$D/"
+nix develop --command bash -c "cabal build --project-dir='$D' all"
+```
+
+デプロイ時に本番ビルドになるのは同じ理屈で、`Dockerfile` が `cabal.project` を `packages: .` で上書きして `flags: +dev` ごと捨てているため。
 
 ### ローカルで起動して見る
 
