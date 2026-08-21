@@ -12,6 +12,7 @@ module Handler.Widgets
     ( reactionsWidget
     , postWidget
     , timelineChunkWidget
+    , archiveWidget
     , formatIso
     , formatJst
     , formatDay
@@ -20,6 +21,7 @@ module Handler.Widgets
 import Import
 import Data.Time (utcToLocalTime)
 import Model.Reaction (ReactionSummary(..))
+import Model.Archive (ArchiveMonth(..), ArchiveYear(..), monthCursor, openYear)
 import Model.Timeline (DayGroup(..), TimelineItem(..), TimelinePage(..))
 import Support.Emoji (Emoji, emojiText)
 import Support.Markdown (renderMarkdown)
@@ -57,3 +59,14 @@ postWidget canDelete item = $(widgetFile "_post")
 --   別々のテンプレートにすると、片方だけ直して表示がずれる。
 timelineChunkWidget :: Bool -> TimelinePage -> Widget
 timelineChunkWidget canDelete page = $(widgetFile "_timeline-chunk")
+
+-- | 年月のツリー。
+--
+--   開閉は details/summary に任せる。JS を足さずに済み、キーボードでも操作できる。
+--   サーバが決めるのは初期状態（いま見ている位置の年を開く）だけ。
+--   月のクリックは全画面遷移なので、遷移後にどの年が開いているかを
+--   サーバが決められることに意味がある。
+archiveWidget :: Maybe Day -> [ArchiveYear] -> Widget
+archiveWidget before years = $(widgetFile "_archive")
+  where
+    opened = openYear before years
