@@ -160,7 +160,35 @@ ssh times '
 
 `Dockerfile` は `cabal.project` を `packages: .` で上書きするので、`dev` フラグが外れて**常に本番ビルド**（`-O2` + テンプレート埋め込み）になる。
 
-`ssh times` は `~/.ssh/config` の定義で、`ProxyCommand cloudflared access ssh --hostname ssh.ojoxux.com` を通る。締め出されたときの逃げ道は Oracle のシリアルコンソール。
+`ssh times` は `~/.ssh/config` の定義で、`ProxyCommand cloudflared access ssh --hostname ssh.ojoxux.com` を通る。
+
+**トンネルの手前に Cloudflare Access を掛けてある。** GitHub でログインし、かつ GitHub が返すメールアドレスがポリシーに一致する場合だけ sshd に到達できる。ホストの 22 番は cloudflared コンテナからしか入れないので、Access を通らない相手は sshd に触れることすらできない。
+
+トークンが切れると `ssh times` が `failed to find Access application` で失敗する。次で入り直す。有効期間は1か月。
+
+```bash
+cloudflared access login https://ssh.ojoxux.com
+```
+
+**照合されるのは GitHub の primary email。** コミットに使っているアドレスとは別のことがある。ポリシーに入れる値を間違えると `That account does not have access.` で弾かれるので、`Insights & Logs → Access` の認証ログで実際に渡された値を確認する。
+
+ポリシーは3層で成り立っている。**どれか1つでも欠けると穴が開く。**
+
+| 層 | 場所 | 役割 |
+|---|---|---|
+| Include: Emails | ポリシー | 誰が入れるか。ここを `Everyone` にすると GitHub アカウントを持つ全員が通る |
+| 利用する IdP を github のみに限定 | アプリの Authentication → Identity | どの手段で証明するか。`Accept all available identity providers` が ON だと One-time PIN でも入れる |
+| Require: Login Methods = github | ポリシー | 上の設定を将来変えたときの歯止め |
+
+Zero Trust ダッシュボードでの場所（2026 年 8 月時点、構成は変わる）。
+
+- IdP の登録 — `Integrations → Identity providers`
+- アプリとポリシー — `Access controls → Applications`
+- 認証ログ — `Insights & Logs → Access`
+
+**切り戻しはダッシュボードから Access アプリケーションを削除するだけ。** ホスト側は何も変えていないので、削除すれば認証なしの状態に戻る。ブラウザだけで完結し、SSH は要らない。
+
+> **シリアルコンソールは現状、逃げ道として機能しない。** `ubuntu` と `root` のパスワードがいずれもロック（`passwd -S` が `L`）で、コンソールに繋いでもログインプロンプトを通れない。Ubuntu のクラウドイメージは鍵認証前提でパスワードを設定しないため、この状態が既定。ホスト自体が壊れた場合の逃げ道が無いということなので、いずれ手当てする。
 
 DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と post 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
 
