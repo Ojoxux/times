@@ -43,10 +43,10 @@
        html に font-size を置くと .shell や .thread の max-width も
        一緒に膨らむので、型サイズはこちらのトークンで持つ。
        サイズはテーマに依存しないので、ダークモード側では再定義しない。 */
-    --text-xs: .75rem;
-    --text-sm: .8125rem;
-    --text-md: .875rem;
-    --text-lg: .9375rem;
+    --text-xs: .8125rem;   /* 13px */
+    --text-sm: .875rem;    /* 14px */
+    --text-md: .9375rem;   /* 15px */
+    --text-lg: 1rem;       /* 16px */
 
     color-scheme: light;
 }
