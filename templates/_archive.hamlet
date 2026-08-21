@@ -1,0 +1,26 @@
+$# details/summary で開閉する。JS を足さずに済み、キーボードでも操作できる。
+$# サーバが決めるのは初期状態（いま見ている位置の年を開く）だけで、
+$# そこから先は自由に開閉できる。月のクリックは全画面遷移なので、
+$# 遷移後の初期状態をサーバが決められることに意味がある。
+$#
+$# summary に直接 display: flex を当てると、Safari などで開閉の既定動作が
+$# 壊れる。並べる指定は中の span 側に置くため、この入れ子は外せない。
+$#
+$# aria-current は false のとき属性ごと落としたい（aria-current="false" は
+$# 無効な値）ので条件付き属性を使う。
+<nav .archive aria-label="投稿の年月">
+  <span .archive-label>アーカイブ
+  $forall y <- years
+    <details .year :Just (ayYear y) == opened:open>
+      <summary .year-row>
+        <span .year-row-inner>
+          <svg .chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6">
+          #{show (ayYear y)}
+          <span .count>(#{show (ayCount y)})
+      <ul .months>
+        $forall m <- ayMonths y
+          <li>
+            <a href=@?{(HomeR, [("before", toPathPiece (monthCursor m))])} :before == Just (monthCursor m):aria-current="true">
+              #{show (amYear m)} / #{show (amMonth m)}
+              <span .count>(#{show (amCount m)})

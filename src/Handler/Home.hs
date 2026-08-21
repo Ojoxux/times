@@ -8,9 +8,10 @@ module Handler.Home where
 
 import Import
 import Data.Text (strip)
-import Handler.Widgets (timelineChunkWidget)
+import Handler.Widgets (archiveWidget, timelineChunkWidget)
 import Model.Timeline (TimelinePage(..))
 import qualified Service.Allowlist as Allowlist
+import qualified Service.Archive as Archive
 import qualified Service.Posting as Posting
 import qualified Service.Timeline as Timeline
 
@@ -47,9 +48,13 @@ getHomeR = do
             -- 断片側で JS を足す必要は無い。
             pc <- widgetToPageContent (timelineChunkWidget canPost page)
             withUrlRenderer (pageBody pc)
-        else defaultLayout $ do
-            setTitle "times_ojoxux"
-            $(widgetFile "timeline")
+        else do
+            -- 集計はここでだけ取る。htmx の追記では断片にサイドバーが
+            -- 含まれないので、取っても捨てることになる。
+            years <- liftIO (Archive.archive pool)
+            defaultLayout $ do
+                setTitle "times_ojoxux"
+                $(widgetFile "timeline")
 
 composerWidget :: Widget
 composerWidget = $(widgetFile "_composer")
