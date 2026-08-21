@@ -37,6 +37,17 @@
     --radius:    8px;
     --radius-lg: 12px;
 
+    /* 文字サイズ。rem はルート要素（html）基準で、html には指定が無いので
+       ブラウザ既定の 16px が基準になる。body の 17px は body 以下の継承を
+       決めるだけで、rem の基準にはならない。
+       html に font-size を置くと .shell や .thread の max-width も
+       一緒に膨らむので、型サイズはこちらのトークンで持つ。
+       サイズはテーマに依存しないので、ダークモード側では再定義しない。 */
+    --text-xs: .8125rem;   /* 13px */
+    --text-sm: .875rem;    /* 14px */
+    --text-md: .9375rem;   /* 15px */
+    --text-lg: 1rem;       /* 16px */
+
     color-scheme: light;
 }
 
@@ -155,7 +166,7 @@ a:hover { color: var(--accent); }
     display: flex;
     align-items: center;
     gap: 1.25rem;
-    font-size: .9375rem;
+    font-size: var(--text-lg);
 }
 
 .avatar { border-radius: 50%; }
@@ -246,7 +257,7 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius-sm);
     color: var(--bg);
     font-weight: 500;
-    font-size: .9375rem;
+    font-size: var(--text-lg);
     text-decoration: none;
 }
 .login-page a:hover {
@@ -263,7 +274,7 @@ a:hover { color: var(--accent); }
     padding: .75rem 1rem;
     background: var(--accent-weak);
     border-radius: var(--radius);
-    font-size: .9375rem;
+    font-size: var(--text-lg);
 }
 
 .thread, .admin {
@@ -294,7 +305,7 @@ a:hover { color: var(--accent); }
 .back {
     display: inline-block;
     margin-bottom: 1.25rem;
-    font-size: .875rem;
+    font-size: var(--text-md);
     color: var(--muted);
 }
 .back:hover { color: var(--accent); }
@@ -303,7 +314,7 @@ a:hover { color: var(--accent); }
     color: var(--subtle);
     text-align: center;
     padding: 3rem 0;
-    font-size: .9375rem;
+    font-size: var(--text-lg);
 }
 
 /* アーカイブ（年月ツリー） */
@@ -318,13 +329,13 @@ a:hover { color: var(--accent); }
     max-height: calc(100vh - 3rem);
     overflow-y: auto;
     overscroll-behavior: contain;
-    font-size: .875rem;
+    font-size: var(--text-md);
 }
 
 .archive-label {
     display: block;
     margin-bottom: .75rem;
-    font-size: .75rem;
+    font-size: var(--text-xs);
     font-weight: 500;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -441,7 +452,7 @@ a:hover { color: var(--accent); }
     margin: 0;
     padding: 1rem 0 .5rem;
     background: var(--bg);
-    font-size: .8125rem;
+    font-size: var(--text-sm);
     font-weight: 500;
     color: var(--subtle);
     letter-spacing: .01em;
@@ -459,7 +470,7 @@ a:hover { color: var(--accent); }
     background: var(--surface);
     color: var(--muted);
     font: inherit;
-    font-size: .9375rem;
+    font-size: var(--text-lg);
     cursor: pointer;
 }
 
@@ -486,7 +497,7 @@ a:hover { color: var(--accent); }
     align-items: center;
     gap: .5rem;
     margin-bottom: .5rem;
-    font-size: .875rem;
+    font-size: var(--text-md);
     color: var(--subtle);
 }
 .post-header .login {
@@ -517,7 +528,7 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius);
     padding: .875rem 1rem;
     overflow-x: auto;
-    font-size: .875rem;
+    font-size: var(--text-md);
     line-height: 1.6;
 }
 
@@ -550,7 +561,7 @@ a:hover { color: var(--accent); }
 .post-body table {
     width: 100%;
     border-collapse: collapse;
-    font-size: .9375rem;
+    font-size: var(--text-lg);
 }
 .post-body th, .post-body td {
     border: 1px solid var(--border);
@@ -570,7 +581,7 @@ a:hover { color: var(--accent); }
     align-items: center;
     gap: .875rem;
     margin-top: .75rem;
-    font-size: .875rem;
+    font-size: var(--text-md);
 }
 .post-footer a { color: var(--muted); }
 .post-footer a:hover { color: var(--accent); }
@@ -598,7 +609,7 @@ a:hover { color: var(--accent); }
     color: var(--muted);
     cursor: pointer;
     font: inherit;
-    font-size: .875rem;
+    font-size: var(--text-md);
     line-height: 1.5;
 }
 .reaction:hover { border-color: var(--border-strong); }
@@ -609,7 +620,7 @@ a:hover { color: var(--accent); }
 }
 .reaction .count {
     font-variant-numeric: tabular-nums;
-    font-size: .8125rem;
+    font-size: var(--text-sm);
 }
 
 .reaction-picker {
@@ -628,7 +639,7 @@ a:hover { color: var(--accent); }
     border-radius: 999px;
     color: var(--muted);
     cursor: pointer;
-    font-size: .875rem;
+    font-size: var(--text-md);
     line-height: 1.5;
     list-style: none;
     user-select: none;
@@ -707,7 +718,7 @@ a:hover { color: var(--accent); }
     color: var(--muted);
     cursor: pointer;
     font: inherit;
-    font-size: .875rem;
+    font-size: var(--text-md);
 }
 .toolbar button:hover {
     background: var(--muted-bg);
@@ -748,7 +759,7 @@ a:hover { color: var(--accent); }
 }
 
 .hint {
-    font-size: .8125rem;
+    font-size: var(--text-sm);
     color: var(--subtle);
 }
 
@@ -760,7 +771,7 @@ button[type=submit] {
     color: var(--bg);
     cursor: pointer;
     font: inherit;
-    font-size: .875rem;
+    font-size: var(--text-md);
     font-weight: 500;
 }
 button[type=submit]:hover { opacity: .85; }
@@ -772,7 +783,7 @@ button.danger {
     color: var(--subtle);
     cursor: pointer;
     font: inherit;
-    font-size: .875rem;
+    font-size: var(--text-md);
     font-weight: 400;
 }
 button.danger:hover { color: var(--danger); }
@@ -802,7 +813,7 @@ button.danger:hover { color: var(--danger); }
     color: var(--bg);
     cursor: pointer;
     font: inherit;
-    font-size: .875rem;
+    font-size: var(--text-md);
     font-weight: 500;
 }
 
@@ -831,7 +842,7 @@ button.danger:hover { color: var(--danger); }
     border-radius: var(--radius-sm);
     color: var(--fg);
     font: inherit;
-    font-size: .9375rem;
+    font-size: var(--text-lg);
 }
 .invite-form input:focus {
     outline: none;
@@ -841,7 +852,7 @@ button.danger:hover { color: var(--danger); }
 .allowed-users {
     width: 100%;
     border-collapse: collapse;
-    font-size: .9375rem;
+    font-size: var(--text-lg);
 }
 .allowed-users th, .allowed-users td {
     padding: .625rem .75rem;
@@ -851,11 +862,11 @@ button.danger:hover { color: var(--danger); }
 .allowed-users th {
     color: var(--muted);
     font-weight: 500;
-    font-size: .8125rem;
+    font-size: var(--text-sm);
     letter-spacing: .02em;
     text-transform: uppercase;
 }
 
-.pending, .self { color: var(--subtle); font-size: .875rem; }
+.pending, .self { color: var(--subtle); font-size: var(--text-md); }
 
 .revoke-form { display: inline; }
