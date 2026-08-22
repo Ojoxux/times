@@ -24,6 +24,16 @@ spec = describe "Support.Markdown の描画" $ do
     it "コードブロックを pre にする" $
         renderMarkdownText "```\nfoo\n```" `shouldSatisfy` isInfixOf "<pre>"
 
+    -- textarea の改行はそのまま改行として見せたい。
+    -- 素の CommonMark は行末2スペースが無いと改行を無視する。
+    describe "改行" $ do
+
+        it "段落内の単一改行を br にする" $
+            renderMarkdownText "a\nb" `shouldSatisfy` isInfixOf "<br"
+
+        it "コードブロック内は br にしない" $
+            renderMarkdownText "```\na\nb\n```" `shouldNotSatisfy` isInfixOf "<br"
+
     describe "サニタイズ" $ do
 
         it "script タグを通さない" $
