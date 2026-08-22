@@ -1,0 +1,4 @@
+$# 投稿アイテムと同じ器に入れる。キャンセル・保存のときに
+$# closest .post で掴んで差し戻すため。
+<article .post .editing>
+  ^{composerWidget composer}

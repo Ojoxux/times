@@ -160,6 +160,15 @@ spec = describe "Service.Timeline" $ do
                 `shouldBe` ["8/18", "8/17", "8/16"]
             tpNextCursor p3 `shouldSatisfy` isNothing
 
+        -- Posting.create は createdAt と updatedAt に同じ値を入れるので、
+        -- 未編集は必ず等しくなる
+        it "未編集なら編集済みフラグが立たない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- Posting.create pool uid "hi"
+
+            page <- Timeline.timeline pool uid Nothing 20
+            map tiEdited (flat page) `shouldBe` [False]
+
     describe "thread" $ do
 
         it "ルートと返信を返す" $ withTestPool $ \pool -> do
@@ -202,3 +211,26 @@ spec = describe "Service.Timeline" $ do
             uid <- seedUser pool 1 "me"
             tv <- Timeline.thread pool uid (toSqlKey 9999)
             tv `shouldSatisfy` isNothing
+
+    describe "item" $ do
+
+        it "存在する投稿を返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            pid <- Posting.create pool uid "hi"
+
+            mi <- Timeline.item pool uid pid
+            (tiBody <$> mi) `shouldBe` Just "hi"
+
+        it "存在しない投稿は Nothing" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            mi  <- Timeline.item pool uid (toSqlKey 9999)
+            mi `shouldSatisfy` isNothing
+
+        -- 返信も投稿アイテムとして描けないと、スレッド内で編集できない
+        it "返信も返す" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+            rid  <- fromJust <$> Posting.reply pool uid root "reply"
+
+            mi <- Timeline.item pool uid rid
+            (tiBody <$> mi) `shouldBe` Just "reply"
