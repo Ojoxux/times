@@ -5,7 +5,7 @@ $# スレッド表示と管理画面にも出てしまい、骨格に有無の�
 
   <main .timeline>
     $if canPost
-      ^{composerWidget}
+      ^{newPostComposer}
 
     $if null (tpGroups page)
       <p .empty>まだ投稿がありません。
