@@ -96,9 +96,9 @@
 body {
     background: var(--bg);
     color: var(--prose);
-    /* Zen Kaku Gothic New は英数字・日本語の両方をカバーするため、
+    /* M PLUS 2 は英数字・日本語の両方をカバーするため、
      * 別フォントへのフォールバックは不要。同梱しているため OS による差が出ない。 */
-    font-family: "Zen Kaku Gothic New", -apple-system, BlinkMacSystemFont,
+    font-family: "M PLUS 2", -apple-system, BlinkMacSystemFont,
                  "Hiragino Sans", sans-serif;
     font-size: 17px;
     line-height: 1.75;
