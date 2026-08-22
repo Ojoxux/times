@@ -25,8 +25,8 @@ import Text.Hamlet          (hamletFile)
 import Text.Jasmine         (minifym)
 import Control.Monad.Logger (LogSource)
 
-import Yesod.Auth.OAuth2.GitHub (oauth2GitHub)
-import Yesod.Auth.Message   (AuthMessage (InvalidLogin))
+import Yesod.Auth.OAuth2.GitHub (oauth2GitHubWidget)
+import Yesod.Auth.Message   (AuthMessage (InvalidLogin), japaneseMessage)
 import Yesod.Default.Util   (addStaticContentExternal)
 import Yesod.Core.Types     (Logger)
 import qualified Yesod.Core.Unsafe as Unsafe
@@ -285,24 +285,54 @@ instance YesodAuth App where
     -- scaffold の authDummy は削除した。appAuthDummyLogin は開発時に
     -- True になるため、残すと開発中は誰でも任意の ident でログインできる。
     -- クローズドなサイトでその迂回路を用意しない。
+    --
+    -- oauth2GitHub は "Login via github" というリンク文言をライブラリ側に
+    -- ハードコードしている（AuthMessage を経由しないただの whamlet リテラル）。
+    -- renderAuthMessage では変えられないので、widget を受け取る版を使う。
     authPlugins :: App -> [AuthPlugin App]
     authPlugins app =
-        [ oauth2GitHub
+        [ oauth2GitHubWidget githubLoginLabel
             (appGithubOauthClientId (appSettings app))
             (appGithubOauthClientSecret (appSettings app))
         ]
 
-    -- yesod-auth-oauth2 のプラグインは "<a>Login via github</a>" という
-    -- 素のリンクしか出さない。クラスもidも無いので、CSS フックとして
-    -- .login-page / .login-card を自前で被せる。
+    -- サイトの表示は日本語で統一する。既定は英語 (defaultMessage) なので、
+    -- ライブラリ同梱の japaneseMessage に差し替える。
+    --
+    -- InvalidLogin だけは上書きする。japaneseMessage の「無効なログインです」
+    -- では原因が分からないが、このサイトで authenticate が弾く経路は実質
+    -- 「招待されていない」だけなので、そう言った方が親切になる。
+    renderAuthMessage :: App -> [Lang] -> AuthMessage -> Text
+    renderAuthMessage _ _ InvalidLogin =
+        "ログインできませんでした。招待されていないアカウントかもしれません。"
+    renderAuthMessage _ _ msg = japaneseMessage msg
+
+    -- プラグインが出すのは <a> 1本だけなので、カードはこちらで被せる。
+    --
+    -- 外側の .login-page は default-layout.hamlet が持つ。フラッシュを
+    -- カードと同じ中央のまとまりに入れるためで、ここで囲むと
+    -- フラッシュがページ最上部に取り残されて画面外に出る。
     authLayout :: (MonadHandler m, HandlerSite m ~ App) => Widget -> m Html
     authLayout widget = liftHandler $ defaultLayout
         [whamlet|
-            <div .login-page>
-              <div .login-card>
-                <p .login-brand>times_ojoxux
-                ^{widget}
+            <div .login-card>
+              <img .login-icon src=@{StaticR img_site_icon_png} alt=""
+                   width=48 height=48>
+              <p .login-brand>times_ojoxux
+              ^{widget}
         |]
+
+-- | GitHub のログインリンクの中身。プラグインが <a> で包む。
+--
+--   マークはインライン SVG にする。外部 CDN を参照しないのは
+--   default-layout.hamlet のテーマ切替アイコンと同じ理由。
+githubLoginLabel :: Widget
+githubLoginLabel =
+    [whamlet|
+        <svg .icon aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.49 5.93.43.37.82 1.1.82 2.22 0 1.6-.02 2.89-.02 3.29 0 .32.22.7.83.58A12 12 0 0 0 24 12.5C24 5.87 18.63.5 12 .5Z">
+        GitHub でログイン
+    |]
 
 -- | Access function to determine if a user is logged in.
 isAuthenticated :: Handler AuthResult

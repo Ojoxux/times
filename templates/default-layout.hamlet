@@ -41,7 +41,17 @@ $if not isLoginPage
       $nothing
         <a href=@{AuthR LoginR}>ログイン
 
-$maybe msg <- mmsg
-  <div .flash>#{msg}
+$# ログイン画面ではフラッシュをカードと同じ中央のまとまりに入れる。
+$# 通常どおりページ最上部に出すと、.login-page が1画面分の高さを持つせいで
+$# 「フラッシュ + 1画面」になり、カードを見ている位置からエラーが画面外へ出る。
+$# 招待されていない人に「押しても何も起きない画面」を見せないための配置。
+$if isLoginPage
+  <div .login-page>
+    $maybe msg <- mmsg
+      <div .flash .flash-login>#{msg}
+    ^{widget}
+$else
+  $maybe msg <- mmsg
+    <div .flash>#{msg}
 
-^{widget}
+  ^{widget}
