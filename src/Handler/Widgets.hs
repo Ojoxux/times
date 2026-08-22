@@ -83,7 +83,10 @@ data Composer = Composer
     { cAction :: Route App    -- ^ 送信先
     , cBody   :: Text         -- ^ 初期本文。新規なら空
     , cSubmit :: Text         -- ^ 送信ボタンの文言
-    , cCancel :: Maybe PostId -- ^ Just ならキャンセルを出す（編集のとき）
+    , cInline :: Maybe PostId
+      -- ^ Just pid ならインライン編集。送信も取消も htmx で行い、
+      --   closest .post を outerHTML で差し替える。
+      --   Nothing なら通常のフォーム送信（新規投稿。POST 後に全画面遷移する）。
     }
 
 -- | Markdown のエディタ。新規投稿と編集の両方から使う。
@@ -99,7 +102,7 @@ newPostComposer = composerWidget Composer
     { cAction = HomeR
     , cBody   = ""
     , cSubmit = "投稿"
-    , cCancel = Nothing
+    , cInline = Nothing
     }
 
 -- | 編集フォームの断片。投稿アイテムと同じ器に入れて差し替える。
@@ -113,5 +116,5 @@ editComposerWidget pid body = $(widgetFile "_post-edit")
         { cAction = EditR pid
         , cBody   = body
         , cSubmit = "保存"
-        , cCancel = Just pid
+        , cInline = Just pid
         }
