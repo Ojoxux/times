@@ -1,4 +1,5 @@
-/* M PLUS 2。Google Fonts の配信物を取得して同梱している。
+/* 本文は M PLUS 2、コードは IBM Plex Mono。どちらも Google Fonts の
+ * 配信物を取得して同梱している。
  *
  * CDN を参照しない。クローズドなサイトなので、誰がいつ閲覧したかが
  * 第三者のサーバーに記録される経路を作らない（htmx を同梱しているのと同じ理由）。
@@ -6,12 +7,16 @@
  * unicode-range で分割されているため、ブラウザは実際に使う文字を含む
  * サブセットだけを取得する。
  *
- * 可変フォントなので、1サブセットにつき1ファイルで 100〜900 の全ウェイトを
- * 賄う。静的ウェイトを並べていた頃と違い、font-weight: 600 が実際に 600 で
- * 描かれる（400/500/700 しか同梱していないと 700 に丸められる）。
+ * M PLUS 2 は可変フォントなので、1サブセットにつき1ファイルで 100〜900 の
+ * 全ウェイトを賄う。静的ウェイトを並べていた頃と違い、font-weight: 600 が
+ * 実際に 600 で描かれる（400/500/700 しか同梱していないと 700 に丸められる）。
+ *
+ * IBM Plex Mono は .post-body code 専用。日本語を含まないので latin と
+ * latin-ext だけ、太字にする箇所もないので 400 だけを同梱している。
+ * コード中の日本語は本文フォントにフォールバックする。
  *
  * このファイルは生成物。Lucius ではなく素の CSS で置いているのは、
- * 119 個の @font-face をテンプレートに埋め込むとバイナリが太るのと、
+ * 121 個の @font-face をテンプレートに埋め込むとバイナリが太るのと、
  * フォントとは独立にキャッシュさせたいため。
  */
 @font-face {
@@ -964,5 +969,21 @@
   font-weight: 100 900;
   font-display: swap;
   src: url('/static/fonts/mplus2-118.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/plexmono-000.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/plexmono-001.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
