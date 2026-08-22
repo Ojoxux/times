@@ -505,6 +505,12 @@ a:hover { color: var(--accent); }
     color: var(--fg);
 }
 
+/* 履歴を持たないので、押せる要素にはしない */
+.edited {
+    color: var(--subtle);
+    font-size: var(--text-sm);
+}
+
 .post-body { color: var(--prose); }
 .post-body > :first-child { margin-top: 0; }
 .post-body > :last-child { margin-bottom: 0; }
@@ -696,6 +702,15 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow);
     overflow: hidden;
+}
+
+/* 投稿の中に入ったコンポーザ。タイムライン上部に置く前提の余白を打ち消す。
+   投稿アイテムごと差し替わるので、罫線も投稿側のものは出さない。 */
+.post.editing {
+    border-bottom: 0;
+}
+.post.editing .composer {
+    margin-bottom: 0;
 }
 
 .toolbar {
