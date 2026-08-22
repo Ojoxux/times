@@ -9,8 +9,11 @@ module Service.Posting
     ( create
     , reply
     , softDelete
+    , edit
+    , EditOutcome(..)
     ) where
 
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import Data.Time (getCurrentTime)
 import Database.Persist.Sql
@@ -51,3 +54,36 @@ softDelete :: ConnectionPool -> PostId -> IO ()
 softDelete pool pid = do
     now <- getCurrentTime
     runSqlPool (update pid [PostDeletedAt =. Just now]) pool
+
+-- | 編集の結果。
+--
+--   Bool ではなく列挙にするのは、失敗の理由をテストで検証できるようにするため。
+--   Handler は Edited 以外をすべて notFound に潰し、理由をクライアントに出さない。
+data EditOutcome
+    = Edited
+    | NotFound
+    | NotOwner
+    | AlreadyDeleted
+    deriving (Eq, Show)
+
+-- | 本文を書き換える。
+--
+--   所有者を確認するのは、「投稿者は1人だから安全」という前提に
+--   依存しないため。削除済みは書き換えない（表示されないものを編集できると、
+--   消したはずの内容が復活したように見える）。
+--   createdAt は変えず、updatedAt に現在時刻を入れる。
+edit :: ConnectionPool -> UserId -> PostId -> Text -> IO EditOutcome
+edit pool editor pid body = do
+    now <- getCurrentTime
+    runSqlPool (go now) pool
+  where
+    go now = do
+        mPost <- get pid
+        case mPost of
+            Nothing -> pure NotFound
+            Just p
+                | postAuthorId p /= editor -> pure NotOwner
+                | isJust (postDeletedAt p) -> pure AlreadyDeleted
+                | otherwise -> do
+                    update pid [PostBody =. body, PostUpdatedAt =. now]
+                    pure Edited
