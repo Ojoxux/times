@@ -764,19 +764,22 @@ a:hover { color: var(--accent); }
     background: var(--muted-bg);
 }
 
+/* ヒントを左端、ボタンを右端にまとめる。space-between だと
+   ボタンが2つ（キャンセルと保存）になったときに均等に散らばる。 */
 .composer-footer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: .75rem;
     padding: .625rem;
     border-top: 1px solid var(--border);
 }
+.composer-footer .hint { margin-right: auto; }
 
 .hint {
     font-size: var(--text-sm);
     color: var(--subtle);
 }
+
 
 button[type=submit] {
     padding: .375rem .875rem;
