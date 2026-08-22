@@ -5,7 +5,7 @@ $forall g <- tpGroups page
   <section .day-group>
     <h2 .day-separator>#{formatDay (dgDay g)}
     $forall item <- dgItems g
-      ^{postWidget canDelete item}
+      ^{postWidget isAuthor item}
 
 $maybe cursor <- tpNextCursor page
   <button .load-more

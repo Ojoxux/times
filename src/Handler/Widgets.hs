@@ -16,6 +16,7 @@ module Handler.Widgets
     , Composer(..)
     , composerWidget
     , newPostComposer
+    , editComposerWidget
     , formatIso
     , formatJst
     , formatDay
@@ -51,17 +52,17 @@ reactionsWidget postId summaries = $(widgetFile "_reactions")
 formatDay :: Day -> String
 formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 
--- | canDelete は投稿者本人にだけ削除ボタンを出すためのフラグ。
+-- | isAuthor は投稿者本人にだけ編集・削除を出すためのフラグ。
 --   実際の権限判定は policyFor が行うので、これは表示の制御のみ。
 postWidget :: Bool -> TimelineItem -> Widget
-postWidget canDelete item = $(widgetFile "_post")
+postWidget isAuthor item = $(widgetFile "_post")
 
 -- | タイムラインの1塊。日グループと「もっと読む」ボタン。
 --
 --   初回のページ描画と htmx の追記の両方から使う。
 --   別々のテンプレートにすると、片方だけ直して表示がずれる。
 timelineChunkWidget :: Bool -> TimelinePage -> Widget
-timelineChunkWidget canDelete page = $(widgetFile "_timeline-chunk")
+timelineChunkWidget isAuthor page = $(widgetFile "_timeline-chunk")
 
 -- | 年月のツリー。
 --
@@ -100,3 +101,17 @@ newPostComposer = composerWidget Composer
     , cSubmit = "投稿"
     , cCancel = Nothing
     }
+
+-- | 編集フォームの断片。投稿アイテムと同じ器に入れて差し替える。
+--
+--   レコードの構築はテンプレート側に書かない。hamlet の ^{...} は波括弧の
+--   対応で範囲を決めるため、レコード構文の {} を中に置くと解釈が壊れうる。
+editComposerWidget :: PostId -> Text -> Widget
+editComposerWidget pid body = $(widgetFile "_post-edit")
+  where
+    composer = Composer
+        { cAction = EditR pid
+        , cBody   = body
+        , cSubmit = "保存"
+        , cCancel = Just pid
+        }
