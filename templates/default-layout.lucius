@@ -505,6 +505,12 @@ a:hover { color: var(--accent); }
     color: var(--fg);
 }
 
+/* 履歴を持たないので、押せる要素にはしない */
+.edited {
+    color: var(--subtle);
+    font-size: var(--text-sm);
+}
+
 .post-body { color: var(--prose); }
 .post-body > :first-child { margin-top: 0; }
 .post-body > :last-child { margin-bottom: 0; }
@@ -698,6 +704,15 @@ a:hover { color: var(--accent); }
     overflow: hidden;
 }
 
+/* 投稿の中に入ったコンポーザ。タイムライン上部に置く前提の余白を打ち消す。
+   投稿アイテムごと差し替わるので、罫線も投稿側のものは出さない。 */
+.post.editing {
+    border-bottom: 0;
+}
+.post.editing .composer {
+    margin-bottom: 0;
+}
+
 .toolbar {
     display: flex;
     gap: .25rem;
@@ -749,19 +764,22 @@ a:hover { color: var(--accent); }
     background: var(--muted-bg);
 }
 
+/* ヒントを左端、ボタンを右端にまとめる。space-between だと
+   ボタンが2つ（キャンセルと保存）になったときに均等に散らばる。 */
 .composer-footer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: .75rem;
     padding: .625rem;
     border-top: 1px solid var(--border);
 }
+.composer-footer .hint { margin-right: auto; }
 
 .hint {
     font-size: var(--text-sm);
     color: var(--subtle);
 }
+
 
 button[type=submit] {
     padding: .375rem .875rem;

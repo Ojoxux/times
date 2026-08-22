@@ -8,6 +8,7 @@
 module Service.Timeline
     ( timeline
     , thread
+    , item
     ) where
 
 import Control.Monad.IO.Class (MonadIO)
@@ -83,6 +84,19 @@ thread pool viewer pid = runSqlPool go pool
                         replyItems <- mapM (toItem viewer) replyRows
                         pure (Just (ThreadView rootItem replyItems))
 
+-- | 投稿1件を描画用に取る。
+--
+--   編集のキャンセルと保存後に、投稿アイテムの断片を描き直すために使う。
+--   返信も対象（スレッド内でも編集できるようにするため）。
+item :: ConnectionPool -> UserId -> PostId -> IO (Maybe TimelineItem)
+item pool viewer pid = runSqlPool go pool
+  where
+    go = do
+        mPost <- get pid
+        case mPost of
+            Nothing -> pure Nothing
+            Just p  -> Just <$> toItem viewer (Entity pid p)
+
 -- | Post の行を TimelineItem に組み立てる。
 --   著者・リアクション集計・返信件数をここで揃える。
 toItem
@@ -97,6 +111,7 @@ toItem viewer (Entity pid p) = do
         , tiBody       = postBody p
         , tiAuthor     = maybe placeholderUser id mAuthor
         , tiCreatedAt  = postCreatedAt p
+        , tiEdited     = postUpdatedAt p /= postCreatedAt p
         , tiDeleted    = isJust (postDeletedAt p)
         , tiReactions  = summaries
         , tiReplyCount = replyCount

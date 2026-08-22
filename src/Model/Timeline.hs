@@ -31,6 +31,7 @@ data TimelineItem = TimelineItem
     , tiBody       :: Text            -- ^ Markdown 原文
     , tiAuthor     :: User
     , tiCreatedAt  :: UTCTime
+    , tiEdited     :: Bool            -- ^ createdAt と updatedAt が異なる
     , tiDeleted    :: Bool
     , tiReactions  :: [ReactionSummary]
     , tiReplyCount :: Int

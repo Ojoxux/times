@@ -106,3 +106,70 @@ spec = describe "Service.Posting" $ do
 
             stored <- runSqlPool (get pid) pool
             (postBody <$> stored) `shouldBe` Just "secret"
+
+    describe "edit" $ do
+
+        it "本文を書き換える" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            pid <- Posting.create pool uid "まちがい"
+
+            r      <- Posting.edit pool uid pid "なおした"
+            stored <- runSqlPool (get pid) pool
+            r `shouldBe` Posting.Edited
+            (postBody <$> stored) `shouldBe` Just "なおした"
+
+        -- 未編集は createdAt と updatedAt が等しい。編集で updatedAt だけ進む
+        it "updatedAt が createdAt より後になる" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            pid <- Posting.create pool uid "まちがい"
+
+            _      <- Posting.edit pool uid pid "なおした"
+            stored <- runSqlPool (get pid) pool
+            let after = fromJust stored
+            postUpdatedAt after `shouldSatisfy` (> postCreatedAt after)
+
+        it "投稿時刻は変わらない" $ withTestPool $ \pool -> do
+            uid    <- seedUser pool 1 "me"
+            pid    <- Posting.create pool uid "まちがい"
+            before <- runSqlPool (get pid) pool
+
+            _     <- Posting.edit pool uid pid "なおした"
+            after <- runSqlPool (get pid) pool
+            (postCreatedAt <$> after) `shouldBe` (postCreatedAt <$> before)
+
+        -- 投稿者は1人だが、その前提に依存しないよう所有者を確認する
+        it "他人の投稿は編集できない" $ withTestPool $ \pool -> do
+            mine   <- seedUser pool 1 "me"
+            theirs <- seedUser pool 2 "other"
+            pid    <- Posting.create pool theirs "ひとのもの"
+
+            r      <- Posting.edit pool mine pid "書き換え"
+            stored <- runSqlPool (get pid) pool
+            r `shouldBe` Posting.NotOwner
+            (postBody <$> stored) `shouldBe` Just "ひとのもの"
+
+        -- 表示されないものを編集できると、消したはずの内容が復活したように見える
+        it "削除済みは編集できない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            pid <- Posting.create pool uid "きえた"
+            Posting.softDelete pool pid
+
+            r      <- Posting.edit pool uid pid "書き換え"
+            stored <- runSqlPool (get pid) pool
+            r `shouldBe` Posting.AlreadyDeleted
+            (postBody <$> stored) `shouldBe` Just "きえた"
+
+        it "存在しない投稿は NotFound" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            r   <- Posting.edit pool uid (toSqlKey 9999) "書き換え"
+            r `shouldBe` Posting.NotFound
+
+        it "返信も編集できる" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- Posting.create pool uid "root"
+            rid  <- fromJust <$> Posting.reply pool uid root "まちがい"
+
+            r      <- Posting.edit pool uid rid "なおした"
+            stored <- runSqlPool (get rid) pool
+            r `shouldBe` Posting.Edited
+            (postBody <$> stored) `shouldBe` Just "なおした"

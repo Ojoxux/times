@@ -367,10 +367,12 @@ policyFor HomeR        False = Viewer    -- GET  = 閲覧
 
 policyFor (ReplyR _)   _     = Author
 policyFor (DeleteR _)  _     = Author
+policyFor (EditR _)    _     = Author    -- GET も POST も投稿者のみ
 policyFor PreviewR     _     = Author
 
 policyFor (PostR _)    _     = Viewer
 policyFor (ReactR _)   _     = Viewer    -- 閲覧者も押せる
+policyFor (ItemR _)    _     = Viewer    -- 投稿1件を描くだけ
 
 -- | 閲覧権限。毎リクエストで DB を引く。
 --
