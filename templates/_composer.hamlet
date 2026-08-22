@@ -72,6 +72,8 @@
   <div .preview .hidden>
 
   <div .composer-footer>
+    $# ヒントは margin-right: auto で左端に留める。ボタンが2つになっても
+    $# 右端でまとまるので、包む要素は要らない。
     <span .hint>Cmd+Enter で#{cSubmit composer}
     $# サーバが描いた投稿アイテムを取り直して差し戻す。クライアントに
     $# 元の HTML を保持させるより、表示のずれが起きない。
