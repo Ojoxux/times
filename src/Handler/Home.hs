@@ -8,7 +8,7 @@ module Handler.Home where
 
 import Import
 import Data.Text (strip)
-import Handler.Widgets (archiveWidget, timelineChunkWidget)
+import Handler.Widgets (archiveWidget, newPostComposer, timelineChunkWidget)
 import Model.Timeline (TimelinePage(..))
 import qualified Service.Allowlist as Allowlist
 import qualified Service.Archive as Archive
@@ -55,9 +55,6 @@ getHomeR = do
             defaultLayout $ do
                 setTitle "times_ojoxux"
                 $(widgetFile "timeline")
-
-composerWidget :: Widget
-composerWidget = $(widgetFile "_composer")
 
 -- | 新しい投稿を作る。
 --
