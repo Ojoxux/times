@@ -1,4 +1,10 @@
-<form .composer method=post action=@{cAction composer}>
+$# インライン編集のときだけ htmx で送る。付けないとブラウザが素の
+$# フォーム送信を行い、断片の HTML にそのまま遷移してしまう。
+$# action は JS が無い場合の退避として残す。
+<form .composer method=post action=@{cAction composer}
+      :isJust (cInline composer):hx-post=@{cAction composer}
+      :isJust (cInline composer):hx-target="closest .post"
+      :isJust (cInline composer):hx-swap="outerHTML">
   ^{csrfField}
 
   <div .toolbar>
@@ -77,7 +83,7 @@
     <span .hint>Cmd+Enter で#{cSubmit composer}
     $# サーバが描いた投稿アイテムを取り直して差し戻す。クライアントに
     $# 元の HTML を保持させるより、表示のずれが起きない。
-    $maybe pid <- cCancel composer
+    $maybe pid <- cInline composer
       <button type=button .linklike
               hx-get=@{ItemR pid}
               hx-target="closest .post"
