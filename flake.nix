@@ -31,6 +31,9 @@
             hpkgs.haskell-language-server
             hpkgs.ghcid
 
+            # タスクランナー（justfile）
+            pkgs.just
+
             # scaffold 生成（yesod init）にのみ使う
             hpkgs.yesod-bin
 
@@ -54,9 +57,9 @@
             echo "  ghc      $(ghc --numeric-version)"
             echo "  cabal    $(cabal --numeric-version)"
             echo ""
-            echo "  cabal build         ビルド"
-            echo "  cabal test          テスト"
-            echo "  ghcid -c 'cabal repl'   開発ループ"
+            echo "  just         タスク一覧"
+            echo "  just check   ビルドとテスト"
+            echo "  just run     開発サーバー"
           '';
         };
       });
