@@ -13,6 +13,9 @@ module Handler.Widgets
     , postWidget
     , timelineChunkWidget
     , archiveWidget
+    , Composer(..)
+    , composerWidget
+    , newPostComposer
     , formatIso
     , formatJst
     , formatDay
@@ -70,3 +73,30 @@ archiveWidget :: Maybe Day -> [ArchiveYear] -> Widget
 archiveWidget before years = $(widgetFile "_archive")
   where
     opened = openYear before years
+
+-- | コンポーザの見た目を決める値。
+--
+--   引数を並べると呼び出し側で順序を間違えても型が通ってしまうので、
+--   レコードにして名前で対応させる。
+data Composer = Composer
+    { cAction :: Route App    -- ^ 送信先
+    , cBody   :: Text         -- ^ 初期本文。新規なら空
+    , cSubmit :: Text         -- ^ 送信ボタンの文言
+    , cCancel :: Maybe PostId -- ^ Just ならキャンセルを出す（編集のとき）
+    }
+
+-- | Markdown のエディタ。新規投稿と編集の両方から使う。
+--
+--   1ページに複数置かれうる（タイムラインの上部と、編集中の投稿の中）。
+--   そのため id を持たせず、プレビューの宛先も相対セレクタで指す。
+composerWidget :: Composer -> Widget
+composerWidget composer = $(widgetFile "_composer")
+
+-- | タイムライン上部の新規投稿フォーム
+newPostComposer :: Widget
+newPostComposer = composerWidget Composer
+    { cAction = HomeR
+    , cBody   = ""
+    , cSubmit = "投稿"
+    , cCancel = Nothing
+    }

@@ -1,4 +1,4 @@
-<form .composer method=post action=@{HomeR}>
+<form .composer method=post action=@{cAction composer}>
   ^{csrfField}
 
   <div .toolbar>
@@ -64,11 +64,13 @@
             placeholder="いまなにしてる？"
             hx-post=@{PreviewR}
             hx-trigger="preview-now"
-            hx-target="#preview"
-            hx-swap="innerHTML">
+            hx-target="next .preview"
+            hx-swap="innerHTML">#{cBody composer}
 
-  <div #preview .preview .hidden>
+  $# 宛先を id ではなく相対セレクタで指す。1ページに複数のコンポーザが
+  $# 並ぶため、id だと衝突する。next は文書順で後ろを探す（htmx 2.0.10）。
+  <div .preview .hidden>
 
   <div .composer-footer>
-    <span .hint>Cmd+Enter で投稿
-    <button type=submit>投稿
+    <span .hint>Cmd+Enter で#{cSubmit composer}
+    <button type=submit>#{cSubmit composer}
