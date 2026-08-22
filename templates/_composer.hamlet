@@ -73,4 +73,11 @@
 
   <div .composer-footer>
     <span .hint>Cmd+Enter で#{cSubmit composer}
+    $# サーバが描いた投稿アイテムを取り直して差し戻す。クライアントに
+    $# 元の HTML を保持させるより、表示のずれが起きない。
+    $maybe pid <- cCancel composer
+      <button type=button .linklike
+              hx-get=@{ItemR pid}
+              hx-target="closest .post"
+              hx-swap="outerHTML">キャンセル
     <button type=submit>#{cSubmit composer}

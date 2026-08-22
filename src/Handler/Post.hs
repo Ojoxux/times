@@ -7,7 +7,7 @@ module Handler.Post where
 
 import Import
 import Data.Text (strip)
-import Handler.Widgets (postWidget)
+import Handler.Widgets (editComposerWidget, postWidget)
 import Model.Timeline (ThreadView(..), TimelineItem(..))
 import qualified Service.Allowlist as Allowlist
 import qualified Service.Posting as Posting
@@ -53,3 +53,55 @@ postDeleteR pid = do
     pool <- getsYesod appConnPool
     liftIO (Posting.softDelete pool pid)
     redirect HomeR
+
+-- | 投稿アイテム1件の断片を返す。
+--
+--   編集のキャンセルと保存後に、サーバが描いたものを取り直して差し戻す。
+--   クライアントに元の HTML を保持させるより、表示のずれが起きない。
+renderItem :: PostId -> Handler Html
+renderItem pid = do
+    uid  <- requireAuthId
+    pool <- getsYesod appConnPool
+    mIt  <- liftIO (Timeline.item pool uid pid)
+    it   <- maybe notFound pure mIt
+    isAuthor <- liftIO (Allowlist.isAuthorUser pool uid)
+    pc <- widgetToPageContent (postWidget isAuthor it)
+    withUrlRenderer (pageBody pc)
+
+getItemR :: PostId -> Handler Html
+getItemR = renderItem
+
+-- | 編集フォームを返す。投稿アイテムと差し替わる
+getEditR :: PostId -> Handler Html
+getEditR pid = do
+    uid  <- requireAuthId
+    pool <- getsYesod appConnPool
+    mIt  <- liftIO (Timeline.item pool uid pid)
+    it   <- maybe notFound pure mIt
+    -- 削除済みは編集させない。表示側でもボタンを出していないが、
+    -- URL を直接叩かれる経路を塞ぐ
+    when (tiDeleted it) notFound
+    pc <- widgetToPageContent (editComposerWidget pid (tiBody it))
+    withUrlRenderer (pageBody pc)
+
+-- | 本文を保存し、更新後の投稿アイテムを返す。
+--
+--   本文の検証は Handler の責務とする（postHomeR / postReplyR と同じ）。
+--   Service は入力の妥当性を判断しない。
+--
+--   失敗時は 2xx 以外を返すので htmx は差し替えを行わず、編集フォームが残る。
+--   利用者から見ると「保存を押しても何も起きない」ので無言の失敗になるが、
+--   投稿者1人の times で空本文の保存は誤操作に近いため、この段階では許容する。
+postEditR :: PostId -> Handler Html
+postEditR pid = do
+    uid  <- requireAuthId
+    body <- runInputPost (ireq textField "body")
+
+    let trimmed = strip body
+    when (null trimmed) (invalidArgs ["本文が空です"])
+
+    pool <- getsYesod appConnPool
+    r    <- liftIO (Posting.edit pool uid pid trimmed)
+    -- 失敗の理由はクライアントに出さない
+    when (r /= Posting.Edited) notFound
+    renderItem pid

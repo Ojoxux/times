@@ -4,6 +4,9 @@
       <img .avatar src=#{avatar} alt="" width=20 height=20>
     <span .login>#{userLogin (tiAuthor item)}
     <time datetime=#{formatIso (tiCreatedAt item)}>#{formatJst (tiCreatedAt item)}
+    $# 履歴は持たないので、押しても何も起きない印にとどめる（Slack と同じ）
+    $if tiEdited item
+      <span .edited>(編集済み)
 
   $# 削除済みは本文もリアクションも返信リンクも出さない。
   $# レコードは残してスレッドの文脈を保つが、中身は見せない。
@@ -23,7 +26,14 @@
         $else
           #{tiReplyCount item} 件の返信
 
-      $if canDelete
+      $if isAuthor
+        $# 投稿アイテムごと編集フォームに差し替える。本文だけ差し替えると
+        $# 編集中も「返信する」「削除」が残って不自然になる。
+        <button type=button .linklike
+                hx-get=@{EditR (tiPostId item)}
+                hx-target="closest .post"
+                hx-swap="outerHTML">編集
+
         <form .delete-form method=post action=@{DeleteR (tiPostId item)}>
           ^{csrfField}
           <button type=submit .danger
