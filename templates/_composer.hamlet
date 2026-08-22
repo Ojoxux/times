@@ -1,4 +1,10 @@
-<form .composer method=post action=@{HomeR}>
+$# インライン編集のときだけ htmx で送る。付けないとブラウザが素の
+$# フォーム送信を行い、断片の HTML にそのまま遷移してしまう。
+$# action は JS が無い場合の退避として残す。
+<form .composer method=post action=@{cAction composer}
+      :isJust (cInline composer):hx-post=@{cAction composer}
+      :isJust (cInline composer):hx-target="closest .post"
+      :isJust (cInline composer):hx-swap="outerHTML">
   ^{csrfField}
 
   <div .toolbar>
@@ -64,11 +70,22 @@
             placeholder="いまなにしてる？"
             hx-post=@{PreviewR}
             hx-trigger="preview-now"
-            hx-target="#preview"
-            hx-swap="innerHTML">
+            hx-target="next .preview"
+            hx-swap="innerHTML">#{cBody composer}
 
-  <div #preview .preview .hidden>
+  $# 宛先を id ではなく相対セレクタで指す。1ページに複数のコンポーザが
+  $# 並ぶため、id だと衝突する。next は文書順で後ろを探す（htmx 2.0.10）。
+  <div .preview .hidden>
 
   <div .composer-footer>
-    <span .hint>Cmd+Enter で投稿
-    <button type=submit>投稿
+    $# ヒントは margin-right: auto で左端に留める。ボタンが2つになっても
+    $# 右端でまとまるので、包む要素は要らない。
+    <span .hint>Cmd+Enter で#{cSubmit composer}
+    $# サーバが描いた投稿アイテムを取り直して差し戻す。クライアントに
+    $# 元の HTML を保持させるより、表示のずれが起きない。
+    $maybe pid <- cInline composer
+      <button type=button .linklike
+              hx-get=@{ItemR pid}
+              hx-target="closest .post"
+              hx-swap="outerHTML">キャンセル
+    <button type=submit>#{cSubmit composer}
