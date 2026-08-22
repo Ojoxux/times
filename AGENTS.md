@@ -8,14 +8,18 @@
 
 ## 環境
 
-**ツールチェインは Nix flake の devShell が供給する。**
+**ツールチェインは Nix flake の devShell が供給する。日常のコマンドは `justfile` にまとめてある。**
 
 ```bash
-nix develop --command bash -c 'cabal build 2>&1' | tail -20
-nix develop --command bash -c 'cabal test  2>&1' | tail -20
+nix develop --command just 2>&1 | tail -20          # タスク一覧
+nix develop --command just check 2>&1 | tail -20    # ビルドとテスト
 ```
 
-**`cabal` を直接叩かないこと。** devShell の外では別の GHC を拾う可能性がある。
+**`cabal` を直接叩かないこと。`nix develop --command` を必ず前置きすること。** devShell の外では別の GHC を拾う可能性がある。
+
+**レシピは devShell の中にいる前提で書いてあり、自分で `nix develop` を呼ばない。** 呼ぶと direnv 経由の実行で devShell が入れ子になる。人間は direnv が効いているので `just check` だけで足りる。
+
+**コマンドの実体は `justfile` を正典にする。** このファイルには呼び名と、そう作ってある理由だけを書く。
 
 | | |
 |---|---|
@@ -38,30 +42,27 @@ nix develop --command bash -c 'cabal test  2>&1' | tail -20
 
 **`dev` はコマンドラインからは外せない。** `cabal.project` の `package times-ojoxux / flags: +dev` と衝突し、`--flags=-dev` も `--constraint='times-ojoxux -dev'` も依存解決に失敗する（Cabal-7107）。フラグ指定はプロジェクトファイル側でしか効かない。
 
-本番と同じ構成でビルドを確認したいときは、`packages:` だけを書いた別のプロジェクトディレクトリを用意する。`cabal.project.freeze` を一緒に置かないと依存が固定されず、無関係な箇所（`yesod-static` など）でコンパイルエラーになる。
+本番と同じ構成でビルドを確認したいときは `just prod-build` を使う。`packages:` だけを書いた別のプロジェクトディレクトリを `dist-newstyle/prod/` に作り、そちらでビルドする。`cabal.project.freeze` を一緒に置かないと依存が固定されず、無関係な箇所（`yesod-static` など）でコンパイルエラーになる。
 
 ```bash
-D=$(mktemp -d)
-echo "packages: $PWD" > "$D/cabal.project"
-cp cabal.project.freeze "$D/"
-nix develop --command bash -c "cabal build --project-dir='$D' all"
+nix develop --command just prod-build 2>&1 | tail -20
 ```
+
+**作業ディレクトリは固定してある。** `mktemp -d` で毎回作り直すと `-O2` のビルド成果が残らず、毎回ゼロからコンパイルすることになる。`dist-newstyle/` は `.gitignore` 済みなので、そのままキャッシュとして置ける。
 
 デプロイ時に本番ビルドになるのは同じ理屈で、`Dockerfile` が `cabal.project` を `packages: .` で上書きして `flags: +dev` ごと捨てているため。
 
 ### ローカルで起動して見る
 
-`SESSION_KEY` が無いと `envClientSessionBackend` が起動時に落ちる。
-
 ```bash
-SESSION_KEY=$(openssl rand -base64 96 | tr -d '\n')
-nix develop --command bash -c "SESSION_KEY='$SESSION_KEY' cabal run times-ojoxux"
+nix develop --command just run
 ```
 
-- ポートは既定 3000（`config/settings.yml`）。 `http://localhost:3000`
+- **`SESSION_KEY` が無いと `envClientSessionBackend` が起動時に落ちる。** `just run` は `.env` にあればそれを使い、無ければその場で生成する。生成した場合は再起動のたびにログインが飛ぶので、使い続けるなら `.env` に置く
+- ポートは既定 3000（`config/settings.yml` の `_env:YESOD_PORT:3000`）。 `http://localhost:3000`
 - `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` を渡さないとログインできないが、ログイン画面自体（`/auth/login`）は見える
 - `dev` フラグが既定で有効なので、テンプレートの変更はプロセスを再起動せずリロードだけで反映される。`.hs` を変更した場合は再起動が要る
-- 起動しっぱなしのプロセスが残りやすい。`lsof -nP -iTCP:3000 -sTCP:LISTEN` で確認し、不要なら `kill`
+- 起動しっぱなしのプロセスが残りやすい。`just stop` で落とす。無関係なプロセスを巻き込まないよう、対象を表示してから `kill` する
 
 ## アーキテクチャ
 
@@ -124,8 +125,7 @@ Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler
 完了と報告する前に、必ず次を通す。**警告0を維持する。**
 
 ```bash
-nix develop --command bash -c 'cabal build 2>&1' | tail -20
-nix develop --command bash -c 'cabal test  2>&1' | tail -20
+nix develop --command just check 2>&1 | tail -20
 ```
 
 マージ後は `git checkout main && git pull` し、ローカルブランチを消して `git remote prune origin` する。
