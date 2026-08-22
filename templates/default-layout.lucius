@@ -96,9 +96,9 @@
 body {
     background: var(--bg);
     color: var(--prose);
-    /* Zen Kaku Gothic New は英数字・日本語の両方をカバーするため、
+    /* M PLUS 2 は英数字・日本語の両方をカバーするため、
      * 別フォントへのフォールバックは不要。同梱しているため OS による差が出ない。 */
-    font-family: "Zen Kaku Gothic New", -apple-system, BlinkMacSystemFont,
+    font-family: "M PLUS 2", -apple-system, BlinkMacSystemFont,
                  "Hiragino Sans", sans-serif;
     font-size: 17px;
     line-height: 1.75;
@@ -543,7 +543,9 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius-sm);
     padding: .125rem .3rem;
     font-size: .875em;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* IBM Plex Mono は同梱しているので OS による差が出ない。ただし日本語を
+     * 持たないため、コード中の日本語は本文の M PLUS 2 に落ちる。 */
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .post-body pre code {
