@@ -3,12 +3,18 @@ packages: .
 -- 開発時は dev フラグを有効にする。
 --
 -- dev が無効だと widgetFileNoReload が使われ、テンプレートがバイナリに
--- 埋め込まれる。この場合 addDependentFile が登録されないため、
--- .hamlet / .lucius を編集しても cabal build が "Up to date" と判断し、
--- 変更がバイナリに入らない（実測で確認）。
+-- 埋め込まれる。
 --
--- dev を有効にすると widgetFileReload になり、テンプレートは実行時に
--- 読み込まれる。保存してリロードするだけで反映され、再ビルドも要らない。
+-- dev を有効にすると widgetFileReload になるが、これで実行時に読み込まれる
+-- ようになるのは .lucius（と .cassius / .julius）だけ。hamlet は
+-- yesod の defaultTemplateLanguages が「埋め込む関数」と「リロードする関数」の
+-- 両方に同じコンパイル時の関数を入れているため、dev の有無に関わらず
+-- 常に埋め込まれる。.hamlet を編集したら再ビルドが要る。
+--
+-- しかも cabal の up-to-date 判定は .hs しか見ないので、.hamlet を編集して
+-- cabal build しても "Up to date" と言われて何も起きない。反映させるには
+-- src/Foundation.hs の中身を変える必要がある（実測で確認）。
+-- 詳細は AGENTS.md の「ビルド構成の注意」を参照。
 --
 -- 本番ビルドではフラグを外して埋め込みに戻す。ただし下の flags 指定と
 -- 衝突するため、--flags=-dev も --constraint も効かない（Cabal-7107）。
