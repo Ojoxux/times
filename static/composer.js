@@ -119,4 +119,16 @@
     e.preventDefault();
     form.requestSubmit();
   });
+
+  // / でtextareaにフォーカスがいく
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+    // セレクタで判定したい時はclosestを使う(上のcmd+enterでつかわれている)
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+
+    const input = document.querySelector('.timeline > .composer .composer-input');
+    if (!input) return;
+    input.focus();
+    e.preventDefault();
+  });
 })();
