@@ -10,5 +10,4 @@
 
 ## 動作確認
 
-- [ ] `nix develop --command bash -c 'cabal build 2>&1'` → エラー0・警告0
-- [ ] `nix develop --command bash -c 'cabal test 2>&1'` → N examples, 0 failures
+- [ ] `nix develop --command just check` → エラー0・警告0 / N examples, 0 failures

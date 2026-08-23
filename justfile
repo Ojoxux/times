@@ -1,0 +1,77 @@
+# times-ojoxux のタスクランナー。
+#
+# レシピは devShell の中にいることを前提にする（direnv が入れてくれる）。
+# エージェントや非対話シェルからは nix develop を前置きする:
+#
+#     nix develop --command just check
+#
+# レシピ側で nix develop を呼ぶと、direnv 経由の実行で devShell が入れ子になる。
+
+set dotenv-load := true
+
+port := env_var_or_default("YESOD_PORT", "3000")
+
+# 本番相当ビルドの作業場所。dist-newstyle/ は .gitignore 済み。
+prod_dir := "dist-newstyle/prod"
+
+# このタスク一覧を出す
+default:
+    @just --list --unsorted
+
+# ビルドする
+build:
+    cabal build
+
+# テストする。引数は hspec の --match に渡る（例: just test Emoji）
+test match='':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -z "{{ match }}" ]; then
+        cabal test --test-show-details=direct
+    else
+        # --test-options は空白で分割されるので、分割しない --test-option を使う
+        cabal test --test-show-details=direct --test-option="--match={{ match }}"
+    fi
+
+# ビルドとテストを通す。完了と報告する前にこれを通す
+check: build test
+
+# 開発サーバーを起動する
+run:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -z "${SESSION_KEY:-}" ]; then
+        echo "SESSION_KEY が無いので一時的に生成する（再起動でログアウトする）" >&2
+        SESSION_KEY=$(openssl rand -base64 96 | tr -d '\n')
+        export SESSION_KEY
+    fi
+    echo "http://localhost:{{ port }}"
+    cabal run times-ojoxux
+
+# 開発サーバーのポート（既定 3000）で待ち受けているプロセスを落とす
+stop:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pids=$(lsof -nP -iTCP:{{ port }} -sTCP:LISTEN -t || true)
+    if [ -z "$pids" ]; then
+        echo "{{ port }} 番で待ち受けているプロセスは無い"
+        exit 0
+    fi
+    # 無関係なプロセスを巻き込まないよう、殺す前に見せる
+    ps -o pid=,comm= -p $pids
+    echo "$pids" | xargs kill
+
+# ファイルの変更を監視して型検査を回す
+watch:
+    ghcid -c 'cabal repl lib:times-ojoxux'
+
+# dev フラグを外した本番相当ビルド。テンプレートがバイナリに埋め込まれる
+prod-build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # cabal.project の dev フラグを外すにはプロジェクトファイルごと差し替えるしかない。
+    # 詳細は AGENTS.md の「ビルド構成の注意」。
+    mkdir -p {{ prod_dir }}
+    echo "packages: $PWD" > {{ prod_dir }}/cabal.project
+    cp cabal.project.freeze {{ prod_dir }}/
+    cabal build --project-dir={{ prod_dir }} all

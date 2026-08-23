@@ -221,12 +221,26 @@ a:hover { color: var(--accent); }
 
 /* ログイン画面 */
 
+/* フラッシュとカードを縦に積んで、まとめて画面の中央に置く。
+   dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
+   実際の表示領域より大きく、カードが中央からずり下がるため。 */
 .login-page {
-    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 1rem;
     padding: 1.5rem;
+}
+
+/* ヘッダが無い画面なので、通常のフラッシュの幅（ヘッダ揃えの 71.5rem）を
+   使うとカードより極端に広くなる。カードと同じ幅に合わせる。 */
+.flash-login {
+    width: 100%;
+    max-width: 22rem;
+    margin: 0;
+    text-align: center;
 }
 
 .login-card {
@@ -240,6 +254,15 @@ a:hover { color: var(--accent); }
     text-align: center;
 }
 
+/* ヘッダの .site-icon と同じ絵を同じ丸で出す。ログイン後に見る画面と
+   つながって見えるようにするため。 */
+.login-icon {
+    display: block;
+    margin: 0 auto .75rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .login-brand {
     margin: 0 0 1.5rem;
     color: var(--fg);
@@ -248,10 +271,14 @@ a:hover { color: var(--accent); }
     letter-spacing: -0.01em;
 }
 
-/* プラグインが出すのは素の <a>Login via github</a> なので、
- * ボタンらしく見せる装飾はここで全部当てる。 */
+/* プラグインが出すのは素の <a> なので、ボタンらしく見せる装飾は
+ * ここで全部当てる。中身（マークと文言）は Foundation の
+ * githubLoginLabel 側にある。 */
 .login-page a {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
     padding: .625rem 1rem;
     background: var(--fg);
     border-radius: var(--radius-sm);

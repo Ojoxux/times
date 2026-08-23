@@ -119,4 +119,28 @@
     e.preventDefault();
     form.requestSubmit();
   });
+
+  // / でtextareaにフォーカスがいく
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+    // セレクタで判定したい時はclosestを使う(上のcmd+enterでつかわれている)
+    // 押した場所と投稿欄が無関係なのでdocumentから探す
+    // 早退セレクタで指すのは，1ページに複数のコンポーザが並んでidが衝突するので
+    // 閲覧者やスレッド画面では見つからず，そのまま何もしない
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+
+    const input = document.querySelector('.timeline > .composer .composer-input');
+    if (!input) return;
+    input.focus();
+    e.preventDefault();
+  });
+
+  // escを押したらtextareaからフォーカスを外す
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    const input = e.target.closest('.composer-input');
+    if (!input) return;
+    input.blur();
+    e.preventDefault();
+  });
 })();
