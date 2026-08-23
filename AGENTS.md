@@ -35,10 +35,23 @@ nix develop --command just check 2>&1 | tail -20    # ビルドとテスト
 - **`package.yaml` は存在しない。`times-ojoxux.cabal` を直接編集する。** hpack を実行すると手編集が消える
 - 新しいモジュールを足したら `.cabal` の `exposed-modules` / `other-modules` に登録する
 - `-Wall` 有効。**警告0を維持する**
-- **`cabal.project` で `dev` フラグを既定にしている。** テンプレート（`.hamlet` / `.lucius`）は実行時に読み込まれるので、保存してブラウザをリロードすれば反映される。再ビルドは不要
-- **本番ビルドでは `dev` を外す。** テンプレートがバイナリに埋め込まれる
+- **`cabal.project` で `dev` フラグを既定にしている。** `.lucius` は実行時に読み込まれるので、保存してブラウザをリロードすれば反映される
+- **`.hamlet` は `dev` を有効にしても実行時には読み込まれない。編集したら再ビルドが要る**
+- **本番ビルドでは `dev` を外す。** `.lucius` もバイナリに埋め込まれる
 
-> `dev` を外した状態でテンプレートを編集すると、`cabal build` が "Up to date" と判断して**変更がバイナリに入らない**。`widgetFileNoReload` が `addDependentFile` を登録しないため。実測で確認済み。
+> **`dev` を有効にしても `.hamlet` はリロードされない。** `widgetFileReload` が言語ごとに持つ「埋め込む関数」と「リロードする関数」のうち、hamlet だけ**両方に同じコンパイル時の関数が入っている**（yesod-1.6.2.3 の `Yesod/Default/Util.hs`、`defaultTemplateLanguages`）。リロードされるのは cassius / julius / lucius だけ。
+>
+> ```haskell
+> [ TemplateLanguage False "hamlet"  whamletFile' whamletFile'      -- ← 同じ
+> , TemplateLanguage True  "lucius"  luciusFile   luciusFileReload
+> ]
+> ```
+>
+> hamlet 側を `hamletFileReload` に差し替えることもできない。`$maybe` `$forall` `$with` `$case` と属性の条件分岐を**サポートしていない**（shakespeare の `contentFromString` が `error` を投げる）。`default-layout.hamlet` はどれも使っている。
+
+> **`.hamlet` を編集しても `cabal build` は "Up to date" と言って何もしない。** cabal の up-to-date 判定が `.hs` しか見ないため。`.hamlet` を反映させるには、それを splice している `src/Foundation.hs` の**中身**を変える必要がある（`touch` では足りない。cabal が内容のハッシュで判定するため）。実測で確認済み。
+>
+> `.lucius` でも同じく "Up to date" になるが、そちらは実行時に読み込まれるので実害が無い。
 
 **`dev` はコマンドラインからは外せない。** `cabal.project` の `package times-ojoxux / flags: +dev` と衝突し、`--flags=-dev` も `--constraint='times-ojoxux -dev'` も依存解決に失敗する（Cabal-7107）。フラグ指定はプロジェクトファイル側でしか効かない。
 
@@ -61,6 +74,8 @@ nix develop --command just run
 - **`SESSION_KEY` が無いと `envClientSessionBackend` が起動時に落ちる。** `just run` は `.env` にあればそれを使い、無ければその場で生成する。生成した場合は再起動のたびにログインが飛ぶので、使い続けるなら `.env` に置く
 - ポートは既定 3000（`config/settings.yml` の `_env:YESOD_PORT:3000`）。 `http://localhost:3000`
 - `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` を渡さないとログインできないが、ログイン画面自体（`/auth/login`）は見える
+- `.lucius` の変更はプロセスを再起動せずブラウザのリロードだけで反映される。**`.hamlet` と `.hs` は再ビルドと再起動が要る**（理由は「ビルド構成の注意」）
+- 起動しっぱなしのプロセスが残りやすい。`lsof -nP -iTCP:3000 -sTCP:LISTEN` で確認し、不要なら `kill`
 - `dev` フラグが既定で有効なので、テンプレートの変更はプロセスを再起動せずリロードだけで反映される。`.hs` を変更した場合は再起動が要る
 - 起動しっぱなしのプロセスが残りやすい。`just stop` で落とす。無関係なプロセスを巻き込まないよう、対象を表示してから `kill` する
 
