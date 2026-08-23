@@ -131,4 +131,13 @@
     input.focus();
     e.preventDefault();
   });
+
+  // escを押したらtextareaからフォーカスを外す
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    const input = e.target.closest('.composer-input');
+    if (!input) return;
+    input.blur();
+    e.preventDefault();
+  });
 })();
