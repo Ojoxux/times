@@ -1,30 +1,32 @@
+{-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE NoImplicitPrelude #-}
-{-# LANGUAGE OverloadedStrings #-}
+
 module TestImport
     ( module TestImport
     , module X
     ) where
 
-import Application           (makeFoundation, makeLogWare)
-import ClassyPrelude         as X hiding (delete, deleteBy, Handler)
-import Database.Persist      as X hiding (get)
-import Database.Persist.Sql  (SqlPersistM, runSqlPersistMPool, rawExecute, rawSql, unSingle)
+import Application (makeFoundation, makeLogWare)
+import ClassyPrelude as X hiding (Handler, delete, deleteBy)
+import Database.Persist as X hiding (get)
+import Database.Persist.Sql (SqlPersistM, rawExecute, rawSql, runSqlPersistMPool, unSingle)
 import Database.Persist.SqlBackend (getEscapedRawName)
-import Foundation            as X
-import Model.Schema          as X
-import Test.Hspec            as X
-import Yesod.Default.Config2 (useEnv, loadYamlSettings)
-import System.Environment    (setEnv)
-import System.Directory      (doesFileExist, removeFile)
-import Yesod.Auth            as X
-import Yesod.Test            as X
-import Yesod.Core.Unsafe     (fakeHandlerGetLogger)
+import Foundation as X
+import Model.Schema as X
+import System.Directory (doesFileExist, removeFile)
+import System.Environment (setEnv)
+import Test.Hspec as X
+import Yesod.Auth as X
+import Yesod.Core.Unsafe (fakeHandlerGetLogger)
+import Yesod.Default.Config2 (loadYamlSettings, useEnv)
+import Yesod.Test as X
 
 -- Wiping the database
-import Database.Persist.Sqlite              (sqlDatabase, mkSqliteConnectionInfo, fkEnabled, createSqlitePoolFromInfo)
-import Control.Monad.Logger                 (runLoggingT)
-import Lens.Micro                           (set)
+
+import Control.Monad.Logger (runLoggingT)
+import Database.Persist.Sqlite (createSqlitePoolFromInfo, fkEnabled, mkSqliteConnectionInfo, sqlDatabase)
+import Lens.Micro (set)
 import Settings (appDatabaseConf)
 import Yesod.Core (messageLoggerSource)
 
@@ -38,13 +40,14 @@ runHandler handler = do
     app <- getTestYesod
     fakeHandlerGetLogger appLogger app handler
 
--- | テスト専用のセッション鍵。
---
---   本番では SESSION_KEY を環境変数から与えるが、テストは環境変数に
---   依存させたくない（実行環境によって落ちたり通ったりする）ので、
---   ここで固定値を注入する。
---
---   この鍵は何も保護していない。テストのセッションは各ケースで捨てられる。
+{- | テスト専用のセッション鍵。
+
+  本番では SESSION_KEY を環境変数から与えるが、テストは環境変数に
+  依存させたくない（実行環境によって落ちたり通ったりする）ので、
+  ここで固定値を注入する。
+
+  この鍵は何も保護していない。テストのセッションは各ケースで捨てられる。
+-}
 testSessionKey :: String
 testSessionKey =
     "dGVzdC1vbmx5LXNlc3Npb24ta2V5LW5vdC1hLXNlY3JldC1kby1ub3QtdXNlLWlu\
@@ -53,10 +56,11 @@ testSessionKey =
 withApp :: SpecWith (TestApp App) -> Spec
 withApp = before $ do
     setEnv "SESSION_KEY" testSessionKey
-    settings <- loadYamlSettings
-        ["config/test-settings.yml", "config/settings.yml"]
-        []
-        useEnv
+    settings <-
+        loadYamlSettings
+            ["config/test-settings.yml", "config/settings.yml"]
+            []
+            useEnv
     -- 前回の実行で残ったテスト DB を削除する。
     --
     -- スキーマを変更した後に古いファイルが残っていると、runMigration が

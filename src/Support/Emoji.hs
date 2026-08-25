@@ -1,9 +1,10 @@
 {-# LANGUAGE OverloadedStrings #-}
 
--- | 固定6種の絵文字。コンストラクタは公開しない。
---   'parseEmoji' を通った値だけが 'Emoji' として存在できる。
+{- | 固定6種の絵文字。コンストラクタは公開しない。
+  'parseEmoji' を通った値だけが 'Emoji' として存在できる。
+-}
 module Support.Emoji
-    ( Emoji          -- 型のみ公開。コンストラクタは隠す
+    ( Emoji -- 型のみ公開。コンストラクタは隠す
     , emojiText
     , allEmoji
     , parseEmoji
@@ -20,17 +21,19 @@ emojiText (Emoji t) = t
 
 -- | 受理する6種。表示順もこの順序に従う
 allEmoji :: [Emoji]
-allEmoji = map Emoji
-    [ "\128077"  -- 👍
-    , "\127881"  -- 🎉
-    , "\128064"  -- 👀
-    , "\128514"  -- 😂
-    , "\128591"  -- 🙏
-    , "\128293"  -- 🔥
-    ]
+allEmoji =
+    map
+        Emoji
+        [ "\128077" -- 👍
+        , "\127881" -- 🎉
+        , "\128064" -- 👀
+        , "\128514" -- 😂
+        , "\128591" -- 🙏
+        , "\128293" -- 🔥
+        ]
 
 -- | 唯一の 'Emoji' 生成手段
 parseEmoji :: Text -> Maybe Emoji
 parseEmoji t
     | Emoji t `elem` allEmoji = Just (Emoji t)
-    | otherwise               = Nothing
+    | otherwise = Nothing
