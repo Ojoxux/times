@@ -485,9 +485,12 @@ a:hover { color: var(--accent); }
     letter-spacing: .01em;
 }
 
-/* もっと読む */
+/* もっと読む / これより前の投稿を見る */
 
-.load-more {
+/* .older-link はトップ末尾の <a>（全画面遷移）。.load-more は
+   htmx で追記する <button>。見た目は揃えるが、text-align は
+   <a> がインラインなので .older-link にだけ要る。 */
+.load-more, .older-link {
     display: block;
     width: 100%;
     margin: 1.5rem 0 3rem;
@@ -501,7 +504,12 @@ a:hover { color: var(--accent); }
     cursor: pointer;
 }
 
-.load-more:hover {
+.older-link {
+    text-align: center;
+    text-decoration: none;
+}
+
+.load-more:hover, .older-link:hover {
     border-color: var(--border-strong);
     color: var(--fg);
 }
