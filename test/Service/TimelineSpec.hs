@@ -18,13 +18,13 @@ spec = describe "Service.Timeline" $ do
 
     let thumbsUp = fromJust (parseEmoji "\128077")
 
-    describe "timeline" $ do
-
         -- 中身と並び順だけを見る検証は日のまとまりに関心が無いので、平坦化してから確認する
-        let flat page = concatMap dgItems (tpGroups page)
+        flat page = concatMap dgItems (tpGroups page)
 
-            -- JST 正午。UTC と JST で日付が一致するので、テストの意図が読みやすい
-            jstNoon y m d = UTCTime (fromGregorian y m d) (3 * 3600)
+        -- JST 正午。UTC と JST で日付が一致するので、テストの意図が読みやすい
+        jstNoon y m d = UTCTime (fromGregorian y m d) (3 * 3600)
+
+    describe "timeline" $ do
 
         it "投稿がなければ空" $ withTestPool $ \pool -> do
             uid  <- seedUser pool 1 "me"
@@ -168,6 +168,49 @@ spec = describe "Service.Timeline" $ do
 
             page <- Timeline.timeline pool uid Nothing 20
             map tiEdited (flat page) `shouldBe` [False]
+
+    describe "today" $ do
+
+        it "指定した日の投稿だけを返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _   <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.today pool uid (fromGregorian 2026 8 17)
+            map tiBody (flat page) `shouldBe` ["8/17"]
+
+        it "返信をルートとして混ぜない" $ withTestPool $ \pool -> do
+            uid  <- seedUser pool 1 "me"
+            root <- seedPostAt pool uid "root" (jstNoon 2026 8 17)
+            _    <- Posting.reply pool uid root "reply"
+
+            page <- Timeline.today pool uid (fromGregorian 2026 8 17)
+            map tiPostId (flat page) `shouldBe` [root]
+
+        it "その日より前に投稿があればカーソルを返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _   <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.today pool uid (fromGregorian 2026 8 17)
+            tpNextCursor page `shouldBe` Just (fromGregorian 2026 8 17)
+
+        it "それより前に投稿が無ければカーソルを返さない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+
+            page <- Timeline.today pool uid (fromGregorian 2026 8 17)
+            tpNextCursor page `shouldSatisfy` isNothing
+
+        -- 今日の投稿が0件でも、過去に投稿があればトップが行き止まりに
+        -- ならないようにする。
+        it "指定した日が空でも前に投稿があればカーソルを返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _   <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.today pool uid (fromGregorian 2026 8 17)
+            tpGroups page `shouldSatisfy` null
+            tpNextCursor page `shouldBe` Just (fromGregorian 2026 8 17)
 
     describe "thread" $ do
 
