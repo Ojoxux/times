@@ -1,5 +1,5 @@
 $# details/summary で開閉する。JS を足さずに済み、キーボードでも操作できる。
-$# サーバが決めるのは初期状態（いま見ている位置の年を開く）だけで、
+$# サーバが決めるのは初期状態（いま見ている位置の年月を開く）だけで、
 $# そこから先は自由に開閉できる。月のクリックは全画面遷移なので、
 $# 遷移後の初期状態をサーバが決められることに意味がある。
 $#
@@ -8,6 +8,12 @@ $# 壊れる。並べる指定は中の span 側に置くため、この入れ�
 $#
 $# aria-current は false のとき属性ごと落としたい（aria-current="false" は
 $# 無効な値）ので条件付き属性を使う。
+$#
+$# 月は年と同じ details/summary パターンを1段深くしたもの。中の <a> は
+$# 全画面遷移するリンクのまま（クリック時の挙動は変えない）で、summary の
+$# 残りの領域（chevron や余白）をクリックしたときだけ日リストを開閉する。
+$# 日リンクは既存の .months a のスタイルがそのまま効くので、新しい
+$# a 用のクラスは足さない。
 <nav .archive aria-label="投稿の年月">
   <span .archive-label>アーカイブ
   $forall y <- years
@@ -21,6 +27,17 @@ $# 無効な値）ので条件付き属性を使う。
       <ul .months>
         $forall m <- ayMonths y
           <li>
-            <a href=@?{(HomeR, [("before", toPathPiece (monthCursor m))])} :before == Just (monthCursor m):aria-current="true">
-              #{show (amYear m)} / #{show (amMonth m)}
-              <span .count>(#{show (amCount m)})
+            <details .month :Just (amYear m, amMonth m) == openedMonth:open>
+              <summary .month-row>
+                <span .month-row-inner>
+                  <svg .chev viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6">
+                  <a href=@?{(HomeR, [("before", toPathPiece (monthCursor m))])} :before == Just (monthCursor m):aria-current="true">
+                    #{show (amYear m)} / #{show (amMonth m)}
+                    <span .count>(#{show (amCount m)})
+              <ul .days>
+                $forall d <- amDays m
+                  <li>
+                    <a href=@?{(HomeR, [("before", toPathPiece (dayCursor d))])} :before == Just (dayCursor d):aria-current="true">
+                      #{formatDayOfMonth (adDay d)}
+                      <span .count>(#{show (adCount d)})
