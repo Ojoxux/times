@@ -1,15 +1,15 @@
 {-# LANGUAGE OverloadedStrings #-}
+
 module Support.TimeSpec (spec) where
 
-import Test.Hspec
-import Data.Time (UTCTime(..), fromGregorian)
+import Data.Time (UTCTime (..), fromGregorian)
 import Support.Time
+import Test.Hspec
 
 -- JST は UTC より 9 時間先行する。したがって JST のある日の 00:00 は
 -- UTC では前日の 15:00 にあたる。この境界を跨ぐ投稿が前日に落ちないことを検証する。
 spec :: Spec
 spec = describe "Support.Time" $ do
-
     describe "jstDay" $ do
         it "JST の 0 時直後はその日に属する" $
             jstDay (UTCTime (fromGregorian 2026 8 16) (15 * 3600 + 60))

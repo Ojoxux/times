@@ -1,26 +1,26 @@
 {-# LANGUAGE OverloadedStrings #-}
+
 module Model.TimelineSpec (spec) where
 
-import Test.Hspec
 import Data.Maybe (fromJust)
-import Data.Time (UTCTime(..), fromGregorian)
+import Data.Time (UTCTime (..), fromGregorian)
 import Database.Persist.Sql (toSqlKey)
-import Model.Timeline
 import Model.Reaction
-import Model.Schema (User(..))
+import Model.Schema (User (..))
+import Model.Timeline
 import Support.Emoji
+import Test.Hspec
 
 spec :: Spec
 spec = describe "Model.Timeline の純粋計算" $ do
-
     let thumbsUp = fromJust (parseEmoji "\128077")
-        tada     = fromJust (parseEmoji "\127881")
-        eyes     = fromJust (parseEmoji "\128064")
+        tada = fromJust (parseEmoji "\127881")
+        eyes = fromJust (parseEmoji "\128064")
 
         summaries =
-            [ ReactionSummary thumbsUp 3 True     -- 自分が押している
-            , ReactionSummary tada     1 False
-            , ReactionSummary eyes     0 False
+            [ ReactionSummary thumbsUp 3 True -- 自分が押している
+            , ReactionSummary tada 1 False
+            , ReactionSummary eyes 0 False
             ]
 
     describe "reactedByMe" $ do
@@ -54,19 +54,19 @@ spec = describe "Model.Timeline の純粋計算" $ do
             countFor thumbsUp [ReactionSummary tada 1 False] `shouldBe` 0
 
     describe "groupByDay" $ do
-
         let author = User 1 "me" Nothing Nothing (UTCTime (fromGregorian 2026 8 1) 0)
 
             -- 指定した UTC 時刻の投稿を1件作る。id は日付の判定に使わないので固定でよい
-            at y m d secs = TimelineItem
-                { tiPostId     = toSqlKey 1
-                , tiBody       = "body"
-                , tiAuthor     = author
-                , tiCreatedAt  = UTCTime (fromGregorian y m d) secs
-                , tiDeleted    = False
-                , tiReactions  = []
-                , tiReplyCount = 0
-                }
+            at y m d secs =
+                TimelineItem
+                    { tiPostId = toSqlKey 1
+                    , tiBody = "body"
+                    , tiAuthor = author
+                    , tiCreatedAt = UTCTime (fromGregorian y m d) secs
+                    , tiDeleted = False
+                    , tiReactions = []
+                    , tiReplyCount = 0
+                    }
 
         -- DayGroup に Eq は無い（TimelineItem の同値性を定義する意味が無い）ので、
         -- 比較は dgDay / dgItems を経由する
@@ -85,9 +85,10 @@ spec = describe "Model.Timeline の純粋計算" $ do
 
         -- UTC では 8/16 だが JST では 8/17。UTC で切ると別グループに割れる
         it "JST の日で切る" $ do
-            let items = [ at 2026 8 17 (1 * 3600)     -- JST 8/17 10:00
-                        , at 2026 8 16 (16 * 3600)    -- JST 8/17 01:00
-                        ]
+            let items =
+                    [ at 2026 8 17 (1 * 3600) -- JST 8/17 10:00
+                    , at 2026 8 16 (16 * 3600) -- JST 8/17 01:00
+                    ]
             map dgDay (groupByDay items) `shouldBe` [fromGregorian 2026 8 17]
 
         it "入力の順序を保つ" $ do

@@ -1,20 +1,18 @@
 {-# LANGUAGE OverloadedStrings #-}
+
 module Support.EmojiSpec (spec) where
 
 import Data.List (nub)
-import Test.Hspec
 import Support.Emoji
+import Test.Hspec
 
 spec :: Spec
 spec = describe "Support.Emoji" $ do
-
     it "固定6種を受理する" $ do
-        emojiText <$> parseEmoji "\128077" `shouldBe` Just "\128077"  -- 👍
-        emojiText <$> parseEmoji "\127881" `shouldBe` Just "\127881"  -- 🎉
-
+        emojiText <$> parseEmoji "\128077" `shouldBe` Just "\128077" -- 👍
+        emojiText <$> parseEmoji "\127881" `shouldBe` Just "\127881" -- 🎉
     it "リストにない絵文字を拒否する" $
-        parseEmoji "\128169" `shouldBe` Nothing                       -- 💩
-
+        parseEmoji "\128169" `shouldBe` Nothing -- 💩
     it "空文字を拒否する" $
         parseEmoji "" `shouldBe` Nothing
 
