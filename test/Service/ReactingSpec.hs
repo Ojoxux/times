@@ -1,20 +1,19 @@
 {-# LANGUAGE OverloadedStrings #-}
+
 module Service.ReactingSpec (spec) where
 
-import Test.Hspec
 import Data.Maybe (fromJust)
 import Model.Reaction
 import Model.Timeline (countFor, reactedByMe)
-import ServiceTestSupport
-import Support.Emoji
 import qualified Service.Posting as Posting
 import qualified Service.Reacting as Reacting
+import ServiceTestSupport
+import Support.Emoji
+import Test.Hspec
 
 spec :: Spec
 spec = describe "Service.Reacting" $ do
-
     describe "summarize" $ do
-
         it "リアクションがなければ全て 0" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
             pid <- Posting.create pool uid "hi"
@@ -38,9 +37,8 @@ spec = describe "Service.Reacting" $ do
     -- UNIQUE (post_id, user_id, emoji) が DB 側にあるので、
     -- 実装にバグがあっても二重登録は入らない。ここでは挙動を固定する。
     describe "toggle" $ do
-
         let thumbsUp = fromJust (parseEmoji "\128077")
-            tada     = fromJust (parseEmoji "\127881")
+            tada = fromJust (parseEmoji "\127881")
 
         it "初回は付与される" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
@@ -69,28 +67,28 @@ spec = describe "Service.Reacting" $ do
             _ <- Reacting.toggle pool pid uid thumbsUp
             summaries <- Reacting.toggle pool pid uid tada
             countFor thumbsUp summaries `shouldBe` 1
-            countFor tada     summaries `shouldBe` 1
+            countFor tada summaries `shouldBe` 1
 
         it "別の人の同じ絵文字は加算される" $ withTestPool $ \pool -> do
-            u1  <- seedUser pool 1 "me"
-            u2  <- seedUser pool 2 "friend"
+            u1 <- seedUser pool 1 "me"
+            u2 <- seedUser pool 2 "friend"
             pid <- Posting.create pool u1 "hi"
             _ <- Reacting.toggle pool pid u1 thumbsUp
             summaries <- Reacting.toggle pool pid u2 thumbsUp
             countFor thumbsUp summaries `shouldBe` 2
 
         it "自分が外しても他人の分は残る" $ withTestPool $ \pool -> do
-            u1  <- seedUser pool 1 "me"
-            u2  <- seedUser pool 2 "friend"
+            u1 <- seedUser pool 1 "me"
+            u2 <- seedUser pool 2 "friend"
             pid <- Posting.create pool u1 "hi"
             _ <- Reacting.toggle pool pid u1 thumbsUp
             _ <- Reacting.toggle pool pid u2 thumbsUp
-            summaries <- Reacting.toggle pool pid u1 thumbsUp   -- u1 が外す
+            summaries <- Reacting.toggle pool pid u1 thumbsUp -- u1 が外す
             countFor thumbsUp summaries `shouldBe` 1
 
         it "reactedByMe は閲覧者ごとに変わる" $ withTestPool $ \pool -> do
-            u1  <- seedUser pool 1 "me"
-            u2  <- seedUser pool 2 "friend"
+            u1 <- seedUser pool 1 "me"
+            u2 <- seedUser pool 2 "friend"
             pid <- Posting.create pool u1 "hi"
             _ <- Reacting.toggle pool pid u1 thumbsUp
 

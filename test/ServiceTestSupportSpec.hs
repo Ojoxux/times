@@ -1,14 +1,14 @@
 {-# LANGUAGE OverloadedStrings #-}
+
 module ServiceTestSupportSpec (spec) where
 
-import Test.Hspec
-import Database.Persist.Sql (runSqlPool, get)
 import Data.Maybe (isJust)
+import Database.Persist.Sql (get, runSqlPool)
 import ServiceTestSupport
+import Test.Hspec
 
 spec :: Spec
 spec = describe "ServiceTestSupport" $ do
-
     it "マイグレーション済みのプールを返す" $ withTestPool $ \pool -> do
         uid <- seedUser pool 1 "alice"
         stored <- runSqlPool (get uid) pool
@@ -21,6 +21,6 @@ spec = describe "ServiceTestSupport" $ do
             _ <- seedUser pool 1 "alice"
             pure ()
         withTestPool $ \pool -> do
-            uid <- seedUser pool 1 "alice"   -- 同じ githubId で衝突しない
+            uid <- seedUser pool 1 "alice" -- 同じ githubId で衝突しない
             stored <- runSqlPool (get uid) pool
             stored `shouldSatisfy` isJust
