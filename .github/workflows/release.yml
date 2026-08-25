@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: ["Build & Test"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+  issues: write
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/ojoxux/times_ojoxux
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: イメージを build する（ubuntu-latest はネイティブ amd64）
+        run: docker build --platform linux/amd64 -t "$IMAGE:$SHA" .
+
+      - name: GHCR に push する
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$SHA"
+
+      - name: release issue を作る
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${SHA:0:7}"
+          SUBJECT=$(git log -1 --format=%s "$SHA")
+          gh issue create \
+            --repo "${{ github.repository }}" \
+            --title "release: ${SHORT_SHA} ${SUBJECT}" \
+            --label release \
+            --body "$(cat <<EOF
+          このコミットをデプロイする準備ができました。
+
+          - commit: ${{ github.server_url }}/${{ github.repository }}/commit/${SHA}
+          - image: \`${IMAGE}:${SHA}\`
+
+          **Close as completed でデプロイ、Close as not planned でスキップ。**
+
+          <!-- sha: ${SHA} -->
+          EOF
+          )"
