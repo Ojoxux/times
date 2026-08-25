@@ -7,6 +7,7 @@ on:
 permissions:
   contents: read
   issues: write
+  packages: read
 
 jobs:
   deploy:
@@ -43,10 +44,12 @@ jobs:
           SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ steps.sha.outputs.sha }}
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           umask 077
-          echo "${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}" > deploy_key
+          trap 'rm -f deploy_key' EXIT
+          echo "$DEPLOY_SSH_PRIVATE_KEY" > deploy_key
           chmod 600 deploy_key
 
           ssh -o StrictHostKeyChecking=no \
@@ -55,9 +58,8 @@ jobs:
               "$SSH_USER@$SSH_HOST" \
               "echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
                IMAGE_TAG=$SHA sudo docker compose -f /srv/times/compose.yaml pull && \
-               IMAGE_TAG=$SHA sudo docker compose -f /srv/times/compose.yaml up -d"
-
-          rm -f deploy_key
+               IMAGE_TAG=$SHA sudo docker compose -f /srv/times/compose.yaml up -d && \
+               sudo docker logout ghcr.io"
 
       - name: 結果を issue にコメントする
         if: always()
