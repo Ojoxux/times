@@ -9,7 +9,7 @@ module Handler.Home where
 import Import
 import Data.Text (strip)
 import Data.Time (getCurrentTime)
-import Handler.Widgets (archiveWidget, newPostComposer, timelineChunkWidget)
+import Handler.Widgets (archiveWidget, newPostComposer, timelineChunkWidget, timelineDaysWidget)
 import Model.Timeline (TimelinePage(..))
 import qualified Service.Allowlist as Allowlist
 import qualified Service.Archive as Archive
