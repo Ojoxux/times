@@ -7,6 +7,7 @@
 --   どのテーブルにも対応しないので、ここで複数テーブルから組み立てる。
 module Service.Timeline
     ( timeline
+    , today
     , thread
     , item
     ) where
@@ -58,6 +59,31 @@ timeline pool viewer before minItems = runSqlPool go pool
                     { tpGroups     = groupByDay items
                     , tpNextCursor = if older > 0 then Just d else Nothing
                     }
+
+-- | 指定した日（JST）のルート投稿だけを新しい順に取る。返信は含まない。
+--
+--   トップは「今日書いた分」だけを見せ、過去はサイドバーのアーカイブから
+--   辿る設計にするための入口。上限を置かないのは、未来の投稿が
+--   存在しないため。
+--
+--   tpNextCursor はここでも「その日より前に投稿があるか」を意味する。
+--   今日の投稿が0件でも、過去に投稿があれば返す。トップが行き止まりに
+--   ならないようにするため（末尾の「これより前の投稿を見る」の表示可否に使う）。
+today :: ConnectionPool -> UserId -> Day -> IO TimelinePage
+today pool viewer d = runSqlPool go pool
+  where
+    start = dayStartUtc d
+
+    go = do
+        rows  <- selectList
+                    [PostParentId ==. Nothing, PostCreatedAt >=. start]
+                    [Desc PostCreatedAt]
+        items <- mapM (toItem viewer) rows
+        older <- count [PostParentId ==. Nothing, PostCreatedAt <. start]
+        pure TimelinePage
+            { tpGroups     = groupByDay items
+            , tpNextCursor = if older > 0 then Just d else Nothing
+            }
 
 -- | 指定した投稿を含むスレッドを取る。
 --
