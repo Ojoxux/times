@@ -168,7 +168,7 @@ docker build --platform linux/amd64 -t times-ojoxux:amd64 .
 docker save times-ojoxux:amd64 | gzip -1 | ssh times 'gunzip | sudo docker load'
 
 ssh times '
-  sudo docker tag times-ojoxux:amd64 times-ojoxux:latest
+  sudo docker tag times-ojoxux:amd64 ghcr.io/ojoxux/times_ojoxux:latest
   cd /srv/times && sudo docker compose up -d
 '
 ```
