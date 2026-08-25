@@ -21,12 +21,21 @@ module Handler.Widgets
     , formatIso
     , formatJst
     , formatDay
+    , formatDayOfMonth
     ) where
 
 import Import
 import Data.Time (utcToLocalTime)
 import Model.Reaction (ReactionSummary(..))
-import Model.Archive (ArchiveMonth(..), ArchiveYear(..), monthCursor, openYear)
+import Model.Archive
+    ( ArchiveDay(..)
+    , ArchiveMonth(..)
+    , ArchiveYear(..)
+    , monthCursor
+    , dayCursor
+    , openYear
+    , openMonth
+    )
 import Model.Timeline (DayGroup(..), TimelineItem(..), TimelinePage(..))
 import Support.Emoji (Emoji, emojiText)
 import Support.Markdown (renderMarkdown)
@@ -52,6 +61,10 @@ reactionsWidget postId summaries = $(widgetFile "_reactions")
 -- | 日付セパレータの表示。"2026年8月5日" のように 0 埋めしない
 formatDay :: Day -> String
 formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
+
+-- | アーカイブの日ツリーでの表示。"17日" のように 0 埋めしない
+formatDayOfMonth :: Day -> String
+formatDayOfMonth = formatTime defaultTimeLocale "%-d日"
 
 -- | isAuthor は投稿者本人にだけ編集・削除を出すためのフラグ。
 --   実際の権限判定は policyFor が行うので、これは表示の制御のみ。
@@ -80,7 +93,8 @@ timelineChunkWidget isAuthor page = $(widgetFile "_timeline-chunk")
 archiveWidget :: Maybe Day -> [ArchiveYear] -> Widget
 archiveWidget before years = $(widgetFile "_archive")
   where
-    opened = openYear before years
+    opened      = openYear before years
+    openedMonth = openMonth before
 
 -- | コンポーザの見た目を決める値。
 --
