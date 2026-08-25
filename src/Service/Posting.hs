@@ -1,5 +1,3 @@
-{-# LANGUAGE OverloadedStrings #-}
-
 {- | 投稿・返信・削除。
 
   Post を生成する唯一の入口。スレッドの深さ1段固定はここでのみ担保される。
@@ -14,7 +12,7 @@ module Service.Posting
     , EditOutcome (..)
     ) where
 
-import Data.Maybe (isJust)
+import Data.Maybe (fromMaybe, isJust)
 import Data.Text (Text)
 import Data.Time (getCurrentTime)
 import Database.Persist.Sql
@@ -44,7 +42,7 @@ reply pool authorId target body = do
                 Nothing -> pure Nothing
                 Just t -> do
                     -- target が返信ならその親を、ルートなら target 自身を親にする
-                    let root = maybe target id (postParentId t)
+                    let root = fromMaybe target (postParentId t)
                     Just <$> insert (Post authorId (Just root) body now now Nothing)
 
 {- | 論理削除。レコードは残す。

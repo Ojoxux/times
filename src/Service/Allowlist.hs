@@ -1,5 +1,3 @@
-{-# LANGUAGE OverloadedStrings #-}
-
 {- | 許可リストの判定と githubId の焼き付け。
 
   Transaction Script として実装する。状態を持たず、手続きの集合とする。
@@ -86,7 +84,7 @@ revoke pool lgn = runSqlPool (deleteBy (UniqueAllowedLogin lgn)) pool
 
 -- | 管理画面用の一覧
 listAllowed :: ConnectionPool -> IO [Entity AllowedUser]
-listAllowed pool = runSqlPool (selectList [] [Asc AllowedUserCreatedAt]) pool
+listAllowed = runSqlPool (selectList [] [Asc AllowedUserCreatedAt])
 
 {- | ログイン時に User レコードを作るか更新する。
 

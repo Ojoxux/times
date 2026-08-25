@@ -1,5 +1,3 @@
-{-# LANGUAGE OverloadedStrings #-}
-
 {- | リアクションのトグルと集計。
 
   Emoji 型は Support.Emoji で検証済みのものしか存在しないため、
@@ -60,6 +58,6 @@ summarizeDB pid uid = do
             , rsCount = length (matching e)
             , rsReactedByMe = any (\r -> reactionUserId r == uid) (matching e)
             }
-        | e <- allEmoji
-        , let matching x = filter (\r -> reactionEmoji r == emojiText x) reactions
+        | let matching x = filter (\r -> reactionEmoji r == emojiText x) reactions
+        , e <- allEmoji
         ]

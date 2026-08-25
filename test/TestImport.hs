@@ -1,5 +1,4 @@
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE NoImplicitPrelude #-}
 
 module TestImport
@@ -99,8 +98,8 @@ wipeDB app = do
     flip runSqlPersistMPool pool $ do
         tables <- getTables
         sqlBackend <- ask
-        let queries = map (\t -> "DELETE FROM " ++ (getEscapedRawName t sqlBackend)) tables
-        forM_ queries (\q -> rawExecute q [])
+        let queries = map (\t -> "DELETE FROM " ++ getEscapedRawName t sqlBackend) tables
+        forM_ queries (`rawExecute` [])
 
 getTables :: DB [Text]
 getTables = do
