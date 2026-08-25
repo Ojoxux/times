@@ -1,48 +1,52 @@
-{-# LANGUAGE NoImplicitPrelude #-}
-{-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE TemplateHaskell #-}
-{-# LANGUAGE MultiParamTypeClasses #-}
-{-# LANGUAGE TypeFamilies #-}
-{-# LANGUAGE ViewPatterns #-}
-{-# LANGUAGE ExplicitForAll #-}
-{-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE InstanceSigs #-}
-{-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE MultiParamTypeClasses #-}
+{-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE ViewPatterns #-}
+{-# LANGUAGE NoImplicitPrelude #-}
 
 module Foundation where
 
+import Data.Kind (Type)
 import Import.NoFoundation
-import Data.Kind            (Type)
-import System.Environment   (lookupEnv)
-import Support.GitHubProfile (GitHubProfile(..), parseGitHubProfile)
 import qualified Service.Allowlist as Allowlist
+import Support.GitHubProfile (GitHubProfile (..), parseGitHubProfile)
+import System.Environment (lookupEnv)
+
 -- NoImplicitPrelude のため ~ がスコープ外になる。
 -- GHC 9.4 以降 ~ は Data.Type.Equality から export される通常の型演算子。
-import Data.Type.Equality   (type (~))
-import Database.Persist.Sql (ConnectionPool, runSqlPool)
-import Text.Hamlet          (hamletFile)
-import Text.Jasmine         (minifym)
-import Control.Monad.Logger (LogSource)
 
-import Yesod.Auth.OAuth2.GitHub (oauth2GitHubWidget)
-import Yesod.Auth.Message   (AuthMessage (InvalidLogin), japaneseMessage)
-import Yesod.Default.Util   (addStaticContentExternal)
-import Yesod.Core.Types     (Logger)
-import qualified Yesod.Core.Unsafe as Unsafe
+import Control.Monad.Logger (LogSource)
+import Data.Type.Equality (type (~))
+import Database.Persist.Sql (ConnectionPool, runSqlPool)
+import Text.Hamlet (hamletFile)
+import Text.Jasmine (minifym)
+
 import qualified Data.CaseInsensitive as CI
 import qualified Data.Text.Encoding as TE
+import Yesod.Auth.Message (AuthMessage (InvalidLogin), japaneseMessage)
+import Yesod.Auth.OAuth2.GitHub (oauth2GitHubWidget)
+import Yesod.Core.Types (Logger)
+import qualified Yesod.Core.Unsafe as Unsafe
+import Yesod.Default.Util (addStaticContentExternal)
 
--- | The foundation datatype for your application. This can be a good place to
--- keep settings and values requiring initialization before your application
--- starts running, such as database connections. Every handler will have
--- access to the data present here.
+{- | The foundation datatype for your application. This can be a good place to
+keep settings and values requiring initialization before your application
+starts running, such as database connections. Every handler will have
+access to the data present here.
+-}
 data App = App
-    { appSettings    :: AppSettings
-    , appStatic      :: Static -- ^ Settings for static file serving.
-    , appConnPool    :: ConnectionPool -- ^ Database connection pool.
+    { appSettings :: AppSettings
+    , appStatic :: Static
+    -- ^ Settings for static file serving.
+    , appConnPool :: ConnectionPool
+    -- ^ Database connection pool.
     , appHttpManager :: Manager
-    , appLogger      :: Logger
+    , appLogger :: Logger
     }
 
 -- scaffold の MenuItem / MenuTypes は削除した。
@@ -67,7 +71,8 @@ mkYesodData "App" $(parseRoutesFile "config/routes.yesodroutes")
 type Form x = Html -> MForm (HandlerFor App) (FormResult x, Widget)
 
 -- | A convenient synonym for database access functions.
-type DB a = forall (m :: Type -> Type).
+type DB a =
+    forall (m :: Type -> Type).
     (MonadUnliftIO m) => ReaderT SqlBackend m a
 
 -- Please see the documentation for the Yesod typeclass. There are a number
@@ -96,15 +101,19 @@ instance Yesod App where
     makeSessionBackend _ = do
         mKey <- lookupEnv "SESSION_KEY"
         case mKey of
-            Just k | not (null k) ->
-                Just <$> envClientSessionBackend
-                    120           -- timeout in minutes
-                    "SESSION_KEY"
-            _ -> error $ unlines
-                [ "SESSION_KEY が未設定です。"
-                , "  openssl rand -base64 96 | tr -d '\\n'"
-                , "で生成して .env に設定してください。"
-                ]
+            Just k
+                | not (null k) ->
+                    Just
+                        <$> envClientSessionBackend
+                            120 -- timeout in minutes
+                            "SESSION_KEY"
+            _ ->
+                error
+                    $ unlines
+                        [ "SESSION_KEY が未設定です。"
+                        , "  openssl rand -base64 96 | tr -d '\\n'"
+                        , "で生成して .env に設定してください。"
+                        ]
 
     -- Yesod Middleware allows you to run code before and after each handler function.
     -- The defaultYesodMiddleware adds the response header "Vary: Accept, Accept-Language" and performs authorization checks.
@@ -122,12 +131,12 @@ instance Yesod App where
     --
     -- csrfSetCookieMiddleware がトークンを Cookie に置き、
     -- csrfCheckMiddleware が write リクエストで検証する。
-    yesodMiddleware :: ToTypedContent res => Handler res -> Handler res
+    yesodMiddleware :: (ToTypedContent res) => Handler res -> Handler res
     yesodMiddleware = defaultYesodMiddleware . defaultCsrfMiddleware
 
     defaultLayout :: Widget -> Handler Html
     defaultLayout widget = do
-        mmsg  <- getMessage
+        mmsg <- getMessage
         muser <- maybeAuthPair
 
         -- htmx に渡す CSRF トークン。body に一度だけ置いて配下に継承させる。
@@ -144,7 +153,7 @@ instance Yesod App where
         -- ヘッダに招待管理へのリンクを出すかどうか。表示の制御だけで、
         -- 実際の権限判定は policyFor が行う。
         canAdmin <- case muser of
-            Nothing       -> pure False
+            Nothing -> pure False
             Just (uid, _) -> do
                 pool <- getsYesod appConnPool
                 liftIO (Allowlist.isAuthorUser pool uid)
@@ -162,18 +171,20 @@ instance Yesod App where
         withUrlRenderer $(hamletFile "templates/default-layout-wrapper.hamlet")
 
     -- The page to be redirected to when authentication is required.
-    authRoute
-        :: App
-        -> Maybe (Route App)
+    authRoute ::
+        App ->
+        Maybe (Route App)
     authRoute _ = Just $ AuthR LoginR
 
     -- 認可は policyFor に一元化する。ここは解釈するだけ。
-    isAuthorized
-        :: Route App  -- ^ The route the user is visiting.
-        -> Bool       -- ^ Whether or not this is a "write" request.
-        -> Handler AuthResult
+    isAuthorized ::
+        Route App ->
+        -- \^ The route the user is visiting.
+        Bool ->
+        -- \^ Whether or not this is a "write" request.
+        Handler AuthResult
     isAuthorized route isWrite = case policyFor route isWrite of
-        Open   -> pure Authorized
+        Open -> pure Authorized
         Viewer -> requireAllowed
         Author -> requireAuthor
 
@@ -181,11 +192,14 @@ instance Yesod App where
     -- and names them based on a hash of their content. This allows
     -- expiration dates to be set far in the future without worry of
     -- users receiving stale content.
-    addStaticContent
-        :: Text  -- ^ The file extension
-        -> Text -- ^ The MIME content type
-        -> LByteString -- ^ The contents of the file
-        -> Handler (Maybe (Either Text (Route App, [(Text, Text)])))
+    addStaticContent ::
+        Text ->
+        -- \^ The file extension
+        Text ->
+        -- \^ The MIME content type
+        LByteString ->
+        -- \^ The contents of the file
+        Handler (Maybe (Either Text (Route App, [(Text, Text)])))
     addStaticContent ext mime content = do
         master <- getYesod
         let staticDir = appStaticDir $ appSettings master
@@ -197,18 +211,20 @@ instance Yesod App where
             ext
             mime
             content
-      where
-        -- Generate a unique filename based on the content itself
-        genFileName lbs = "autogen-" ++ base64md5 lbs
+        where
+            -- Generate a unique filename based on the content itself
+            genFileName lbs = "autogen-" ++ base64md5 lbs
 
     -- What messages should be logged. The following includes all messages when
     -- in development, and warnings and errors in production.
     shouldLogIO :: App -> LogSource -> LogLevel -> IO Bool
     shouldLogIO app _source level =
-        return $
-        appShouldLogAll (appSettings app)
-            || level == LevelWarn
-            || level == LevelError
+        return
+            $ appShouldLogAll (appSettings app)
+            || level
+            == LevelWarn
+            || level
+            == LevelError
 
     makeLogger :: App -> IO Logger
     makeLogger = return . appLogger
@@ -218,12 +234,13 @@ instance YesodBreadcrumbs App where
     -- Takes the route that the user is currently on, and returns a tuple
     -- of the 'Text' that you want the label to display, and a previous
     -- breadcrumb route.
-    breadcrumb
-        :: Route App  -- ^ The route the user is visiting currently.
-        -> Handler (Text, Maybe (Route App))
+    breadcrumb ::
+        Route App ->
+        -- \^ The route the user is visiting currently.
+        Handler (Text, Maybe (Route App))
     breadcrumb HomeR = return ("Home", Nothing)
     breadcrumb (AuthR _) = return ("Login", Just HomeR)
-    breadcrumb  _ = return ("home", Nothing)
+    breadcrumb _ = return ("home", Nothing)
 
 -- How to run database actions.
 instance YesodPersist App where
@@ -243,15 +260,18 @@ instance YesodAuth App where
     -- Where to send a user after successful login
     loginDest :: App -> Route App
     loginDest _ = HomeR
+
     -- Where to send a user after logout
     logoutDest :: App -> Route App
     logoutDest _ = HomeR
+
     -- Override the above two destinations when a Referer: header is present
     redirectToReferer :: App -> Bool
     redirectToReferer _ = True
 
-    authenticate :: (MonadHandler m, HandlerSite m ~ App)
-                 => Creds App -> m (AuthenticationResult App)
+    authenticate ::
+        (MonadHandler m, HandlerSite m ~ App) =>
+        Creds App -> m (AuthenticationResult App)
     -- GitHub OAuth と許可リスト照合は後続ブランチで実装する。
     -- それまでは既定拒否にしておく（誰も入れない方が安全側）。
     -- GitHub のコールバックを許可リストと照合する。
@@ -273,10 +293,15 @@ instance YesodAuth App where
                     case mAuth of
                         -- 招待されていない
                         Nothing -> pure (UserError InvalidLogin)
-                        Just _  -> do
-                            uid <- liftIO $ Allowlist.upsertUser pool
-                                        (ghpId p) (ghpLogin p)
-                                        (ghpName p) (ghpAvatarUrl p)
+                        Just _ -> do
+                            uid <-
+                                liftIO
+                                    $ Allowlist.upsertUser
+                                        pool
+                                        (ghpId p)
+                                        (ghpLogin p)
+                                        (ghpName p)
+                                        (ghpAvatarUrl p)
                             pure (Authenticated uid)
 
     -- You can add other plugins like Google Email, email or OAuth here
@@ -291,7 +316,8 @@ instance YesodAuth App where
     -- renderAuthMessage では変えられないので、widget を受け取る版を使う。
     authPlugins :: App -> [AuthPlugin App]
     authPlugins app =
-        [ oauth2GitHubWidget githubLoginLabel
+        [ oauth2GitHubWidget
+            githubLoginLabel
             (appGithubOauthClientId (appSettings app))
             (appGithubOauthClientSecret (appSettings app))
         ]
@@ -313,8 +339,10 @@ instance YesodAuth App where
     -- カードと同じ中央のまとまりに入れるためで、ここで囲むと
     -- フラッシュがページ最上部に取り残されて画面外に出る。
     authLayout :: (MonadHandler m, HandlerSite m ~ App) => Widget -> m Html
-    authLayout widget = liftHandler $ defaultLayout
-        [whamlet|
+    authLayout widget =
+        liftHandler
+            $ defaultLayout
+                [whamlet|
             <div .login-card>
               <img .login-icon src=@{StaticR img_site_icon_png} alt=""
                    width=48 height=48>
@@ -322,10 +350,11 @@ instance YesodAuth App where
               ^{widget}
         |]
 
--- | GitHub のログインリンクの中身。プラグインが <a> で包む。
---
---   マークはインライン SVG にする。外部 CDN を参照しないのは
---   default-layout.hamlet のテーマ切替アイコンと同じ理由。
+{- | GitHub のログインリンクの中身。プラグインが <a> で包む。
+
+  マークはインライン SVG にする。外部 CDN を参照しないのは
+  default-layout.hamlet のテーマ切替アイコンと同じ理由。
+-}
 githubLoginLabel :: Widget
 githubLoginLabel =
     [whamlet|
@@ -368,54 +397,56 @@ unsafeHandler = Unsafe.fakeHandlerGetLogger appLogger
 -- https://github.com/yesodweb/yesod/wiki/Serve-static-files-from-a-separate-domain
 -- https://github.com/yesodweb/yesod/wiki/i18n-messages-in-the-scaffolding
 
--- | ルートに必要な権限。
---
---   純粋関数にしてあるので、対応表そのものをテストできる。
---   isAuthorized の中に判定を直書きすると、「どのルートにどの権限を
---   割り当てたか」を検証する手段が無くなる。
+{- | ルートに必要な権限。
+
+  純粋関数にしてあるので、対応表そのものをテストできる。
+  isAuthorized の中に判定を直書きすると、「どのルートにどの権限を
+  割り当てたか」を検証する手段が無くなる。
+-}
 data Policy
-    = Open        -- ^ 認証不要
-    | Viewer      -- ^ 許可リストに載っていれば可
-    | Author      -- ^ 投稿者のみ
+    = -- | 認証不要
+      Open
+    | -- | 許可リストに載っていれば可
+      Viewer
+    | -- | 投稿者のみ
+      Author
     deriving (Eq, Show)
 
--- | 既定拒否のホワイトリスト。
---
---   ワイルドカードを置かず、ルートごとに明示する。網羅パターンマッチなので
---   ルートを1本足すとコンパイラが未記述を指摘する。
---   ブラックリスト方式だと、新しいルートを足した瞬間に穴が開く。
+{- | 既定拒否のホワイトリスト。
+
+  ワイルドカードを置かず、ルートごとに明示する。網羅パターンマッチなので
+  ルートを1本足すとコンパイラが未記述を指摘する。
+  ブラックリスト方式だと、新しいルートを足した瞬間に穴が開く。
+-}
 policyFor :: Route App -> Bool -> Policy
-policyFor (StaticR _)  _     = Open
-policyFor (AuthR _)    _     = Open
-policyFor FaviconR     _     = Open
-policyFor RobotsR      _     = Open
+policyFor (StaticR _) _ = Open
+policyFor (AuthR _) _ = Open
+policyFor FaviconR _ = Open
+policyFor RobotsR _ = Open
+policyFor AdminUsersR _ = Author
+policyFor HomeR True = Author -- POST = 投稿
+policyFor HomeR False = Viewer -- GET  = 閲覧
+policyFor (ReplyR _) _ = Author
+policyFor (DeleteR _) _ = Author
+policyFor (EditR _) _ = Author -- GET も POST も投稿者のみ
+policyFor PreviewR _ = Author
+policyFor (PostR _) _ = Viewer
+policyFor (ReactR _) _ = Viewer -- 閲覧者も押せる
+policyFor (ItemR _) _ = Viewer -- 投稿1件を描くだけ
 
-policyFor AdminUsersR  _     = Author
+{- | 閲覧権限。毎リクエストで DB を引く。
 
-policyFor HomeR        True  = Author    -- POST = 投稿
-policyFor HomeR        False = Viewer    -- GET  = 閲覧
-
-policyFor (ReplyR _)   _     = Author
-policyFor (DeleteR _)  _     = Author
-policyFor (EditR _)    _     = Author    -- GET も POST も投稿者のみ
-policyFor PreviewR     _     = Author
-
-policyFor (PostR _)    _     = Viewer
-policyFor (ReactR _)   _     = Viewer    -- 閲覧者も押せる
-policyFor (ItemR _)    _     = Viewer    -- 投稿1件を描くだけ
-
--- | 閲覧権限。毎リクエストで DB を引く。
---
---   セッションは暗号化 Cookie で自己完結しているため、DB を見ないと
---   許可リストから削除しても Cookie の期限切れまで閲覧され続ける。
+  セッションは暗号化 Cookie で自己完結しているため、DB を見ないと
+  許可リストから削除しても Cookie の期限切れまで閲覧され続ける。
+-}
 requireAllowed :: Handler AuthResult
 requireAllowed = do
     mUser <- maybeAuthId
     case mUser of
-        Nothing  -> pure AuthenticationRequired
+        Nothing -> pure AuthenticationRequired
         Just uid -> do
             pool <- getsYesod appConnPool
-            ok   <- liftIO (Allowlist.isStillAllowed pool uid)
+            ok <- liftIO (Allowlist.isStillAllowed pool uid)
             pure (if ok then Authorized else Unauthorized "招待されていません")
 
 -- | 投稿権限。投稿者のみ
@@ -423,32 +454,35 @@ requireAuthor :: Handler AuthResult
 requireAuthor = do
     mUser <- maybeAuthId
     case mUser of
-        Nothing  -> pure AuthenticationRequired
+        Nothing -> pure AuthenticationRequired
         Just uid -> do
             pool <- getsYesod appConnPool
-            ok   <- liftIO (Allowlist.isAuthorUser pool uid)
+            ok <- liftIO (Allowlist.isAuthorUser pool uid)
             pure (if ok then Authorized else Unauthorized "投稿権限がありません")
 
--- | htmx の hx-headers に渡す JSON を作る。
---
---   body に一度だけ置けば、配下の全 htmx リクエストがこのヘッダを送る。
---   ヘッダ名は yesod-core の defaultCsrfHeaderName（実測で "X-XSRF-TOKEN"）を
---   使う。ハードコードすると yesod 側の変更に追随できない。
-csrfHeaders :: Text -> Text
-csrfHeaders token = concat
-    [ "{\""
-    , TE.decodeUtf8 (CI.original defaultCsrfHeaderName)
-    , "\": \""
-    , token
-    , "\"}"
-    ]
+{- | htmx の hx-headers に渡す JSON を作る。
 
--- | 通常のフォーム用の CSRF 隠しフィールド。
---
---   htmx のリクエストは body の hx-headers でトークンを送るが、
---   素の <form> による POST はヘッダを付けられないので、
---   defaultCsrfMiddleware が見るパラメータ名で hidden に入れる。
---   フォームを書くたびにこれを置く。
+  body に一度だけ置けば、配下の全 htmx リクエストがこのヘッダを送る。
+  ヘッダ名は yesod-core の defaultCsrfHeaderName（実測で "X-XSRF-TOKEN"）を
+  使う。ハードコードすると yesod 側の変更に追随できない。
+-}
+csrfHeaders :: Text -> Text
+csrfHeaders token =
+    concat
+        [ "{\""
+        , TE.decodeUtf8 (CI.original defaultCsrfHeaderName)
+        , "\": \""
+        , token
+        , "\"}"
+        ]
+
+{- | 通常のフォーム用の CSRF 隠しフィールド。
+
+  htmx のリクエストは body の hx-headers でトークンを送るが、
+  素の <form> による POST はヘッダを付けられないので、
+  defaultCsrfMiddleware が見るパラメータ名で hidden に入れる。
+  フォームを書くたびにこれを置く。
+-}
 csrfField :: Widget
 csrfField = do
     mtoken <- reqToken <$> getRequest

@@ -1,23 +1,24 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
--- | Markdown を安全な HTML に変換する。
---   本プロジェクトで HTML を生成してよい唯一の場所。
---
---   【サニタイズの実態 — 設計文書 §7.3 からの変更】
---   当初は「commonmark で raw HTML を無効化 → xss-sanitize」の2段構えを想定
---   していたが、commonmark 0.2.x に raw HTML を無効化する設定は存在せず、
---   実測で <script> / onerror / <iframe> がそのまま素通りすることを確認した。
---   したがって防御は xss-sanitize の1段のみである。
---
---   【hardLineBreaksSpec】
---   素の CommonMark は段落内の単一改行を無視する（行末2スペースか
---   バックスラッシュが要る）。投稿欄はチャットに近い書き味なので、
---   textarea で押した改行はそのまま <br> にする。
---
---   sanitize ではなく sanitizeBalance を使うのは、閉じられていないタグを
---   閉じるため。投稿は <div class="post-body"> の中に埋め込まれるので、
---   <div>foo のような入力を通すと後続のタイムライン全体を飲み込んでしまう。
+{- | Markdown を安全な HTML に変換する。
+  本プロジェクトで HTML を生成してよい唯一の場所。
+
+  【サニタイズの実態 — 設計文書 §7.3 からの変更】
+  当初は「commonmark で raw HTML を無効化 → xss-sanitize」の2段構えを想定
+  していたが、commonmark 0.2.x に raw HTML を無効化する設定は存在せず、
+  実測で <script> / onerror / <iframe> がそのまま素通りすることを確認した。
+  したがって防御は xss-sanitize の1段のみである。
+
+  【hardLineBreaksSpec】
+  素の CommonMark は段落内の単一改行を無視する（行末2スペースか
+  バックスラッシュが要る）。投稿欄はチャットに近い書き味なので、
+  textarea で押した改行はそのまま <br> にする。
+
+  sanitize ではなく sanitizeBalance を使うのは、閉じられていないタグを
+  閉じるため。投稿は <div class="post-body"> の中に埋め込まれるので、
+  <div>foo のような入力を通すと後続のタイムライン全体を飲み込んでしまう。
+-}
 module Support.Markdown
     ( renderMarkdown
     , renderMarkdownText
@@ -39,14 +40,15 @@ renderMarkdown = preEscapedToHtml . renderMarkdownText
 -- | テスト用。サニタイズ済み HTML を Text で返す
 renderMarkdownText :: Text -> Text
 renderMarkdownText src = sanitizeBalance (parseToHtml src)
-  where
-    parseToHtml :: Text -> Text
-    parseToHtml t =
-        case runIdentity
-                 (commonmarkWith
-                      (hardLineBreaksSpec <> gfmExtensions <> defaultSyntaxSpec)
-                      "post"
-                      t) of
-            Left _ -> ""
-            Right (html :: Commonmark.Html ()) ->
-                TL.toStrict (renderHtml html)
+    where
+        parseToHtml :: Text -> Text
+        parseToHtml t =
+            case runIdentity
+                ( commonmarkWith
+                    (hardLineBreaksSpec <> gfmExtensions <> defaultSyntaxSpec)
+                    "post"
+                    t
+                ) of
+                Left _ -> ""
+                Right (html :: Commonmark.Html ()) ->
+                    TL.toStrict (renderHtml html)

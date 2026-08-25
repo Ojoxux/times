@@ -29,3 +29,6 @@ config/client_session_key.aes
 
 # superpowers ブレインストーミングのモックアップ
 .superpowers/
+
+# pnpm install の展開先（oxlint/oxfmt 用）。バージョンは package.json + pnpm-lock.yaml が正典
+node_modules/
