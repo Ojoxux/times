@@ -11,6 +11,7 @@
 module Handler.Widgets
     ( reactionsWidget
     , postWidget
+    , timelineDaysWidget
     , timelineChunkWidget
     , archiveWidget
     , Composer(..)
@@ -56,6 +57,12 @@ formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 --   実際の権限判定は policyFor が行うので、これは表示の制御のみ。
 postWidget :: Bool -> TimelineItem -> Widget
 postWidget isAuthor item = $(widgetFile "_post")
+
+-- | 日グループだけを描く。「もっと読む」は含まない。
+--
+--   トップ（今日だけ、ボタン無し）と過去（塊＋ボタン）の両方から使う。
+timelineDaysWidget :: Bool -> TimelinePage -> Widget
+timelineDaysWidget isAuthor page = $(widgetFile "_timeline-days")
 
 -- | タイムラインの1塊。日グループと「もっと読む」ボタン。
 --
