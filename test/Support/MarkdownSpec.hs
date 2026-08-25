@@ -1,13 +1,13 @@
 {-# LANGUAGE OverloadedStrings #-}
+
 module Support.MarkdownSpec (spec) where
 
-import Test.Hspec
 import Data.Text (isInfixOf)
 import Support.Markdown (renderMarkdownText)
+import Test.Hspec
 
 spec :: Spec
 spec = describe "Support.Markdown の描画" $ do
-
     it "段落を p タグにする" $
         renderMarkdownText "hello" `shouldSatisfy` isInfixOf "<p>hello"
 
@@ -27,7 +27,6 @@ spec = describe "Support.Markdown の描画" $ do
     -- textarea の改行はそのまま改行として見せたい。
     -- 素の CommonMark は行末2スペースが無いと改行を無視する。
     describe "改行" $ do
-
         it "段落内の単一改行を br にする" $
             renderMarkdownText "a\nb" `shouldSatisfy` isInfixOf "<br"
 
@@ -35,7 +34,6 @@ spec = describe "Support.Markdown の描画" $ do
             renderMarkdownText "```\na\nb\n```" `shouldNotSatisfy` isInfixOf "<br"
 
     describe "サニタイズ" $ do
-
         it "script タグを通さない" $
             renderMarkdownText "<script>alert(1)</script>"
                 `shouldNotSatisfy` isInfixOf "<script>"
@@ -63,7 +61,6 @@ spec = describe "Support.Markdown の描画" $ do
     -- commonmark には raw HTML を無効化する設定が無く（実測で確認済み）、
     -- 防御は xss-sanitize の1段のみになる。単独防御なので厚めに固定する。
     describe "サニタイズ（追加ベクタ）" $ do
-
         it "svg の onload を通さない" $
             renderMarkdownText "<svg onload=alert(1)>"
                 `shouldNotSatisfy` isInfixOf "onload"

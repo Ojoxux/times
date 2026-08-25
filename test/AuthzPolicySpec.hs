@@ -1,15 +1,15 @@
 {-# LANGUAGE OverloadedStrings #-}
+
 module AuthzPolicySpec (spec) where
 
-import Test.Hspec
 import Database.Persist.Sql (toSqlKey)
 import Foundation
+import Test.Hspec
 
 -- 認可の対応表そのものを検証する。
 -- isAuthorized の中に判定を直書きすると、この検証ができない。
 spec :: Spec
 spec = describe "認可ポリシーの対応表" $ do
-
     let somePost = toSqlKey 1
 
     describe "投稿系は Author のみ" $ do
@@ -64,4 +64,4 @@ spec = describe "認可ポリシーの対応表" $ do
     describe "同一ルートで GET と POST の権限が分かれる" $
         it "HomeR は読みが Viewer、書きが Author" $ do
             policyFor HomeR False `shouldBe` Viewer
-            policyFor HomeR True  `shouldBe` Author
+            policyFor HomeR True `shouldBe` Author

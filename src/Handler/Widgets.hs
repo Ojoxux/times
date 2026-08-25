@@ -1,20 +1,21 @@
-{-# LANGUAGE NoImplicitPrelude #-}
+{-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TemplateHaskell #-}
-{-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE NoImplicitPrelude #-}
 
--- | Handler 間で共有する Widget。
---
---   reactionsWidget は初回のページ描画と htmx の部分更新の両方から使う。
---   別々のテンプレートにすると、片方だけ直して表示がずれる。
+{- | Handler 間で共有する Widget。
+
+  reactionsWidget は初回のページ描画と htmx の部分更新の両方から使う。
+  別々のテンプレートにすると、片方だけ直して表示がずれる。
+-}
 module Handler.Widgets
     ( reactionsWidget
     , postWidget
     , timelineDaysWidget
     , timelineChunkWidget
     , archiveWidget
-    , Composer(..)
+    , Composer (..)
     , composerWidget
     , newPostComposer
     , editComposerWidget
@@ -24,25 +25,26 @@ module Handler.Widgets
     , formatDayOfMonth
     ) where
 
-import Import
 import Data.Time (utcToLocalTime)
-import Model.Reaction (ReactionSummary(..))
+import Import
 import Model.Archive
-    ( ArchiveDay(..)
-    , ArchiveMonth(..)
-    , ArchiveYear(..)
-    , monthCursor
+    ( ArchiveDay (..)
+    , ArchiveMonth (..)
+    , ArchiveYear (..)
     , dayCursor
-    , openYear
+    , monthCursor
     , openMonth
+    , openYear
     )
-import Model.Timeline (DayGroup(..), TimelineItem(..), TimelinePage(..))
+import Model.Reaction (ReactionSummary (..))
+import Model.Timeline (DayGroup (..), TimelineItem (..), TimelinePage (..))
 import Support.Emoji (Emoji, emojiText)
 import Support.Markdown (renderMarkdown)
 import Support.Time (jst)
 
--- | htmx の hx-vals に渡す JSON。
---   絵文字はクエリ文字列ではなく POST 本文で送る。
+{- | htmx の hx-vals に渡す JSON。
+  絵文字はクエリ文字列ではなく POST 本文で送る。
+-}
 emojiVals :: Emoji -> Text
 emojiVals e = concat ["{\"emoji\": \"", emojiText e, "\"}"]
 
@@ -50,8 +52,9 @@ emojiVals e = concat ["{\"emoji\": \"", emojiText e, "\"}"]
 formatIso :: UTCTime -> String
 formatIso = formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%SZ"
 
--- | 表示用の時刻。DB は UTC で持つので JST に直す。
---   JST の定義は Support.Time に一元化する（日付の切り分けと同じ基準を使う）。
+{- | 表示用の時刻。DB は UTC で持つので JST に直す。
+  JST の定義は Support.Time に一元化する（日付の切り分けと同じ基準を使う）。
+-}
 formatJst :: UTCTime -> String
 formatJst = formatTime defaultTimeLocale "%Y-%m-%d %H:%M" . utcToLocalTime jst
 
@@ -66,76 +69,90 @@ formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 formatDayOfMonth :: Day -> String
 formatDayOfMonth = formatTime defaultTimeLocale "%-d日"
 
--- | isAuthor は投稿者本人にだけ編集・削除を出すためのフラグ。
---   実際の権限判定は policyFor が行うので、これは表示の制御のみ。
+{- | isAuthor は投稿者本人にだけ編集・削除を出すためのフラグ。
+  実際の権限判定は policyFor が行うので、これは表示の制御のみ。
+-}
 postWidget :: Bool -> TimelineItem -> Widget
 postWidget isAuthor item = $(widgetFile "_post")
 
--- | 日グループだけを描く。「もっと読む」は含まない。
---
---   トップ（今日だけ、ボタン無し）と過去（塊＋ボタン）の両方から使う。
+{- | 日グループだけを描く。「もっと読む」は含まない。
+
+  トップ（今日だけ、ボタン無し）と過去（塊＋ボタン）の両方から使う。
+-}
 timelineDaysWidget :: Bool -> TimelinePage -> Widget
 timelineDaysWidget isAuthor page = $(widgetFile "_timeline-days")
 
--- | タイムラインの1塊。日グループと「もっと読む」ボタン。
---
---   初回のページ描画と htmx の追記の両方から使う。
---   別々のテンプレートにすると、片方だけ直して表示がずれる。
+{- | タイムラインの1塊。日グループと「もっと読む」ボタン。
+
+  初回のページ描画と htmx の追記の両方から使う。
+  別々のテンプレートにすると、片方だけ直して表示がずれる。
+-}
 timelineChunkWidget :: Bool -> TimelinePage -> Widget
 timelineChunkWidget isAuthor page = $(widgetFile "_timeline-chunk")
 
--- | 年月のツリー。
---
---   開閉は details/summary に任せる。JS を足さずに済み、キーボードでも操作できる。
---   サーバが決めるのは初期状態（いま見ている位置の年を開く）だけ。
---   月のクリックは全画面遷移なので、遷移後にどの年が開いているかを
---   サーバが決められることに意味がある。
+{- | 年月のツリー。
+
+  開閉は details/summary に任せる。JS を足さずに済み、キーボードでも操作できる。
+  サーバが決めるのは初期状態（いま見ている位置の年を開く）だけ。
+  月のクリックは全画面遷移なので、遷移後にどの年が開いているかを
+  サーバが決められることに意味がある。
+-}
 archiveWidget :: Maybe Day -> [ArchiveYear] -> Widget
 archiveWidget before years = $(widgetFile "_archive")
-  where
-    opened      = openYear before years
-    openedMonth = openMonth before
+    where
+        opened = openYear before years
+        openedMonth = openMonth before
 
--- | コンポーザの見た目を決める値。
---
---   引数を並べると呼び出し側で順序を間違えても型が通ってしまうので、
---   レコードにして名前で対応させる。
+{- | コンポーザの見た目を決める値。
+
+  引数を並べると呼び出し側で順序を間違えても型が通ってしまうので、
+  レコードにして名前で対応させる。
+-}
 data Composer = Composer
-    { cAction :: Route App    -- ^ 送信先
-    , cBody   :: Text         -- ^ 初期本文。新規なら空
-    , cSubmit :: Text         -- ^ 送信ボタンの文言
+    { cAction :: Route App
+    -- ^ 送信先
+    , cBody :: Text
+    -- ^ 初期本文。新規なら空
+    , cSubmit :: Text
+    -- ^ 送信ボタンの文言
     , cInline :: Maybe PostId
-      -- ^ Just pid ならインライン編集。送信も取消も htmx で行い、
-      --   closest .post を outerHTML で差し替える。
-      --   Nothing なら通常のフォーム送信（新規投稿。POST 後に全画面遷移する）。
+    {- ^ Just pid ならインライン編集。送信も取消も htmx で行い、
+    closest .post を outerHTML で差し替える。
+    Nothing なら通常のフォーム送信（新規投稿。POST 後に全画面遷移する）。
+    -}
     }
 
--- | Markdown のエディタ。新規投稿と編集の両方から使う。
---
---   1ページに複数置かれうる（タイムラインの上部と、編集中の投稿の中）。
---   そのため id を持たせず、プレビューの宛先も相対セレクタで指す。
+{- | Markdown のエディタ。新規投稿と編集の両方から使う。
+
+  1ページに複数置かれうる（タイムラインの上部と、編集中の投稿の中）。
+  そのため id を持たせず、プレビューの宛先も相対セレクタで指す。
+-}
 composerWidget :: Composer -> Widget
 composerWidget composer = $(widgetFile "_composer")
 
 -- | タイムライン上部の新規投稿フォーム
 newPostComposer :: Widget
-newPostComposer = composerWidget Composer
-    { cAction = HomeR
-    , cBody   = ""
-    , cSubmit = "投稿"
-    , cInline = Nothing
-    }
+newPostComposer =
+    composerWidget
+        Composer
+            { cAction = HomeR
+            , cBody = ""
+            , cSubmit = "投稿"
+            , cInline = Nothing
+            }
 
--- | 編集フォームの断片。投稿アイテムと同じ器に入れて差し替える。
---
---   レコードの構築はテンプレート側に書かない。hamlet の ^{...} は波括弧の
---   対応で範囲を決めるため、レコード構文の {} を中に置くと解釈が壊れうる。
+{- | 編集フォームの断片。投稿アイテムと同じ器に入れて差し替える。
+
+  レコードの構築はテンプレート側に書かない。hamlet の ^{...} は波括弧の
+  対応で範囲を決めるため、レコード構文の {} を中に置くと解釈が壊れうる。
+-}
 editComposerWidget :: PostId -> Text -> Widget
 editComposerWidget pid body = $(widgetFile "_post-edit")
-  where
-    composer = Composer
-        { cAction = EditR pid
-        , cBody   = body
-        , cSubmit = "保存"
-        , cInline = Just pid
-        }
+    where
+        composer =
+            Composer
+                { cAction = EditR pid
+                , cBody = body
+                , cSubmit = "保存"
+                , cInline = Just pid
+                }

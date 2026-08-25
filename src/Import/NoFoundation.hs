@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+
 module Import.NoFoundation
     ( module Import
     ) where
@@ -10,18 +11,38 @@ module Import.NoFoundation
 --
 -- Service 層は Database.Persist.Sql を明示的に import しているので影響を受けない。
 -- Foundation.hs も同様（YesodPersist インスタンスの定義に必要）。
-import ClassyPrelude.Yesod   as Import hiding
-    ( selectList, selectFirst, selectKeysList, selectSource
-    , insert, insert_, insertMany, insertMany_, insertKey, insertEntity
-    , get, getBy, getEntity, getJust, getJustEntity
-    , update, updateWhere, updateGet, upsert, upsertBy
-    , replace, repsert
-    , delete, deleteBy, deleteWhere
-    , count, exists
+import ClassyPrelude.Yesod as Import hiding
+    ( count
+    , delete
+    , deleteBy
+    , deleteWhere
+    , exists
+    , get
+    , getBy
+    , getEntity
+    , getJust
+    , getJustEntity
+    , insert
+    , insertEntity
+    , insertKey
+    , insertMany
+    , insertMany_
+    , insert_
+    , replace
+    , repsert
+    , selectFirst
+    , selectKeysList
+    , selectList
+    , selectSource
+    , update
+    , updateGet
+    , updateWhere
+    , upsert
+    , upsertBy
     )
-import Model.Schema          as Import
-import Settings              as Import
-import Settings.StaticFiles  as Import
-import Yesod.Auth            as Import
-import Yesod.Core.Types      as Import (loggerSet)
+import Model.Schema as Import
+import Settings as Import
+import Settings.StaticFiles as Import
+import Yesod.Auth as Import
+import Yesod.Core.Types as Import (loggerSet)
 import Yesod.Default.Config2 as Import
