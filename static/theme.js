@@ -28,7 +28,7 @@
 
         try {
             localStorage.setItem('theme', next);
-        } catch (e) {
+        } catch {
             // プライベートブラウジング等で保存できなくても、
             // そのページ内での切り替えは効かせる。
         }
