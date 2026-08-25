@@ -147,7 +147,7 @@ toItem viewer (Entity pid p) = do
         TimelineItem
             { tiPostId = pid
             , tiBody = postBody p
-            , tiAuthor = maybe placeholderUser id mAuthor
+            , tiAuthor = fromMaybe placeholderUser mAuthor
             , tiCreatedAt = postCreatedAt p
             , tiEdited = postUpdatedAt p /= postCreatedAt p
             , tiDeleted = isJust (postDeletedAt p)
