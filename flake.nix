@@ -31,6 +31,17 @@
             hpkgs.haskell-language-server
             hpkgs.ghcid
 
+            # Haskell のフォーマッタ・リンタ
+            # apply-refact（hlint --refactor の自動適用用）はこの nixpkgs 時点で broken のため見送り
+            hpkgs.fourmolu
+            hpkgs.hlint
+
+            # JS のフォーマッタ・リンタ（oxlint/oxfmt）を pnpm 経由で入れるため。
+            # nixpkgs 経由だと Darwin 向けビルド済みバイナリの反映が遅れることがあり、
+            # 実際に oxlint 1.77.0 は aarch64-darwin でビルド不能だった（nixpkgs#551003）。
+            # oxc 本体の一次配布は npm なので、そちらに乗る
+            pkgs.pnpm
+
             # タスクランナー（justfile）
             pkgs.just
 
@@ -53,13 +64,19 @@
             # cabal が入れるバイナリ（あれば）を拾う
             export PATH="$HOME/.cabal/bin:$PATH"
 
+            # pnpm install が置く oxlint/oxfmt を拾う
+            export PATH="$PWD/node_modules/.bin:$PATH"
+
             echo "times-ojoxux dev shell"
             echo "  ghc      $(ghc --numeric-version)"
             echo "  cabal    $(cabal --numeric-version)"
             echo ""
-            echo "  just         タスク一覧"
-            echo "  just check   ビルドとテスト"
-            echo "  just run     開発サーバー"
+            echo "  just             タスク一覧"
+            echo "  just check       ビルドとテスト"
+            echo "  just fmt         フォーマットする"
+            echo "  just fmt-check   フォーマットを確認する"
+            echo "  just lint        リントを確認する"
+            echo "  just run         開発サーバー"
           '';
         };
       });
