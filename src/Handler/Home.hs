@@ -8,12 +8,14 @@ module Handler.Home where
 
 import Import
 import Data.Text (strip)
-import Handler.Widgets (archiveWidget, newPostComposer, timelineChunkWidget)
+import Data.Time (getCurrentTime)
+import Handler.Widgets (archiveWidget, newPostComposer, timelineChunkWidget, timelineDaysWidget)
 import Model.Timeline (TimelinePage(..))
 import qualified Service.Allowlist as Allowlist
 import qualified Service.Archive as Archive
 import qualified Service.Posting as Posting
 import qualified Service.Timeline as Timeline
+import Support.Time (jstDay)
 
 -- | 1回に返す最小件数。
 --   日境界で切り上げるので、実際にはこれ以上返ることがある。
@@ -23,6 +25,8 @@ chunkSize = 20
 -- | タイムラインを返す。
 --
 --   before は「その日より前」を意味するカーソル（指定した日は含まない）。
+--   Nothing（トップ）は「今日書いた分」だけを返す。過去はサイドバーの
+--   アーカイブから before 付きで辿る。
 --
 --   htmx からの要求には断片だけを返し、通常の要求にはレイアウト込みで返す。
 --   before の有無で分けてはならない。/?before=2026-08-17 をブラウザで直接
@@ -36,7 +40,11 @@ getHomeR = do
     uid     <- requireAuthId
     pool    <- getsYesod appConnPool
     before  <- runInputGet (iopt dayField "before")
-    page    <- liftIO (Timeline.timeline pool uid before chunkSize)
+    page    <- liftIO $ case before of
+                   Just _  -> Timeline.timeline pool uid before chunkSize
+                   Nothing -> do
+                       d <- jstDay <$> getCurrentTime
+                       Timeline.today pool uid d
     canPost <- liftIO (Allowlist.isAuthorUser pool uid)
     isHtmx  <- isJust <$> lookupHeader "HX-Request"
 
