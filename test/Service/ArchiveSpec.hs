@@ -65,3 +65,17 @@ spec = describe "Service.Archive" $ do
 
         years <- Archive.archive pool
         map ayYear years `shouldBe` [2026, 2025]
+
+    -- 1日に書く数は数件とは限らない。同じ日への複数投稿が
+    -- 1つの ArchiveDay に正しくまとまることを確認する
+    it "同じ日に複数投稿しても1つの日にまとめる" $ withTestPool $ \pool -> do
+        uid <- seedUser pool 1 "me"
+        _   <- seedPostAt pool uid "1" (jstNoon 2026 8 17)
+        _   <- seedPostAt pool uid "2" (jstNoon 2026 8 17)
+        _   <- seedPostAt pool uid "3" (jstNoon 2026 8 17)
+        _   <- seedPostAt pool uid "別日" (jstNoon 2026 8 16)
+
+        years <- Archive.archive pool
+        let days = concatMap amDays (concatMap ayMonths years)
+        map (\d -> (adDay d, adCount d)) days
+            `shouldBe` [(fromGregorian 2026 8 17, 3), (fromGregorian 2026 8 16, 1)]
