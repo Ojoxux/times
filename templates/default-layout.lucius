@@ -403,7 +403,10 @@ a:hover { color: var(--accent); }
     transition: transform .12s ease;
 }
 /* 閉じているときだけ倒す。開閉自体は details が持つ */
-.year:not([open]) .chev { transform: rotate(-90deg); }
+.year:not([open]) .chev,
+.month:not([open]) .chev {
+    transform: rotate(-90deg);
+}
 
 @media (prefers-reduced-motion: reduce) {
     .chev { transition: none; }
@@ -446,6 +449,30 @@ a:hover { color: var(--accent); }
 .months a[aria-current="true"] .count {
     color: inherit;
     opacity: .7;
+}
+
+/* 月の中の日ツリー。年と同じ details/summary パターンを1段深くする。
+   月自身のリンクは既存の .months a がそのまま効く（.days も .months の
+   子孫なので二重に定義しない）。 */
+.month-row {
+    cursor: pointer;
+    list-style: none;
+}
+.month-row::-webkit-details-marker { display: none; }
+
+.month-row-inner {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+}
+.month-row:hover .chev { color: var(--accent); }
+
+.days {
+    list-style: none;
+    margin: 0 0 .25rem;
+    padding: 0 0 0 1.25rem;
+    display: flex;
+    flex-direction: column;
 }
 
 /* 狭い画面では 14rem + 52rem を横に並べる余裕が無い。
