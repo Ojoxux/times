@@ -1,6 +1,6 @@
 services:
   times:
-    image: times-ojoxux:latest
+    image: ghcr.io/ojoxux/times_ojoxux:${IMAGE_TAG:-latest}
     container_name: times
     restart: always
     # Cloudflare Tunnel 経由でのみ公開する。ホストの外にはポートを出さない。
