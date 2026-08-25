@@ -1,0 +1,38 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # cabal-install 3.14+ は $HOME/.cabal が無いと XDG パス
+  # （~/.config/cabal, ~/.local/state/cabal 等）に分散する。
+  # actions/cache のパスと一致させるため、レガシーの単一ディレクトリに固定する
+  CABAL_DIR: /home/runner/.cabal
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Cache cabal build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cabal/packages
+            ~/.cabal/store
+            dist-newstyle
+          key: cabal-${{ runner.os }}-${{ hashFiles('cabal.project.freeze', '*.cabal') }}
+
+      - name: Fetch Hackage index
+        run: nix develop --command cabal update
+
+      - name: Build and test
+        run: nix develop --command just check
