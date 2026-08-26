@@ -87,9 +87,8 @@ jobs:
             --title "Release ${CREATED_AT}" \
             --label release \
             --body "$(cat <<EOF
-          このコミットをデプロイする準備ができました。
+          このリリースをデプロイする準備ができました。
 
-          - commit: ${{ github.server_url }}/${{ github.repository }}/commit/${SHA}
           - image: \`${IMAGE}:${SHA}\`
 
           ## 含まれるPR
