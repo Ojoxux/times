@@ -168,10 +168,24 @@ docker build --platform linux/amd64 -t times-ojoxux:amd64 .
 docker save times-ojoxux:amd64 | gzip -1 | ssh times 'gunzip | sudo docker load'
 
 ssh times '
-  sudo docker tag times-ojoxux:amd64 times-ojoxux:latest
+  sudo docker tag times-ojoxux:amd64 ghcr.io/ojoxux/times_ojoxux:latest
   cd /srv/times && sudo docker compose up -d
 '
 ```
+
+**上記は緊急時の手動デプロイ手順。通常は自動化されている。**
+
+main にマージされると `release.yml` が `build-test.yml` の成功を確認してから
+GHCR にイメージを push し、`release` ラベル付きの issue を立てる。
+その issue を **Close as completed** で閉じると `deploy.yml` が起動し、
+`cloudflared access ssh`（Cloudflare Access のサービストークン認証）で
+VM に入って該当タグを `docker compose pull && up -d` する。
+**Close as not planned** で閉じた場合はそのリリースを見送る（何もしない）。
+
+デプロイに使う SSH 鍵と Access サービストークンは、個人ログイン用の
+Access ポリシーとは別のポリシーとして追加してある（GitHub Secrets:
+`DEPLOY_SSH_PRIVATE_KEY`, `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`,
+`CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`）。
 
 `Dockerfile` は `cabal.project` を `packages: .` で上書きするので、`dev` フラグが外れて**常に本番ビルド**（`-O2` + テンプレート埋め込み）になる。
 
