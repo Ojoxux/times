@@ -55,7 +55,7 @@ jobs:
           fi
 
           if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "$SHA" ] && git cat-file -e "$PREV_SHA" 2>/dev/null; then
-            COMMIT_LIST=$(git log --pretty=format:'- %s' "${PREV_SHA}..${SHA}")
+            COMMIT_LIST=$(git log --pretty=format:'- %s' --first-parent "${PREV_SHA}..${SHA}")
           else
             COMMIT_LIST="(前回リリースの記録が無いため一覧なし)"
           fi
