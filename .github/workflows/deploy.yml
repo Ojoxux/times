@@ -1,0 +1,72 @@
+name: Deploy
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+  packages: read
+
+jobs:
+  deploy:
+    if: |
+      contains(github.event.issue.labels.*.name, 'release') &&
+      github.event.issue.state_reason == 'completed' &&
+      github.event.issue.user.login == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      # サードパーティの action を使わない。SSH 秘密鍵と Access の
+      # サービストークンという長期の secrets を扱うため、実行するものを
+      # 自分で書いたシェルだけに限る（backup-heartbeat.yml と同じ方針）。
+
+      - name: issue 本文から SHA を取り出す
+        id: sha
+        run: |
+          set -euo pipefail
+          SHA=$(grep -oP '(?<=<!-- sha: )[0-9a-f]{40}(?= -->)' <<< "${{ github.event.issue.body }}")
+          if [ -z "$SHA" ]; then
+            echo "::error::issue 本文から SHA を取り出せなかった"
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: cloudflared を入れる
+        run: |
+          curl -sL https://github.com/cloudflare/cloudflared/releases/download/2026.8.2/cloudflared-linux-amd64.deb -o cloudflared.deb
+          sudo dpkg -i cloudflared.deb
+
+      - name: VM にデプロイする
+        env:
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.sha.outputs.sha }}
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f deploy_key' EXIT
+          echo "$DEPLOY_SSH_PRIVATE_KEY" > deploy_key
+          chmod 600 deploy_key
+
+          ssh -o StrictHostKeyChecking=no \
+              -o ProxyCommand="cloudflared access ssh --hostname $SSH_HOST" \
+              -i deploy_key \
+              "$SSH_USER@$SSH_HOST" \
+              "echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
+               IMAGE_TAG=$SHA sudo docker compose -f /srv/times/compose.yaml pull && \
+               IMAGE_TAG=$SHA sudo docker compose -f /srv/times/compose.yaml up -d && \
+               sudo docker logout ghcr.io"
+
+      - name: 結果を issue にコメントする
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "${{ github.event.issue.number }}" \
+            --repo "${{ github.repository }}" \
+            --body "Deploy ${{ job.status }} (commit \`${{ steps.sha.outputs.sha }}\`)"
