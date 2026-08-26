@@ -19,9 +19,11 @@ jobs:
       IMAGE: ghcr.io/ojoxux/times_ojoxux
       SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
+      # 前回リリースからの差分コミット一覧を出すために全履歴を取る
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
+          fetch-depth: 0
 
       - name: イメージを build する（ubuntu-latest はネイティブ amd64）
         run: docker build --platform linux/amd64 -t "$IMAGE:$SHA" .
@@ -37,6 +39,27 @@ jobs:
         run: |
           set -euo pipefail
           CREATED_AT=$(TZ='Asia/Tokyo' date '+%Y-%m-%dT%H:%M:%S%:z')
+
+          # 前回の release issue(open/closed問わず一番番号が大きいもの)の
+          # SHA マーカーを見つけて、そこから今回までのコミット一覧を作る
+          PREV_BODY=$(gh issue list \
+            --repo "${{ github.repository }}" \
+            --label release \
+            --state all \
+            --json number,body \
+            --jq 'max_by(.number).body // empty')
+
+          PREV_SHA=""
+          if [ -n "$PREV_BODY" ]; then
+            PREV_SHA=$(grep -oP '(?<=<!-- sha: )[0-9a-f]{40}(?= -->)' <<< "$PREV_BODY" || true)
+          fi
+
+          if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "$SHA" ] && git cat-file -e "$PREV_SHA" 2>/dev/null; then
+            COMMIT_LIST=$(git log --pretty=format:'- %s' "${PREV_SHA}..${SHA}")
+          else
+            COMMIT_LIST="(前回リリースの記録が無いため一覧なし)"
+          fi
+
           gh issue create \
             --repo "${{ github.repository }}" \
             --title "Release ${CREATED_AT}" \
@@ -46,6 +69,10 @@ jobs:
 
           - commit: ${{ github.server_url }}/${{ github.repository }}/commit/${SHA}
           - image: \`${IMAGE}:${SHA}\`
+
+          ## 含まれる変更
+
+          ${COMMIT_LIST}
 
           **Close as completed でデプロイ、Close as not planned でスキップ。**
 
