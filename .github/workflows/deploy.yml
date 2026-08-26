@@ -32,6 +32,12 @@ jobs:
           fi
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
+      # VM上の compose.yaml をこのコミット時点のものと同期するために要る。
+      # デプロイ対象のコミットと同じ内容にするため ref を明示する。
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+
       - name: Install cloudflared
         run: |
           curl -sL https://github.com/cloudflare/cloudflared/releases/download/2026.8.2/cloudflared-linux-amd64.deb -o cloudflared.deb
@@ -53,8 +59,17 @@ jobs:
           echo "$DEPLOY_SSH_PRIVATE_KEY" > deploy_key
           chmod 600 deploy_key
 
+          PROXY_COMMAND="cloudflared access ssh --hostname $SSH_HOST --service-token-id $TUNNEL_SERVICE_TOKEN_ID --service-token-secret $TUNNEL_SERVICE_TOKEN_SECRET"
+
+          # compose.yaml はリポジトリ側が正典。デプロイのたびに VM 側へ
+          # 上書きする（手元でのコピー漏れをなくすため）。
+          scp -o StrictHostKeyChecking=no \
+              -o ProxyCommand="$PROXY_COMMAND" \
+              -i deploy_key \
+              deploy/compose.yaml "$SSH_USER@$SSH_HOST:/srv/times/compose.yaml"
+
           ssh -o StrictHostKeyChecking=no \
-              -o ProxyCommand="cloudflared access ssh --hostname $SSH_HOST --service-token-id $TUNNEL_SERVICE_TOKEN_ID --service-token-secret $TUNNEL_SERVICE_TOKEN_SECRET" \
+              -o ProxyCommand="$PROXY_COMMAND" \
               -i deploy_key \
               "$SSH_USER@$SSH_HOST" \
               "echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
