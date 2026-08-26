@@ -3,7 +3,19 @@ name: Format
 on:
   push:
     branches: [main]
+    paths: &paths
+      - 'app/**'
+      - 'src/**'
+      - 'test/**'
+      - 'static/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'justfile'
+      - '.github/workflows/format.yml'
   pull_request:
+    paths: *paths
 
 permissions:
   contents: read
