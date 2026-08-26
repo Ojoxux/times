@@ -10,6 +10,7 @@ permissions:
   contents: read
   packages: write
   issues: write
+  pull-requests: read
 
 jobs:
   release:
@@ -54,10 +55,24 @@ jobs:
             PREV_SHA=$(grep -oP '(?<=<!-- sha: )[0-9a-f]{40}(?= -->)' <<< "$PREV_BODY" || true)
           fi
 
+          # コミットメッセージのパースではなく、GitHub の
+          # 「コミットに紐づくPR」APIでPR単位の一覧を作る。
+          # (merge commit のメッセージはPRブランチのコミット数によって
+          # 形が変わるので、コミットメッセージのパースは頼りにならない)
+          PR_LIST=""
           if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "$SHA" ] && git cat-file -e "$PREV_SHA" 2>/dev/null; then
-            COMMIT_LIST=$(git log --pretty=format:'- %s' --first-parent "${PREV_SHA}..${SHA}")
-          else
-            COMMIT_LIST="(前回リリースの記録が無いため一覧なし)"
+            while IFS= read -r MERGE_SHA; do
+              PR_LINE=$(gh api "repos/${{ github.repository }}/commits/${MERGE_SHA}/pulls" \
+                --jq '.[0] | select(. != null) | "- \(.title) (#\(.number))"' 2>/dev/null || true)
+              if [ -z "$PR_LINE" ]; then
+                PR_LINE="- $(git log -1 --format=%s "$MERGE_SHA")"
+              fi
+              PR_LIST="${PR_LIST}${PR_LINE}"$'\n'
+            done < <(git log --pretty=format:'%H' --first-parent "${PREV_SHA}..${SHA}")
+          fi
+
+          if [ -z "$PR_LIST" ]; then
+            PR_LIST="(前回リリースの記録が無いため一覧なし)"
           fi
 
           gh issue create \
@@ -70,9 +85,9 @@ jobs:
           - commit: ${{ github.server_url }}/${{ github.repository }}/commit/${SHA}
           - image: \`${IMAGE}:${SHA}\`
 
-          ## 含まれる変更
+          ## 含まれるPR
 
-          ${COMMIT_LIST}
+          ${PR_LIST}
 
           **Close as completed でデプロイ、Close as not planned でスキップ。**
 
