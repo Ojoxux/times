@@ -34,7 +34,7 @@ jobs:
 
       # VM上の compose.yaml をこのコミット時点のものと同期するために要る。
       # デプロイ対象のコミットと同じ内容にするため ref を明示する。
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.sha.outputs.sha }}
 
