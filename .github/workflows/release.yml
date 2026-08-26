@@ -36,19 +36,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          SHORT_SHA="${SHA:0:7}"
-          SUBJECT=$(git log -1 --format=%s "$SHA")
-          CREATED_AT=$(TZ='Asia/Tokyo' date '+%Y-%m-%d %H:%M:%S JST')
+          CREATED_AT=$(TZ='Asia/Tokyo' date '+%Y-%m-%dT%H:%M:%S%:z')
           gh issue create \
             --repo "${{ github.repository }}" \
-            --title "release: ${SHORT_SHA} ${SUBJECT}" \
+            --title "Release ${CREATED_AT}" \
             --label release \
             --body "$(cat <<EOF
           このコミットをデプロイする準備ができました。
 
           - commit: ${{ github.server_url }}/${{ github.repository }}/commit/${SHA}
           - image: \`${IMAGE}:${SHA}\`
-          - 作成日時: ${CREATED_AT}
 
           **Close as completed でデプロイ、Close as not planned でスキップ。**
 
