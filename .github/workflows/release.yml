@@ -17,7 +17,7 @@ jobs:
       SHA: ${{ github.sha }}
     steps:
       # 前回リリースからの差分コミット一覧を出すために全履歴を取る
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
           fetch-depth: 0
