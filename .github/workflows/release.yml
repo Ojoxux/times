@@ -1,11 +1,19 @@
 name: Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch: {}
+
+# 短時間に連続で push された場合、古い方の実行は結果が古くなるだけなので
+# 待たずにキャンセルする(このジョブは毎回まっさらに再計算する設計なので
+# 安全に打ち切れる)。
+concurrency:
+  group: release-tracking
+  cancel-in-progress: true
 
 permissions:
   contents: read
-  packages: write
   issues: write
   pull-requests: read
 
@@ -16,44 +24,36 @@ jobs:
       IMAGE: ghcr.io/ojoxux/times_ojoxux
       SHA: ${{ github.sha }}
     steps:
-      # 前回リリースからの差分コミット一覧を出すために全履歴を取る
+      # 前回リリースからの差分PR一覧を出すために全履歴を取る
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
           fetch-depth: 0
 
-      # GitHub Actions のキャッシュにレイヤーを保存し、依存関係が変わらない
-      # 限り毎回のフルビルドを避ける。docker driver はキャッシュの
-      # export に対応しないので docker-container driver を使う。
-      - name: Set up Docker Buildx
-        run: docker buildx create --use --driver docker-container
-
-      - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-
-      - name: Build and push image (ubuntu-latest is native amd64)
-        run: |
-          docker buildx build \
-            --platform linux/amd64 \
-            --cache-from=type=gha \
-            --cache-to=type=gha,mode=max \
-            --tag "$IMAGE:$SHA" \
-            --push \
-            .
-
-      - name: Open release issue
+      # ビルドはしない。「デプロイする」と決めた瞬間(issueをClose as
+      # completed した時)に deploy.yml 側で初めてビルドする。push のたびに
+      # ビルドすると、まとめてリリースしたい場合に無駄になるため。
+      - name: release issueを作成/更新する
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           CREATED_AT=$(TZ='Asia/Tokyo' date '+%Y-%m-%dT%H:%M:%S%:z')
 
-          # 前回の release issue(open/closed問わず一番番号が大きいもの)の
-          # SHA マーカーを見つけて、そこから今回までのコミット一覧を作る
+          # 更新対象: 今開いている release issue(無ければ新規作成)
+          OPEN_ISSUE=$(gh issue list \
+            --repo "${{ github.repository }}" \
+            --label release \
+            --state open \
+            --json number \
+            --jq 'max_by(.number).number // empty')
+
+          # 差分の基準点: 直近の「closed」な release issue の SHA マーカー
+          # (開いている issue は毎回上書きされるので基準にしない)
           PREV_BODY=$(gh issue list \
             --repo "${{ github.repository }}" \
             --label release \
-            --state all \
+            --state closed \
             --json number,body \
             --jq 'max_by(.number).body // empty')
 
@@ -82,11 +82,7 @@ jobs:
             PR_LIST="(前回リリースの記録が無いため一覧なし)"
           fi
 
-          gh issue create \
-            --repo "${{ github.repository }}" \
-            --title "Release ${CREATED_AT}" \
-            --label release \
-            --body "$(cat <<EOF
+          BODY="$(cat <<EOF
           このリリースをデプロイする準備ができました。
 
           - image: \`${IMAGE}:${SHA}\`
@@ -100,3 +96,16 @@ jobs:
           <!-- sha: ${SHA} -->
           EOF
           )"
+
+          if [ -n "$OPEN_ISSUE" ]; then
+            gh issue edit "$OPEN_ISSUE" \
+              --repo "${{ github.repository }}" \
+              --title "Release ${CREATED_AT}" \
+              --body "$BODY"
+          else
+            gh issue create \
+              --repo "${{ github.repository }}" \
+              --title "Release ${CREATED_AT}" \
+              --label release \
+              --body "$BODY"
+          fi
