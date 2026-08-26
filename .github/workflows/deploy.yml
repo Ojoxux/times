@@ -72,10 +72,10 @@ jobs:
               -o ProxyCommand="$PROXY_COMMAND" \
               -i deploy_key \
               "$SSH_USER@$SSH_HOST" \
-              "echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
+              "trap 'sudo docker logout ghcr.io' EXIT; \
+               echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
                sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml pull && \
-               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d && \
-               sudo docker logout ghcr.io"
+               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d"
 
       - name: Comment result on issue
         if: always()
