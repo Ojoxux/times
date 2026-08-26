@@ -21,7 +21,7 @@ jobs:
       # サービストークンという長期の secrets を扱うため、実行するものを
       # 自分で書いたシェルだけに限る（backup-heartbeat.yml と同じ方針）。
 
-      - name: issue 本文から SHA を取り出す
+      - name: Extract SHA from issue body
         id: sha
         run: |
           set -euo pipefail
@@ -32,12 +32,12 @@ jobs:
           fi
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
-      - name: cloudflared を入れる
+      - name: Install cloudflared
         run: |
           curl -sL https://github.com/cloudflare/cloudflared/releases/download/2026.8.2/cloudflared-linux-amd64.deb -o cloudflared.deb
           sudo dpkg -i cloudflared.deb
 
-      - name: VM にデプロイする
+      - name: Deploy to VM
         env:
           TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
@@ -62,7 +62,7 @@ jobs:
                sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d && \
                sudo docker logout ghcr.io"
 
-      - name: 結果を issue にコメントする
+      - name: Comment result on issue
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
