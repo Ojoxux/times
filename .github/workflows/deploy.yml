@@ -58,8 +58,8 @@ jobs:
               -i deploy_key \
               "$SSH_USER@$SSH_HOST" \
               "echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
-               IMAGE_TAG=$SHA sudo docker compose -f /srv/times/compose.yaml pull && \
-               IMAGE_TAG=$SHA sudo docker compose -f /srv/times/compose.yaml up -d && \
+               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml pull && \
+               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d && \
                sudo docker logout ghcr.io"
 
       - name: 結果を issue にコメントする
