@@ -57,10 +57,10 @@ jobs:
               -o ProxyCommand="cloudflared access ssh --hostname $SSH_HOST --service-token-id $TUNNEL_SERVICE_TOKEN_ID --service-token-secret $TUNNEL_SERVICE_TOKEN_SECRET" \
               -i deploy_key \
               "$SSH_USER@$SSH_HOST" \
-              "echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
+              "trap 'sudo docker logout ghcr.io' EXIT; \
+               echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
                sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml pull && \
-               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d && \
-               sudo docker logout ghcr.io"
+               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d"
 
       - name: 結果を issue にコメントする
         if: always()
