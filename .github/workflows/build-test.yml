@@ -3,7 +3,20 @@ name: Build & Test
 on:
   push:
     branches: [main]
+    paths: &paths
+      - 'app/**'
+      - 'src/**'
+      - 'test/**'
+      - 'static/**'
+      - 'config/**'
+      - '*.cabal'
+      - 'cabal.project*'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'justfile'
+      - '.github/workflows/build-test.yml'
   pull_request:
+    paths: *paths
 
 permissions:
   contents: read
