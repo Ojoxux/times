@@ -38,6 +38,6 @@ $# a 用のクラスは足さない。
               <ul .days>
                 $forall d <- amDays m
                   <li>
-                    <a href=@?{(HomeR, [("before", toPathPiece (dayCursor d))])} :before == Just (dayCursor d):aria-current="true">
+                    <a href=@?{(HomeR, [("date", toPathPiece (adDay d))])} :date == Just (adDay d):aria-current="true">
                       #{formatDayOfMonth (adDay d)}
                       <span .count>(#{show (adCount d)})

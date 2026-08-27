@@ -90,14 +90,6 @@ spec = describe "Model.Archive" $ do
         it "12月は翌年の1月1日を返す" $
             monthCursor (ArchiveMonth 2026 12 1 []) `shouldBe` fromGregorian 2027 1 1
 
-    -- monthCursor と同じ理屈で「翌日」を返す
-    describe "dayCursor" $ do
-        it "翌日を返す" $
-            dayCursor (ArchiveDay (fromGregorian 2026 6 17) 1) `shouldBe` fromGregorian 2026 6 18
-
-        it "月末は翌月の1日を返す" $
-            dayCursor (ArchiveDay (fromGregorian 2026 6 30) 1) `shouldBe` fromGregorian 2026 7 1
-
     describe "openYear" $ do
         let years =
                 [ ArchiveYear 2026 3 [ArchiveMonth 2026 6 3 []]
