@@ -12,7 +12,6 @@ module Model.Archive
     , ArchiveDay (..)
     , buildArchive
     , monthCursor
-    , dayCursor
     , openYear
     , openMonth
     ) where
@@ -103,10 +102,6 @@ buildArchive days = map toYear (NE.groupBy sameYear sorted)
 -}
 monthCursor :: ArchiveMonth -> Day
 monthCursor m = addGregorianMonthsClip 1 (fromGregorian (amYear m) (amMonth m) 1)
-
--- | その日のリンク先。翌日。monthCursor と同じ理屈。
-dayCursor :: ArchiveDay -> Day
-dayCursor d = addDays 1 (adDay d)
 
 {- | ツリーで開いておく年。
 

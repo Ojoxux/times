@@ -214,6 +214,47 @@ spec = describe "Service.Timeline" $ do
             tpGroups page `shouldSatisfy` null
             tpNextCursor page `shouldBe` Just (fromGregorian 2026 8 17)
 
+    describe "onDay" $ do
+        it "指定した日の投稿だけを返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _ <- seedPostAt pool uid "8/18" (jstNoon 2026 8 18)
+            _ <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _ <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.onDay pool uid (fromGregorian 2026 8 17)
+            map tiBody (flat page) `shouldBe` ["8/17"]
+
+        it "返信をルートとして混ぜない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            root <- seedPostAt pool uid "root" (jstNoon 2026 8 17)
+            _ <- Posting.reply pool uid root "reply"
+
+            page <- Timeline.onDay pool uid (fromGregorian 2026 8 17)
+            map tiPostId (flat page) `shouldBe` [root]
+
+        it "その日より前に投稿があればカーソルを返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _ <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+            _ <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.onDay pool uid (fromGregorian 2026 8 17)
+            tpNextCursor page `shouldBe` Just (fromGregorian 2026 8 17)
+
+        it "それより前に投稿が無ければカーソルを返さない" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _ <- seedPostAt pool uid "8/17" (jstNoon 2026 8 17)
+
+            page <- Timeline.onDay pool uid (fromGregorian 2026 8 17)
+            tpNextCursor page `shouldSatisfy` isNothing
+
+        it "指定した日が空でも前に投稿があればカーソルを返す" $ withTestPool $ \pool -> do
+            uid <- seedUser pool 1 "me"
+            _ <- seedPostAt pool uid "8/16" (jstNoon 2026 8 16)
+
+            page <- Timeline.onDay pool uid (fromGregorian 2026 8 17)
+            tpGroups page `shouldSatisfy` null
+            tpNextCursor page `shouldBe` Just (fromGregorian 2026 8 17)
+
     describe "thread" $ do
         it "ルートと返信を返す" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"

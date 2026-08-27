@@ -9,13 +9,14 @@
 module Service.Timeline
     ( timeline
     , today
+    , onDay
     , thread
     , item
     ) where
 
 import Control.Monad.IO.Class (MonadIO)
 import Data.Maybe (fromMaybe, isJust)
-import Data.Time (Day)
+import Data.Time (Day, addDays)
 import Database.Persist.Sql
 
 import Model.Schema
@@ -83,6 +84,33 @@ today pool viewer d = runSqlPool go pool
             rows <-
                 selectList
                     [PostParentId ==. Nothing, PostCreatedAt >=. start]
+                    [Desc PostCreatedAt]
+            items <- mapM (toItem viewer) rows
+            older <- count [PostParentId ==. Nothing, PostCreatedAt <. start]
+            pure
+                TimelinePage
+                    { tpGroups = groupByDay items
+                    , tpNextCursor = if older > 0 then Just d else Nothing
+                    }
+
+{- | 指定した日（JST）のルート投稿だけを新しい順に取る。返信は含まない。
+
+  today と違い、過去の任意の日を扱うため上限（その日の終わり）が要る。
+  上限を置かないと、指定日より後の投稿まで含んでしまう。
+
+  tpNextCursor は today と同じ約束（「この日より前に投稿があるか」）を守り、
+  before=d でそのまま既存のページングに接続できるようにする。
+-}
+onDay :: ConnectionPool -> UserId -> Day -> IO TimelinePage
+onDay pool viewer d = runSqlPool go pool
+    where
+        start = dayStartUtc d
+        end = dayStartUtc (addDays 1 d)
+
+        go = do
+            rows <-
+                selectList
+                    [PostParentId ==. Nothing, PostCreatedAt >=. start, PostCreatedAt <. end]
                     [Desc PostCreatedAt]
             items <- mapM (toItem viewer) rows
             older <- count [PostParentId ==. Nothing, PostCreatedAt <. start]
