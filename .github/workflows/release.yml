@@ -75,7 +75,10 @@ jobs:
                 PR_LINE="- $(git log -1 --format=%s "$MERGE_SHA")"
               fi
               PR_LIST="${PR_LIST}${PR_LINE}"$'\n'
-            done < <(git log --pretty=format:'%H' --first-parent "${PREV_SHA}..${SHA}")
+            # tformat（format ではない）にするのは、format だと最後の行に
+            # 改行が付かず、while read がその最後の1行(範囲内で最も古い
+            # コミット)を読み損ねて黙って落とすため
+            done < <(git log --pretty=tformat:'%H' --first-parent "${PREV_SHA}..${SHA}")
           fi
 
           if [ -z "$PR_LIST" ]; then
