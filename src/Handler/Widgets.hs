@@ -25,13 +25,12 @@ module Handler.Widgets
     , formatDayOfMonth
     ) where
 
-import Data.Time (utcToLocalTime)
+import Data.Time (addDays, utcToLocalTime)
 import Import
 import Model.Archive
     ( ArchiveDay (..)
     , ArchiveMonth (..)
     , ArchiveYear (..)
-    , dayCursor
     , monthCursor
     , openMonth
     , openYear
@@ -96,12 +95,24 @@ timelineChunkWidget isAuthor page = $(widgetFile "_timeline-chunk")
   サーバが決めるのは初期状態（いま見ている位置の年を開く）だけ。
   月のクリックは全画面遷移なので、遷移後にどの年が開いているかを
   サーバが決められることに意味がある。
+
+  date は「日を選んで見ている」ときの exact な位置、before はページング中の
+  カーソル。両方渡すのは、日リンクの aria-current が date とのちょうど一致を、
+  月リンクの aria-current が before とのちょうど一致を見るため
+  （片方に寄せると他方の判定が失われる）。
 -}
-archiveWidget :: Maybe Day -> [ArchiveYear] -> Widget
-archiveWidget before years = $(widgetFile "_archive")
+archiveWidget :: Maybe Day -> Maybe Day -> [ArchiveYear] -> Widget
+archiveWidget date before years = $(widgetFile "_archive")
     where
-        opened = openYear before years
-        openedMonth = openMonth before
+        -- before は「その日より前」を表す排他的カーソルなので、
+        -- date をその位置に合わせるには翌日にする必要がある
+        -- （Model.Archive の openYear/openMonth と同じ理屈。dayCursor は
+        -- ArchiveDay を受け取る関数なので、生の Day である date には使えない）
+        openAt = case date of
+            Just d -> Just (addDays 1 d)
+            Nothing -> before
+        opened = openYear openAt years
+        openedMonth = openMonth openAt
 
 {- | コンポーザの見た目を決める値。
 
