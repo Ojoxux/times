@@ -30,6 +30,10 @@ chunkSize = 20
   Nothing（トップ）は「今日書いた分」だけを返す。過去はサイドバーの
   アーカイブから before 付きで辿る。
 
+  date はアーカイブで特定の日を選んだときの exact な指定で、その日だけを
+  返す（before のような「以前」の範囲ではない）。date と before が両方
+  付いた場合は date を優先する。
+
   htmx からの要求には断片だけを返し、通常の要求にはレイアウト込みで返す。
   before の有無で分けてはならない。/?before=2026-08-17 をブラウザで直接
   開いたときに、レイアウトの無い断片が返ってしまう。
@@ -42,10 +46,12 @@ getHomeR :: Handler Html
 getHomeR = do
     uid <- requireAuthId
     pool <- getsYesod appConnPool
+    date <- runInputGet (iopt dayField "date")
     before <- runInputGet (iopt dayField "before")
-    page <- liftIO $ case before of
-        Just _ -> Timeline.timeline pool uid before chunkSize
-        Nothing -> do
+    page <- liftIO $ case (date, before) of
+        (Just d, _) -> Timeline.onDay pool uid d
+        (Nothing, Just _) -> Timeline.timeline pool uid before chunkSize
+        (Nothing, Nothing) -> do
             d <- jstDay <$> getCurrentTime
             Timeline.today pool uid d
     canPost <- liftIO (Allowlist.isAuthorUser pool uid)
