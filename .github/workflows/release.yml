@@ -69,8 +69,10 @@ jobs:
           PR_LIST=""
           if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "$SHA" ] && git cat-file -e "$PREV_SHA" 2>/dev/null; then
             while IFS= read -r MERGE_SHA; do
+              # #\(.number) だけで十分。GitHub が自動でリンクにし、
+              # ホバーでタイトルも見えるのでタイトルを手で埋め込む必要は無い
               PR_LINE=$(gh api "repos/${{ github.repository }}/commits/${MERGE_SHA}/pulls" \
-                --jq '.[0] | select(. != null) | "- \(.title) (#\(.number))"' 2>/dev/null || true)
+                --jq '.[0] | select(. != null) | "- #\(.number)"' 2>/dev/null || true)
               if [ -z "$PR_LINE" ]; then
                 PR_LINE="- $(git log -1 --format=%s "$MERGE_SHA")"
               fi
