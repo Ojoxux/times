@@ -7,6 +7,7 @@
 module Service.Allowlist
     ( Authorized (..)
     , authorize
+    , authorizeOwner
     , grant
     , revoke
     , listAllowed
@@ -62,6 +63,33 @@ authorize pool ghId lgn = runSqlPool go pool
                         Just (Entity k v) -> do
                             update k [AllowedUserGithubId =. Just ghId]
                             pure (Just (Authorized k (allowedUserIsAuthor v)))
+
+{- | GitHub から得た数値 ID と login が所有者の行に一致するか照合する。
+
+  githubId が一致する行を最優先し、その行が所有者でなければ拒否する。
+  数値 ID が見つからない場合だけ login で初回ログインを照合する。
+  閲覧者の行へ githubId を焼き付けない。
+-}
+authorizeOwner :: ConnectionPool -> Int -> Text -> IO Bool
+authorizeOwner pool ghId lgn = runSqlPool go pool
+    where
+        go = do
+            byId <- selectFirst [AllowedUserGithubId ==. Just ghId] []
+            case byId of
+                Just (Entity k v)
+                    | allowedUserIsAuthor v -> do
+                        update k [AllowedUserLogin =. lgn]
+                        pure True
+                    | otherwise -> pure False
+                Nothing -> do
+                    byLogin <- getBy (UniqueAllowedLogin lgn)
+                    case byLogin of
+                        Just (Entity k v)
+                            | allowedUserIsAuthor v
+                            , Nothing <- allowedUserGithubId v -> do
+                                update k [AllowedUserGithubId =. Just ghId]
+                                pure True
+                        _ -> pure False
 
 {- | 招待する。githubId は初回ログイン時に焼き付けられる。
 
