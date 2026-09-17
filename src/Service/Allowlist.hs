@@ -8,6 +8,7 @@ module Service.Allowlist
     ( Authorized (..)
     , authorize
     , authorizeOwner
+    , isOwner
     , grant
     , revoke
     , listAllowed
@@ -90,6 +91,25 @@ authorizeOwner pool ghId lgn = runSqlPool go pool
                                 update k [AllowedUserGithubId =. Just ghId]
                                 pure True
                         _ -> pure False
+
+{- | UserId が所有者かを GitHub の数値 ID で判定する。
+
+  login は同一性の根拠にせず、所有者行の githubId が一致する場合だけ
+  True を返す。
+-}
+isOwner :: ConnectionPool -> UserId -> IO Bool
+isOwner pool uid = runSqlPool go pool
+    where
+        go = do
+            mUser <- get uid
+            case mUser of
+                Nothing -> pure False
+                Just u -> do
+                    mAllowed <-
+                        selectFirst
+                            [AllowedUserGithubId ==. Just (userGithubId u)]
+                            []
+                    pure (maybe False (allowedUserIsAuthor . entityVal) mAllowed)
 
 {- | 招待する。githubId は初回ログイン時に焼き付けられる。
 
