@@ -185,8 +185,7 @@ instance Yesod App where
         Handler AuthResult
     isAuthorized route isWrite = case policyFor route isWrite of
         Open -> pure Authorized
-        Viewer -> requireAllowed
-        Author -> requireAuthor
+        Owner -> requireOwner
 
     -- This function creates static content files in the static folder
     -- and names them based on a hash of their content. This allows
@@ -406,10 +405,8 @@ unsafeHandler = Unsafe.fakeHandlerGetLogger appLogger
 data Policy
     = -- | 認証不要
       Open
-    | -- | 許可リストに載っていれば可
-      Viewer
-    | -- | 投稿者のみ
-      Author
+    | -- | 所有者のみ
+      Owner
     deriving (Eq, Show)
 
 {- | 既定拒否のホワイトリスト。
@@ -423,42 +420,30 @@ policyFor (StaticR _) _ = Open
 policyFor (AuthR _) _ = Open
 policyFor FaviconR _ = Open
 policyFor RobotsR _ = Open
-policyFor AdminUsersR _ = Author
-policyFor HomeR True = Author -- POST = 投稿
-policyFor HomeR False = Viewer -- GET  = 閲覧
-policyFor (ReplyR _) _ = Author
-policyFor (DeleteR _) _ = Author
-policyFor (EditR _) _ = Author -- GET も POST も投稿者のみ
-policyFor PreviewR _ = Author
-policyFor (PostR _) _ = Viewer
-policyFor (ReactR _) _ = Viewer -- 閲覧者も押せる
-policyFor (ItemR _) _ = Viewer -- 投稿1件を描くだけ
+policyFor AdminUsersR _ = Owner
+policyFor HomeR _ = Owner
+policyFor (ReplyR _) _ = Owner
+policyFor (DeleteR _) _ = Owner
+policyFor (EditR _) _ = Owner
+policyFor PreviewR _ = Owner
+policyFor (PostR _) _ = Owner
+policyFor (ReactR _) _ = Owner
+policyFor (ItemR _) _ = Owner
 
-{- | 閲覧権限。毎リクエストで DB を引く。
+{- | 所有者権限。毎リクエストで DB を引く。
 
   セッションは暗号化 Cookie で自己完結しているため、DB を見ないと
-  許可リストから削除しても Cookie の期限切れまで閲覧され続ける。
+  所有者行を削除しても Cookie の期限切れまでアクセスされ続ける。
 -}
-requireAllowed :: Handler AuthResult
-requireAllowed = do
+requireOwner :: Handler AuthResult
+requireOwner = do
     mUser <- maybeAuthId
     case mUser of
         Nothing -> pure AuthenticationRequired
         Just uid -> do
             pool <- getsYesod appConnPool
-            ok <- liftIO (Allowlist.isStillAllowed pool uid)
-            pure (if ok then Authorized else Unauthorized "招待されていません")
-
--- | 投稿権限。投稿者のみ
-requireAuthor :: Handler AuthResult
-requireAuthor = do
-    mUser <- maybeAuthId
-    case mUser of
-        Nothing -> pure AuthenticationRequired
-        Just uid -> do
-            pool <- getsYesod appConnPool
-            ok <- liftIO (Allowlist.isAuthorUser pool uid)
-            pure (if ok then Authorized else Unauthorized "投稿権限がありません")
+            ok <- liftIO (Allowlist.isOwner pool uid)
+            pure (if ok then Authorized else Unauthorized "このアカウントにはアクセスできません")
 
 {- | htmx の hx-headers に渡す JSON を作る。
 
