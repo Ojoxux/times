@@ -33,3 +33,12 @@ spec = withApp $ do
         it "不正な date でも 500 にしない" $ do
             get ((HomeR, [("date", "not-a-date")]) :: (Route App, [(Text, Text)]))
             statusIs 303
+
+    describe "旧Post系ルート" $ do
+        it "/post/:id を公開しない" $ do
+            get ("/post/1" :: Text)
+            statusIs 404
+
+        it "/preview を公開しない" $ do
+            post ("/preview" :: Text)
+            statusIs 404

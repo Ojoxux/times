@@ -409,13 +409,6 @@ policyFor (AuthR _) _ = Open
 policyFor FaviconR _ = Open
 policyFor RobotsR _ = Open
 policyFor HomeR _ = Owner
-policyFor (ReplyR _) _ = Owner
-policyFor (DeleteR _) _ = Owner
-policyFor (EditR _) _ = Owner
-policyFor PreviewR _ = Owner
-policyFor (PostR _) _ = Owner
-policyFor (ReactR _) _ = Owner
-policyFor (ItemR _) _ = Owner
 
 {- | 所有者権限。毎リクエストで DB を引く。
 
