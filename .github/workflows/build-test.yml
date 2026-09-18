@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 env:
   # cabal-install 3.14+ は $HOME/.cabal が無いと XDG パス
   # （~/.config/cabal, ~/.local/state/cabal 等）に分散する。
@@ -36,15 +40,20 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
 
       - name: Cache cabal build
+        id: cabal-cache
         uses: actions/cache@v4
         with:
           path: |
             ~/.cabal/packages
             ~/.cabal/store
             dist-newstyle
-          key: cabal-${{ runner.os }}-${{ hashFiles('cabal.project.freeze', '*.cabal') }}
+          key: cabal-v2-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('cabal.project.freeze', '*.cabal') }}
+          restore-keys: |
+            cabal-v2-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+            cabal-${{ runner.os }}-
 
       - name: Fetch Hackage index
+        if: steps.cabal-cache.outputs.cache-hit != 'true'
         run: nix develop --command cabal update
 
       - name: Build and test
