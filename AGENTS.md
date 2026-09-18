@@ -109,7 +109,7 @@ Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler
 - **同一性の根拠は GitHub の数値 ID (`githubId`)。** `login` は改名可能で、空いた旧 login を第三者が取得すると成りすませる
 - **スレッドは深さ1段固定。** 返信への返信は親の `parentId` を引き継ぐ。`Service/Posting.hs` が `Post` を生成する唯一の入口
 - **HTML を生成してよいのは `Support/Markdown.hs` のみ。** サニタイズは `sanitizeBalance`（`sanitize` だと閉じられていないタグが後続のページ構造を飲み込む）
-- **`LogEntryId` は表示番号と permalink の番号になる。** `legacyPostId` を対応表にした移行は再実行可能に保ち、PR 3 までは `Post` を正として起動時に追加・編集・削除を同期する
+- **`LogEntryId` は表示番号と permalink の番号になる。** 読み書きの正は `LogEntry`。新規行は `Service.Log.create`だけから作り、`legacyPostId = Nothing`とする。旧`Post`は本番確認まで残し、起動時の移行で既存対応行だけを同期・検証する
 - **削除済み `LogEntry` に本文を残さない。** `body = Nothing`, `deleted = True` とし、本番で移行結果を確認するまでは旧 `Post` / `Reaction` テーブルを削除しない
 - **認可は `Foundation.hs` の `policyFor` に一元化する。** 既定拒否のホワイトリストで、網羅パターンマッチによりルート追加時にコンパイラが漏れを検出する
 - **設定は全て環境変数から読む。** セッション鍵をファイルに置かない（コンテナで再起動のたびに全員ログアウトする）
