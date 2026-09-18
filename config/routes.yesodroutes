@@ -15,4 +15,3 @@
 /post/#PostId/edit       EditR        GET POST
 /post/#PostId/item       ItemR        GET
 /preview                 PreviewR     POST
-/admin/users             AdminUsersR  GET POST
