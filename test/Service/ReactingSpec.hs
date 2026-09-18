@@ -86,7 +86,7 @@ spec = describe "Service.Reacting" $ do
             summaries <- Reacting.toggle pool pid u1 thumbsUp -- u1 が外す
             countFor thumbsUp summaries `shouldBe` 1
 
-        it "reactedByMe は閲覧者ごとに変わる" $ withTestPool $ \pool -> do
+        it "reactedByMe は利用者ごとに変わる" $ withTestPool $ \pool -> do
             u1 <- seedUser pool 1 "me"
             u2 <- seedUser pool 2 "friend"
             pid <- Posting.create pool u1 "hi"
