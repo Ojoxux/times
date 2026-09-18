@@ -126,8 +126,7 @@ instance Yesod App where
     --
     -- scaffold の既定は defaultYesodMiddleware のみで、CSRF は無効。
     -- 認証が Cookie ベースなので、無効のままだと攻撃者のサイトから
-    -- 被害者のブラウザ経由で POST を発行され、投稿・削除・招待の剥奪が
-    -- 実行できてしまう。
+    -- 被害者のブラウザ経由で POST を発行され、投稿や削除が実行できてしまう。
     --
     -- csrfSetCookieMiddleware がトークンを Cookie に置き、
     -- csrfCheckMiddleware が write リクエストで検証する。

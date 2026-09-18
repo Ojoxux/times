@@ -20,7 +20,7 @@ data GitHubProfile = GitHubProfile
     { ghpId :: Int
     -- ^ 数値 ID。同一性の根拠にする
     , ghpLogin :: Text
-    -- ^ 表示・招待の照合用。改名されうる
+    -- ^ 表示と所有者行の照合に使う。改名されうる
     , ghpName :: Maybe Text
     -- ^ 表示名。設定していなければ null
     , ghpAvatarUrl :: Maybe Text

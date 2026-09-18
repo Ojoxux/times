@@ -23,7 +23,7 @@ spec = describe "Service.Allowlist" $ do
 
             accepted `shouldBe` False
 
-        it "閲覧者の未確定 githubId を焼き付けない" $ withTestPool $ \pool -> do
+        it "所有者ではない行へ未確定 githubId を焼き付けない" $ withTestPool $ \pool -> do
             _ <- seedAllowed pool "reader" Nothing False
 
             _ <- Allowlist.authorizeOwner pool 1001 "reader"
@@ -68,7 +68,7 @@ spec = describe "Service.Allowlist" $ do
 
             accepted `shouldBe` False
 
-        it "閲覧者の githubId が一致したら所有者の login へ照合を進めない" $ withTestPool $ \pool -> do
+        it "所有者ではない行の githubId が一致したら login の照合へ進めない" $ withTestPool $ \pool -> do
             _ <- seedAllowed pool "reader" (Just 1001) False
             _ <- seedAllowed pool "me" Nothing True
 

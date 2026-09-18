@@ -20,7 +20,7 @@ import Model.Schema
 
   githubId が一致する行を最優先し、その行が所有者でなければ拒否する。
   数値 ID が見つからない場合だけ login で初回ログインを照合する。
-  閲覧者の行へ githubId を焼き付けない。
+  所有者ではない行へ githubId を焼き付けない。
 -}
 authorizeOwner :: ConnectionPool -> Int -> Text -> IO Bool
 authorizeOwner pool ghId lgn = runSqlPool go pool
