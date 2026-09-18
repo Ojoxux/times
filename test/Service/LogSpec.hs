@@ -8,6 +8,7 @@ import Database.Persist.Sql
 import Model.Log
 import Model.Schema
 import qualified Service.Log as Log
+import qualified Service.LogMigration as LogMigration
 import ServiceTestSupport
 import Test.Hspec
 
@@ -31,6 +32,17 @@ spec = describe "Service.Log" $ do
         it "空のDBでは最初の番号が1になる" $ withTestPool $ \pool -> do
             entryId <- Log.create pool "first"
             entryId `shouldBe` toSqlKey 1
+
+        it "旧Postの移行後は続きの番号を採番する" $ withTestPool $ \pool -> do
+            userId <- seedUser pool 1 "me"
+            _ <- seedPostAt pool userId "legacy" (jstNoon 2026 9 18)
+            _ <- LogMigration.migratePostsToLogEntries pool
+
+            entryId <- Log.create pool "new"
+
+            entryId `shouldBe` toSqlKey 2
+            postCount <- runSqlPool (count ([] :: [Filter Post])) pool
+            postCount `shouldBe` 1
 
     describe "timeline" $ do
         it "LogEntry を新しい順に返す" $ withTestPool $ \pool -> do
