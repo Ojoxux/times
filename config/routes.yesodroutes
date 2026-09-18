@@ -8,10 +8,3 @@
 /robots.txt  RobotsR  GET
 
 /                        HomeR        GET POST
-/post/#PostId            PostR        GET
-/post/#PostId/reply      ReplyR       POST
-/post/#PostId/delete     DeleteR      POST
-/post/#PostId/react      ReactR       POST
-/post/#PostId/edit       EditR        GET POST
-/post/#PostId/item       ItemR        GET
-/preview                 PreviewR     POST
