@@ -1,0 +1,16 @@
+<article .post data-log-id=#{formatEntryId (liId item)}>
+  <header .post-header>
+    <span .log-number>#{formatEntryId (liId item)}
+    <span .login>ojoxux
+    <time datetime=#{formatIso (liCreatedAt item)}>#{formatJst (liCreatedAt item)}
+    $maybe referenceId <- liReferenceId item
+      <span .log-reference>#{formatReference referenceId}
+
+  $if liDeleted item
+    <div .post-body .deleted>
+      <em>&lt;message deleted&gt;
+  $maybe body <- liBody item
+    <div .post-body .log-body>#{body}
+  $nothing
+    <div .post-body .deleted>
+      <em>&lt;message deleted&gt;

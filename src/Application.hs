@@ -63,9 +63,6 @@ import System.Log.FastLogger
 -- Don't forget to add new modules to your cabal file!
 import Handler.Common
 import Handler.Home
-import Handler.Post
-import Handler.Preview
-import Handler.Reaction
 import qualified Service.LogMigration as LogMigration
 
 -- This line actually creates our YesodDispatch instance. It is the second half
@@ -110,7 +107,8 @@ makeFoundation appSettings = do
     -- Perform database migration using our application's logging settings.
     runLoggingT (runSqlPool (runMigration migrateAll) pool) logFunc
 
-    -- Keep Post as the source of truth until the new log UI is deployed.
+    -- LogEntry を読み書きへ使う前に、残っている旧 Post を同期する。
+    -- 旧テーブルを撤去するまでは、再起動時の検証も兼ねて移行を残す。
     migrationReport <- LogMigration.migratePostsToLogEntries pool
     logFunc
         $(qLocation >>= liftLoc)

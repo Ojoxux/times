@@ -24,16 +24,15 @@ library
       Foundation
       Handler.Common
       Handler.Home
-      Handler.Post
-      Handler.Preview
-      Handler.Reaction
-      Handler.Widgets
+      Handler.LogWidgets
       Import
       Import.NoFoundation
       Model.Archive
+      Model.Log
       Model.Reaction
       Service.Allowlist
       Service.Archive
+      Service.Log
       Service.LogMigration
       Service.Posting
       Service.Reacting
@@ -169,11 +168,13 @@ test-suite times-ojoxux-test
       Service.AllowlistSpec
       Service.ArchiveSpec
       Service.LogMigrationSpec
+      Service.LogSpec
       Service.PostingSpec
       Service.ReactingSpec
       Service.TimelineSpec
       ServiceTestSupportSpec
       Model.ArchiveSpec
+      Model.LogSpec
       Model.SchemaSpec
       Model.TimelineSpec
       Support.EmojiSpec

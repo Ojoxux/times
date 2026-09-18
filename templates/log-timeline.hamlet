@@ -1,0 +1,33 @@
+<div .shell>
+  ^{archiveWidget date before years}
+
+  <main .timeline>
+    $if isJust date
+      <a .back href=@{HomeR}>← 今日に戻る
+
+      $if null (lpDays page)
+        <p .empty>この日の投稿はありません。
+      $else
+        ^{logDaysWidget page}
+
+      $maybe cursor <- lpNextCursor page
+        <a .older-link href=@?{(HomeR, [("before", toPathPiece cursor)])}>
+          これより前の投稿を見る →
+    $elseif isJust before
+      <a .back href=@{HomeR}>← 今日に戻る
+
+      $if null (lpDays page)
+        <p .empty>これより前の投稿はありません。
+      $else
+        ^{logChunkWidget page}
+    $else
+      ^{logComposer}
+
+      $if null (lpDays page)
+        <p .empty>今日はまだ投稿がありません。
+      $else
+        ^{logDaysWidget page}
+
+      $maybe cursor <- lpNextCursor page
+        <a .older-link href=@?{(HomeR, [("before", toPathPiece cursor)])}>
+          これより前の投稿を見る →

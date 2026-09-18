@@ -574,6 +574,12 @@ a:hover { color: var(--accent); }
 }
 
 .post-body { color: var(--prose); }
+.log-body { white-space: pre-wrap; }
+.log-number, .log-reference {
+    color: var(--subtle);
+    font-family: var(--font-mono);
+}
+.log-reference { color: var(--accent); }
 .post-body > :first-child { margin-top: 0; }
 .post-body > :last-child { margin-bottom: 0; }
 
