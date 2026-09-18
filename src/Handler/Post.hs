@@ -25,7 +25,7 @@ getPostR pid = do
     pool <- getsYesod appConnPool
     mTv <- liftIO (Timeline.thread pool uid pid)
     tv <- maybe notFound pure mTv
-    canPost <- liftIO (Allowlist.isAuthorUser pool uid)
+    canPost <- liftIO (Allowlist.isOwner pool uid)
     defaultLayout $ do
         setTitle "スレッド"
         $(widgetFile "thread")
@@ -69,8 +69,8 @@ renderItem pid = do
     pool <- getsYesod appConnPool
     mIt <- liftIO (Timeline.item pool uid pid)
     it <- maybe notFound pure mIt
-    isAuthor <- liftIO (Allowlist.isAuthorUser pool uid)
-    pc <- widgetToPageContent (postWidget isAuthor it)
+    owner <- liftIO (Allowlist.isOwner pool uid)
+    pc <- widgetToPageContent (postWidget owner it)
     withUrlRenderer (pageBody pc)
 
 getItemR :: PostId -> Handler Html

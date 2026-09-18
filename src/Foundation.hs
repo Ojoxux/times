@@ -126,8 +126,7 @@ instance Yesod App where
     --
     -- scaffold の既定は defaultYesodMiddleware のみで、CSRF は無効。
     -- 認証が Cookie ベースなので、無効のままだと攻撃者のサイトから
-    -- 被害者のブラウザ経由で POST を発行され、投稿・削除・招待の剥奪が
-    -- 実行できてしまう。
+    -- 被害者のブラウザ経由で POST を発行され、投稿や削除が実行できてしまう。
     --
     -- csrfSetCookieMiddleware がトークンを Cookie に置き、
     -- csrfCheckMiddleware が write リクエストで検証する。
@@ -149,14 +148,6 @@ instance Yesod App where
         -- （default-layout-wrapper.hamlet 側で isLoginPage を見て制御）。
         mCurrentRoute <- getCurrentRoute
         let isLoginPage = mCurrentRoute == Just (AuthR LoginR)
-
-        -- ヘッダに招待管理へのリンクを出すかどうか。表示の制御だけで、
-        -- 実際の権限判定は policyFor が行う。
-        canAdmin <- case muser of
-            Nothing -> pure False
-            Just (uid, _) -> do
-                pool <- getsYesod appConnPool
-                liftIO (Allowlist.isAuthorUser pool uid)
 
         -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
         -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
@@ -185,8 +176,7 @@ instance Yesod App where
         Handler AuthResult
     isAuthorized route isWrite = case policyFor route isWrite of
         Open -> pure Authorized
-        Viewer -> requireAllowed
-        Author -> requireAuthor
+        Owner -> requireOwner
 
     -- This function creates static content files in the static folder
     -- and names them based on a hash of their content. This allows
@@ -272,16 +262,14 @@ instance YesodAuth App where
     authenticate ::
         (MonadHandler m, HandlerSite m ~ App) =>
         Creds App -> m (AuthenticationResult App)
-    -- GitHub OAuth と許可リスト照合は後続ブランチで実装する。
-    -- それまでは既定拒否にしておく（誰も入れない方が安全側）。
-    -- GitHub のコールバックを許可リストと照合する。
+    -- GitHub のコールバックを所有者行と照合する。
     --
     -- yesod-auth-oauth2 は credsExtra に accessToken と userResponse の
     -- 2つだけを入れてくる（実測で確認）。プロフィール情報は userResponse の
     -- JSON にまとまっているので、Support.GitHubProfile でパースする。
     --
-    -- 順序が重要: authorize を先に呼び、通過した場合のみ upsertUser する。
-    -- 逆にすると、招待していない人の User レコードが溜まる。
+    -- 順序が重要: authorizeOwner を先に呼び、通過した場合のみ
+    -- upsertUser する。逆にすると、所有者以外の User レコードが溜まる。
     authenticate creds = do
         pool <- liftHandler $ getsYesod appConnPool
         case lookup "userResponse" (credsExtra creds) of
@@ -289,11 +277,10 @@ instance YesodAuth App where
             Just raw -> case parseGitHubProfile raw of
                 Left _ -> pure (UserError InvalidLogin)
                 Right p -> do
-                    mAuth <- liftIO (Allowlist.authorize pool (ghpId p) (ghpLogin p))
-                    case mAuth of
-                        -- 招待されていない
-                        Nothing -> pure (UserError InvalidLogin)
-                        Just _ -> do
+                    accepted <-
+                        liftIO (Allowlist.authorizeOwner pool (ghpId p) (ghpLogin p))
+                    if accepted
+                        then do
                             uid <-
                                 liftIO
                                     $ Allowlist.upsertUser
@@ -303,6 +290,7 @@ instance YesodAuth App where
                                         (ghpName p)
                                         (ghpAvatarUrl p)
                             pure (Authenticated uid)
+                        else pure (UserError InvalidLogin)
 
     -- You can add other plugins like Google Email, email or OAuth here
     -- GitHub OAuth のみ。
@@ -325,12 +313,11 @@ instance YesodAuth App where
     -- サイトの表示は日本語で統一する。既定は英語 (defaultMessage) なので、
     -- ライブラリ同梱の japaneseMessage に差し替える。
     --
-    -- InvalidLogin だけは上書きする。japaneseMessage の「無効なログインです」
-    -- では原因が分からないが、このサイトで authenticate が弾く経路は実質
-    -- 「招待されていない」だけなので、そう言った方が親切になる。
+    -- InvalidLogin だけは上書きする。所有者以外を拒否することは伝えるが、
+    -- 許可リストの内部状態は表示しない。
     renderAuthMessage :: App -> [Lang] -> AuthMessage -> Text
     renderAuthMessage _ _ InvalidLogin =
-        "ログインできませんでした。招待されていないアカウントかもしれません。"
+        "このアカウントではログインできません。"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
     -- プラグインが出すのは <a> 1本だけなので、カードはこちらで被せる。
@@ -406,10 +393,8 @@ unsafeHandler = Unsafe.fakeHandlerGetLogger appLogger
 data Policy
     = -- | 認証不要
       Open
-    | -- | 許可リストに載っていれば可
-      Viewer
-    | -- | 投稿者のみ
-      Author
+    | -- | 所有者のみ
+      Owner
     deriving (Eq, Show)
 
 {- | 既定拒否のホワイトリスト。
@@ -423,42 +408,29 @@ policyFor (StaticR _) _ = Open
 policyFor (AuthR _) _ = Open
 policyFor FaviconR _ = Open
 policyFor RobotsR _ = Open
-policyFor AdminUsersR _ = Author
-policyFor HomeR True = Author -- POST = 投稿
-policyFor HomeR False = Viewer -- GET  = 閲覧
-policyFor (ReplyR _) _ = Author
-policyFor (DeleteR _) _ = Author
-policyFor (EditR _) _ = Author -- GET も POST も投稿者のみ
-policyFor PreviewR _ = Author
-policyFor (PostR _) _ = Viewer
-policyFor (ReactR _) _ = Viewer -- 閲覧者も押せる
-policyFor (ItemR _) _ = Viewer -- 投稿1件を描くだけ
+policyFor HomeR _ = Owner
+policyFor (ReplyR _) _ = Owner
+policyFor (DeleteR _) _ = Owner
+policyFor (EditR _) _ = Owner
+policyFor PreviewR _ = Owner
+policyFor (PostR _) _ = Owner
+policyFor (ReactR _) _ = Owner
+policyFor (ItemR _) _ = Owner
 
-{- | 閲覧権限。毎リクエストで DB を引く。
+{- | 所有者権限。毎リクエストで DB を引く。
 
   セッションは暗号化 Cookie で自己完結しているため、DB を見ないと
-  許可リストから削除しても Cookie の期限切れまで閲覧され続ける。
+  所有者行を削除しても Cookie の期限切れまでアクセスされ続ける。
 -}
-requireAllowed :: Handler AuthResult
-requireAllowed = do
+requireOwner :: Handler AuthResult
+requireOwner = do
     mUser <- maybeAuthId
     case mUser of
         Nothing -> pure AuthenticationRequired
         Just uid -> do
             pool <- getsYesod appConnPool
-            ok <- liftIO (Allowlist.isStillAllowed pool uid)
-            pure (if ok then Authorized else Unauthorized "招待されていません")
-
--- | 投稿権限。投稿者のみ
-requireAuthor :: Handler AuthResult
-requireAuthor = do
-    mUser <- maybeAuthId
-    case mUser of
-        Nothing -> pure AuthenticationRequired
-        Just uid -> do
-            pool <- getsYesod appConnPool
-            ok <- liftIO (Allowlist.isAuthorUser pool uid)
-            pure (if ok then Authorized else Unauthorized "投稿権限がありません")
+            ok <- liftIO (Allowlist.isOwner pool uid)
+            pure (if ok then Authorized else Unauthorized "このアカウントにはアクセスできません")
 
 {- | htmx の hx-headers に渡す JSON を作る。
 

@@ -22,7 +22,6 @@ library
   exposed-modules:
       Application
       Foundation
-      Handler.Admin
       Handler.Common
       Handler.Home
       Handler.Post

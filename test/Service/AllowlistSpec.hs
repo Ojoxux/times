@@ -2,7 +2,7 @@
 
 module Service.AllowlistSpec (spec) where
 
-import Data.Maybe (isJust, isNothing)
+import Data.Maybe (isJust)
 import Database.Persist.Sql (entityVal, get, getBy, runSqlPool)
 import Model.Schema
 import qualified Service.Allowlist as Allowlist
@@ -11,92 +11,72 @@ import Test.Hspec
 
 spec :: Spec
 spec = describe "Service.Allowlist" $ do
-    describe "authorize の基本" $ do
+    describe "authorizeOwner" $ do
         it "未登録の login を拒否する" $ withTestPool $ \pool -> do
-            result <- Allowlist.authorize pool 1001 "stranger"
-            result `shouldSatisfy` isNothing
+            accepted <- Allowlist.authorizeOwner pool 1001 "stranger"
+            accepted `shouldBe` False
 
-        it "登録済みの login を受理する" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "alice" Nothing False
-            result <- Allowlist.authorize pool 1001 "alice"
-            result `shouldSatisfy` isJust
-
-        it "isAuthor を正しく返す" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "me" Nothing True
+        it "isAuthor が False の行を拒否する" $ withTestPool $ \pool -> do
             _ <- seedAllowed pool "reader" Nothing False
 
-            author <- Allowlist.authorize pool 1 "me"
-            reader <- Allowlist.authorize pool 2 "reader"
+            accepted <- Allowlist.authorizeOwner pool 1001 "reader"
 
-            (Allowlist.isAuthor <$> author) `shouldBe` Just True
-            (Allowlist.isAuthor <$> reader) `shouldBe` Just False
+            accepted `shouldBe` False
 
-    -- GitHub の login は改名可能。login を同一性の根拠にすると
-    -- (1) 改名で本人が締め出される
-    -- (2) 空いた旧 login を第三者が取得すると閲覧できてしまう
-    -- そのため githubId を鍵にし、初回ログインで焼き付ける。
-    describe "githubId の焼き付け" $ do
-        it "初回ログインで githubId を焼き付ける" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "alice" Nothing False
-            _ <- Allowlist.authorize pool 1001 "alice"
+        it "所有者ではない行へ未確定 githubId を焼き付けない" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "reader" Nothing False
 
-            stored <- runSqlPool (getBy (UniqueAllowedLogin "alice")) pool
+            _ <- Allowlist.authorizeOwner pool 1001 "reader"
+            stored <- runSqlPool (getBy (UniqueAllowedLogin "reader")) pool
+
+            (allowedUserGithubId . entityVal <$> stored) `shouldBe` Just Nothing
+
+        it "isAuthor が True の行を受理する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "me" Nothing True
+
+            accepted <- Allowlist.authorizeOwner pool 1001 "me"
+
+            accepted `shouldBe` True
+
+        it "所有者の初回ログインで githubId を焼き付ける" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "me" Nothing True
+
+            _ <- Allowlist.authorizeOwner pool 1001 "me"
+            stored <- runSqlPool (getBy (UniqueAllowedLogin "me")) pool
+
             (allowedUserGithubId . entityVal <$> stored) `shouldBe` Just (Just 1001)
 
-        it "改名後も githubId が一致すれば受理する" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "alice" Nothing False
-            _ <- Allowlist.authorize pool 1001 "alice" -- 焼き付け
-            result <- Allowlist.authorize pool 1001 "alice-renamed"
-            result `shouldSatisfy` isJust
+        it "所有者が改名しても githubId が一致すれば受理する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "me" (Just 1001) True
 
-        it "改名を検知して login を更新する" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "alice" Nothing False
-            _ <- Allowlist.authorize pool 1001 "alice"
-            _ <- Allowlist.authorize pool 1001 "alice-renamed"
+            accepted <- Allowlist.authorizeOwner pool 1001 "renamed"
 
-            byNew <- runSqlPool (getBy (UniqueAllowedLogin "alice-renamed")) pool
-            byNew `shouldSatisfy` isJust
+            accepted `shouldBe` True
 
-        -- ★ 最重要: 成りすまし防止
-        it "焼き付け済みの login を第三者が取得しても拒否する" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "alice" Nothing False
-            _ <- Allowlist.authorize pool 1001 "alice" -- 本人が焼き付け済み
-            -- alice が改名し、別人 (githubId 9999) が "alice" を取得した
-            result <- Allowlist.authorize pool 9999 "alice"
-            result `shouldSatisfy` isNothing
+        it "所有者の改名後の login を保存する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "me" (Just 1001) True
 
-        it "未焼き付けなら別の githubId でも受理する（初回ログイン）" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "bob" Nothing False
-            result <- Allowlist.authorize pool 5555 "bob"
-            result `shouldSatisfy` isJust
+            _ <- Allowlist.authorizeOwner pool 1001 "renamed"
+            stored <- runSqlPool (getBy (UniqueAllowedLogin "renamed")) pool
 
-    describe "招待と剥奪" $ do
-        it "grant で招待できる" $ withTestPool $ \pool -> do
-            Allowlist.grant pool "carol" False (Just "同僚")
-            result <- Allowlist.authorize pool 3001 "carol"
-            result `shouldSatisfy` isJust
+            stored `shouldSatisfy` isJust
 
-        -- 管理画面からは投稿者権限を付与できない設計。
-        -- 投稿者は自分だけで、増やすなら DB を直接触る。
-        it "grant した相手は投稿権限を持たない" $ withTestPool $ \pool -> do
-            Allowlist.grant pool "carol" False Nothing
-            result <- Allowlist.authorize pool 3001 "carol"
-            (Allowlist.isAuthor <$> result) `shouldBe` Just False
+        it "焼き付け済みの旧 login を別の githubId が使っても拒否する" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "me" (Just 1001) True
 
-        it "revoke 後は拒否する" $ withTestPool $ \pool -> do
-            _ <- seedAllowed pool "alice" Nothing False
-            _ <- Allowlist.authorize pool 1001 "alice"
+            accepted <- Allowlist.authorizeOwner pool 9999 "me"
 
-            Allowlist.revoke pool "alice"
+            accepted `shouldBe` False
 
-            result <- Allowlist.authorize pool 1001 "alice"
-            result `shouldSatisfy` isNothing
+        it "所有者ではない行の githubId が一致したら login の照合へ進めない" $ withTestPool $ \pool -> do
+            _ <- seedAllowed pool "reader" (Just 1001) False
+            _ <- seedAllowed pool "me" Nothing True
 
-        it "listAllowed で一覧を取れる" $ withTestPool $ \pool -> do
-            Allowlist.grant pool "alice" False Nothing
-            Allowlist.grant pool "bob" False Nothing
-            xs <- Allowlist.listAllowed pool
-            length xs `shouldBe` 2
+            accepted <- Allowlist.authorizeOwner pool 1001 "me"
+            owner <- runSqlPool (getBy (UniqueAllowedLogin "me")) pool
+
+            accepted `shouldBe` False
+            (allowedUserGithubId . entityVal <$> owner) `shouldBe` Just Nothing
 
     -- ログイン時に User レコードを作る/更新する。
     -- login・name・avatar は GitHub 側で変わりうるので毎回上書きする。

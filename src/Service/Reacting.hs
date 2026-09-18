@@ -35,7 +35,7 @@ toggle pool pid uid emoji = do
                 Nothing -> insert_ (Reaction pid uid (emojiText emoji) now)
             summarizeDB pid uid
 
--- | 指定した投稿の集計を取る。閲覧者視点の reactedByMe を含む
+-- | 指定した投稿の集計を取る。現在の利用者から見た reactedByMe を含む
 summarize :: ConnectionPool -> PostId -> UserId -> IO [ReactionSummary]
 summarize pool pid uid = runSqlPool (summarizeDB pid uid) pool
 
