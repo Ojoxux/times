@@ -34,6 +34,7 @@ library
       Model.Reaction
       Service.Allowlist
       Service.Archive
+      Service.LogMigration
       Service.Posting
       Service.Reacting
       Service.Timeline
@@ -44,6 +45,7 @@ library
       Support.Emoji
       Support.GitHubProfile
       Support.Markdown
+      Support.MarkdownToPlainText
       Support.Time
   other-modules:
       Paths_times_ojoxux
@@ -76,6 +78,7 @@ library
     , persistent-sqlite >=2.9
     , safe
     , shakespeare >=2.0
+    , tagsoup
     , template-haskell
     , text >=0.11
     , time
@@ -165,15 +168,18 @@ test-suite times-ojoxux-test
       Service.AuthzSpec
       Service.AllowlistSpec
       Service.ArchiveSpec
+      Service.LogMigrationSpec
       Service.PostingSpec
       Service.ReactingSpec
       Service.TimelineSpec
       ServiceTestSupportSpec
       Model.ArchiveSpec
+      Model.SchemaSpec
       Model.TimelineSpec
       Support.EmojiSpec
       Support.GitHubProfileSpec
       Support.MarkdownSpec
+      Support.MarkdownToPlainTextSpec
       Support.TimeSpec
       TestImport
       Paths_times_ojoxux

@@ -5,19 +5,24 @@
 -}
 module ServiceTestSupport
     ( withTestPool
+    , withFileTestPool
     , seedUser
     , seedAllowed
     , seedPostAt
     ) where
 
+import Control.Exception (bracket)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Logger (runNoLoggingT)
 import Data.Text (Text)
+import qualified Data.Text as T
 import Data.Time (UTCTime, getCurrentTime)
 
 -- ConnectionPool / runSqlPool も Database.Persist.Sqlite が再エクスポートする
 import Database.Persist.Sqlite
 import Model.Schema
+import System.Directory (getTemporaryDirectory, removeFile)
+import System.IO (hClose, openTempFile)
 
 {- | テストごとに新しい in-memory DB を用意し、マイグレーションを適用する。
 
@@ -30,6 +35,23 @@ withTestPool action =
     runNoLoggingT $ withSqlitePool ":memory:" 1 $ \pool -> liftIO $ do
         runSqlPool (runMigration migrateAll) pool
         action pool
+
+{- | 例外で接続が破棄された後にもロールバック結果を検査するためのファイル DB。
+
+  in-memory SQLite は唯一の接続が破棄されると DB 自体も消えるため、
+  例外後の状態を検証するテストだけこちらを使う。
+-}
+withFileTestPool :: (ConnectionPool -> IO a) -> IO a
+withFileTestPool action = bracket createDatabase removeFile $ \path ->
+    runNoLoggingT $ withSqlitePool (T.pack path) 1 $ \pool -> liftIO $ do
+        runSqlPool (runMigration migrateAll) pool
+        action pool
+    where
+        createDatabase = do
+            temporaryDirectory <- getTemporaryDirectory
+            (path, handle) <- openTempFile temporaryDirectory "times-log-migration.sqlite3"
+            hClose handle
+            pure path
 
 seedUser :: ConnectionPool -> Int -> Text -> IO UserId
 seedUser pool ghId lgn = do
