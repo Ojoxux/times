@@ -12,7 +12,7 @@ import Control.Monad (forM_, unless, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (sort)
 import qualified Data.Map.Strict as Map
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist.Sql
@@ -64,7 +64,7 @@ instance Show LogMigrationError where
 instance Exception LogMigrationError
 
 migratePostsToLogEntries :: ConnectionPool -> IO LogMigrationReport
-migratePostsToLogEntries pool = runSqlPool migratePosts pool
+migratePostsToLogEntries = runSqlPool migratePosts
 
 migratePosts :: SqlPersistT IO LogMigrationReport
 migratePosts = do
@@ -196,7 +196,7 @@ validateEntry (Entity entryId entry) = do
     when (logEntryDeleted entry && isJust (logEntryBody entry)) $
         throwMigration $
             ValidationFailed "deleted LogEntry retains a body"
-    when (not (logEntryDeleted entry) && not (isJust $ logEntryBody entry)) $
+    when (not (logEntryDeleted entry) && isNothing (logEntryBody entry)) $
         throwMigration $
             ValidationFailed "non-deleted LogEntry has no body"
     forM_ (logEntryReferenceId entry) $ \referenceId -> do
