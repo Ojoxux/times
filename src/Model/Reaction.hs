@@ -11,6 +11,6 @@ data ReactionSummary = ReactionSummary
     { rsEmoji :: Emoji
     , rsCount :: Int
     , rsReactedByMe :: Bool
-    -- ^ 閲覧者自身が押しているか
+    -- ^ 現在の利用者が押しているか
     }
     deriving (Eq, Show)

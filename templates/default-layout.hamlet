@@ -11,7 +11,7 @@ $if not isLoginPage
       times_ojoxux
 
     <nav .site-nav>
-      $# ログインの有無に関わらず出す。閲覧者にも切り替えさせたい。
+      $# ログインの有無に関わらず出す。
       <button type=button .theme-toggle #theme-toggle
               title="表示テーマを切り替える" aria-label="表示テーマを切り替える">
         <svg .icon .icon-light aria-hidden="true" viewBox="0 0 24 24"
@@ -40,7 +40,7 @@ $if not isLoginPage
 $# ログイン画面ではフラッシュをカードと同じ中央のまとまりに入れる。
 $# 通常どおりページ最上部に出すと、.login-page が1画面分の高さを持つせいで
 $# 「フラッシュ + 1画面」になり、カードを見ている位置からエラーが画面外へ出る。
-$# 招待されていない人に「押しても何も起きない画面」を見せないための配置。
+$# 所有者以外に「押しても何も起きない画面」を見せないための配置。
 $if isLoginPage
   <div .login-page>
     $maybe msg <- mmsg
