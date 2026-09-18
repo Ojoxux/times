@@ -8,7 +8,6 @@
 module Handler.Home where
 
 import Data.Text (strip)
-import Data.Time (getCurrentTime)
 import Handler.Widgets (archiveWidget, newPostComposer, timelineChunkWidget, timelineDaysWidget)
 import Import
 import Model.Timeline (TimelinePage (..))
@@ -54,7 +53,7 @@ getHomeR = do
         (Nothing, Nothing) -> do
             d <- jstDay <$> getCurrentTime
             Timeline.today pool uid d
-    canPost <- liftIO (Allowlist.isAuthorUser pool uid)
+    canPost <- liftIO (Allowlist.isOwner pool uid)
     isHtmx <- isJust <$> lookupHeader "HX-Request"
 
     if isHtmx

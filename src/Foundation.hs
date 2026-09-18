@@ -156,7 +156,7 @@ instance Yesod App where
             Nothing -> pure False
             Just (uid, _) -> do
                 pool <- getsYesod appConnPool
-                liftIO (Allowlist.isAuthorUser pool uid)
+                liftIO (Allowlist.isOwner pool uid)
 
         -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
         -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
