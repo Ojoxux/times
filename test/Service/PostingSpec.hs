@@ -121,17 +121,17 @@ spec = describe "Service.Posting" $ do
 
             _ <- Posting.edit pool uid pid "なおした"
             stored <- runSqlPool (get pid) pool
-            let after = fromJust stored
-            postUpdatedAt after `shouldSatisfy` (> postCreatedAt after)
+            let editedPost = fromJust stored
+            postUpdatedAt editedPost `shouldSatisfy` (> postCreatedAt editedPost)
 
         it "投稿時刻は変わらない" $ withTestPool $ \pool -> do
             uid <- seedUser pool 1 "me"
             pid <- Posting.create pool uid "まちがい"
-            before <- runSqlPool (get pid) pool
+            originalPost <- runSqlPool (get pid) pool
 
             _ <- Posting.edit pool uid pid "なおした"
-            after <- runSqlPool (get pid) pool
-            (postCreatedAt <$> after) `shouldBe` (postCreatedAt <$> before)
+            editedPost <- runSqlPool (get pid) pool
+            (postCreatedAt <$> editedPost) `shouldBe` (postCreatedAt <$> originalPost)
 
         -- 投稿者は1人だが、その前提に依存しないよう所有者を確認する
         it "他人の投稿は編集できない" $ withTestPool $ \pool -> do
