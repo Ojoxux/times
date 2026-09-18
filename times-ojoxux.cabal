@@ -31,6 +31,7 @@ library
       Import
       Import.NoFoundation
       Model.Archive
+      Model.Log
       Model.Reaction
       Service.Allowlist
       Service.Archive
@@ -174,6 +175,7 @@ test-suite times-ojoxux-test
       Service.TimelineSpec
       ServiceTestSupportSpec
       Model.ArchiveSpec
+      Model.LogSpec
       Model.SchemaSpec
       Model.TimelineSpec
       Support.EmojiSpec
