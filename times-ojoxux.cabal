@@ -24,6 +24,7 @@ library
       Foundation
       Handler.Common
       Handler.Home
+      Handler.LogWidgets
       Handler.Post
       Handler.Preview
       Handler.Reaction
