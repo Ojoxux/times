@@ -31,10 +31,6 @@ $if not isLoginPage
           <path d="m6.34 17.66-1.41 1.41">
           <path d="m19.07 4.93-1.41 1.41">
       $maybe _ <- muser
-        $# 招待管理は投稿者のみ。閲覧者に押させても policyFor が 403 を返すので、
-        $# リンク自体を出さない。
-        $if canAdmin
-          <a href=@{AdminUsersR}>招待管理
         <form method=post action=@{AuthR LogoutR} .logout-form>
           ^{csrfField}
           <button type=submit .linklike>ログアウト

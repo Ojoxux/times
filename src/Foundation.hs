@@ -150,14 +150,6 @@ instance Yesod App where
         mCurrentRoute <- getCurrentRoute
         let isLoginPage = mCurrentRoute == Just (AuthR LoginR)
 
-        -- ヘッダに招待管理へのリンクを出すかどうか。表示の制御だけで、
-        -- 実際の権限判定は policyFor が行う。
-        canAdmin <- case muser of
-            Nothing -> pure False
-            Just (uid, _) -> do
-                pool <- getsYesod appConnPool
-                liftIO (Allowlist.isOwner pool uid)
-
         -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
         -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
         -- どれも使わなくなったため。ヘッダは default-layout.hamlet で直接書く。
@@ -417,7 +409,6 @@ policyFor (StaticR _) _ = Open
 policyFor (AuthR _) _ = Open
 policyFor FaviconR _ = Open
 policyFor RobotsR _ = Open
-policyFor AdminUsersR _ = Owner
 policyFor HomeR _ = Owner
 policyFor (ReplyR _) _ = Owner
 policyFor (DeleteR _) _ = Owner
