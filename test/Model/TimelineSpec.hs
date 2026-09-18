@@ -64,6 +64,7 @@ spec = describe "Model.Timeline の純粋計算" $ do
                     , tiAuthor = author
                     , tiCreatedAt = UTCTime (fromGregorian y m d) secs
                     , tiDeleted = False
+                    , tiEdited = False
                     , tiReactions = []
                     , tiReplyCount = 0
                     }

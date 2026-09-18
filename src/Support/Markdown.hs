@@ -22,6 +22,7 @@
 module Support.Markdown
     ( renderMarkdown
     , renderMarkdownText
+    , markdownToHtmlText
     ) where
 
 import Commonmark (commonmarkWith, defaultSyntaxSpec, renderHtml)
@@ -39,16 +40,20 @@ renderMarkdown = preEscapedToHtml . renderMarkdownText
 
 -- | テスト用。サニタイズ済み HTML を Text で返す
 renderMarkdownText :: Text -> Text
-renderMarkdownText src = sanitizeBalance (parseToHtml src)
-    where
-        parseToHtml :: Text -> Text
-        parseToHtml t =
-            case runIdentity
-                ( commonmarkWith
-                    (hardLineBreaksSpec <> gfmExtensions <> defaultSyntaxSpec)
-                    "post"
-                    t
-                ) of
-                Left _ -> ""
-                Right (html :: Commonmark.Html ()) ->
-                    TL.toStrict (renderHtml html)
+renderMarkdownText = either (const "") sanitizeBalance . markdownToHtmlText
+
+{- | 既存と同じ CommonMark 設定で HTML まで解析する。
+
+  結果は未サニタイズなので View へ直接渡してはならない。
+  プレーンテキスト移行では TagSoup で構造を読むために使う。
+-}
+markdownToHtmlText :: Text -> Either Text Text
+markdownToHtmlText source =
+    case runIdentity
+        ( commonmarkWith
+            (hardLineBreaksSpec <> gfmExtensions <> defaultSyntaxSpec)
+            "post"
+            source
+        ) of
+        Left _ -> Left "Markdownを解析できません"
+        Right (html :: Commonmark.Html ()) -> Right $ TL.toStrict $ renderHtml html
