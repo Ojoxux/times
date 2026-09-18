@@ -25,13 +25,16 @@ jobs:
 
       - name: Extract SHA from issue body
         id: sha
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           set -euo pipefail
-          SHA=$(grep -oP '(?<=<!-- sha: )[0-9a-f]{40}(?= -->)' <<< "${{ github.event.issue.body }}")
-          if [ -z "$SHA" ]; then
-            echo "::error::issue 本文から SHA を取り出せなかった"
+          mapfile -t SHAS < <(grep -oP '(?<=<!-- sha: )[0-9a-f]{40}(?= -->)' <<< "$ISSUE_BODY")
+          if [ "${#SHAS[@]}" -ne 1 ]; then
+            echo "::error::issue 本文の SHA は1個でなければならない"
             exit 1
           fi
+          SHA="${SHAS[0]}"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
       # VM上の compose.yaml をこのコミット時点のものと同期するために要る。
@@ -94,14 +97,16 @@ jobs:
               -i deploy_key \
               deploy/compose.yaml "$SSH_USER@$SSH_HOST:/srv/times/compose.yaml"
 
-          ssh -o StrictHostKeyChecking=no \
+          # GHCR の token はリモートコマンドへ埋め込まず、docker login の
+          # 標準入力として SSH 越しに渡す。
+          printf '%s' "$GH_TOKEN" | ssh -o StrictHostKeyChecking=no \
               -o ProxyCommand="$PROXY_COMMAND" \
               -i deploy_key \
               "$SSH_USER@$SSH_HOST" \
               "trap 'sudo docker logout ghcr.io' EXIT; \
-               echo $GH_TOKEN | sudo docker login ghcr.io -u ojoxux --password-stdin && \
-               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml pull && \
-               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d"
+               sudo docker login ghcr.io -u ojoxux --password-stdin && \
+               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml pull times && \
+               sudo env IMAGE_TAG=$SHA docker compose -f /srv/times/compose.yaml up -d --no-deps times"
 
       - name: Comment result on issue
         if: always()
