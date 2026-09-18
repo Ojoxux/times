@@ -8,6 +8,7 @@ module ServiceTestSupport
     , withFileTestPool
     , seedUser
     , seedAllowed
+    , seedLogEntryAt
     , seedPostAt
     ) where
 
@@ -62,6 +63,18 @@ seedAllowed :: ConnectionPool -> Text -> Maybe Int -> Bool -> IO AllowedUserId
 seedAllowed pool lgn ghId author = do
     now <- getCurrentTime
     runSqlPool (insert (AllowedUser lgn ghId author Nothing now)) pool
+
+seedLogEntryAt ::
+    ConnectionPool ->
+    Maybe Text ->
+    Maybe LogEntryId ->
+    UTCTime ->
+    Bool ->
+    IO LogEntryId
+seedLogEntryAt pool body referenceId createdAt deleted =
+    runSqlPool
+        (insert $ LogEntry body referenceId createdAt deleted Nothing)
+        pool
 
 {- | 時刻を指定してルート投稿を作る。
 
