@@ -199,7 +199,7 @@ entryIdFor pool postId = do
     pure $ entityKey $ fromJust result
 
 countEntries :: ConnectionPool -> IO Int
-countEntries pool = runSqlPool (count ([] :: [Filter LogEntry])) pool
+countEntries = runSqlPool (count ([] :: [Filter LogEntry]))
 
 at :: NominalDiffTime -> UTCTime
 at seconds = addUTCTime seconds $ read "2026-09-18 00:00:00 UTC"
