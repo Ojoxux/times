@@ -271,16 +271,14 @@ instance YesodAuth App where
     authenticate ::
         (MonadHandler m, HandlerSite m ~ App) =>
         Creds App -> m (AuthenticationResult App)
-    -- GitHub OAuth と許可リスト照合は後続ブランチで実装する。
-    -- それまでは既定拒否にしておく（誰も入れない方が安全側）。
-    -- GitHub のコールバックを許可リストと照合する。
+    -- GitHub のコールバックを所有者行と照合する。
     --
     -- yesod-auth-oauth2 は credsExtra に accessToken と userResponse の
     -- 2つだけを入れてくる（実測で確認）。プロフィール情報は userResponse の
     -- JSON にまとまっているので、Support.GitHubProfile でパースする。
     --
-    -- 順序が重要: authorize を先に呼び、通過した場合のみ upsertUser する。
-    -- 逆にすると、招待していない人の User レコードが溜まる。
+    -- 順序が重要: authorizeOwner を先に呼び、通過した場合のみ
+    -- upsertUser する。逆にすると、所有者以外の User レコードが溜まる。
     authenticate creds = do
         pool <- liftHandler $ getsYesod appConnPool
         case lookup "userResponse" (credsExtra creds) of
@@ -288,11 +286,10 @@ instance YesodAuth App where
             Just raw -> case parseGitHubProfile raw of
                 Left _ -> pure (UserError InvalidLogin)
                 Right p -> do
-                    mAuth <- liftIO (Allowlist.authorize pool (ghpId p) (ghpLogin p))
-                    case mAuth of
-                        -- 招待されていない
-                        Nothing -> pure (UserError InvalidLogin)
-                        Just _ -> do
+                    accepted <-
+                        liftIO (Allowlist.authorizeOwner pool (ghpId p) (ghpLogin p))
+                    if accepted
+                        then do
                             uid <-
                                 liftIO
                                     $ Allowlist.upsertUser
@@ -302,6 +299,7 @@ instance YesodAuth App where
                                         (ghpName p)
                                         (ghpAvatarUrl p)
                             pure (Authenticated uid)
+                        else pure (UserError InvalidLogin)
 
     -- You can add other plugins like Google Email, email or OAuth here
     -- GitHub OAuth のみ。
@@ -324,12 +322,11 @@ instance YesodAuth App where
     -- サイトの表示は日本語で統一する。既定は英語 (defaultMessage) なので、
     -- ライブラリ同梱の japaneseMessage に差し替える。
     --
-    -- InvalidLogin だけは上書きする。japaneseMessage の「無効なログインです」
-    -- では原因が分からないが、このサイトで authenticate が弾く経路は実質
-    -- 「招待されていない」だけなので、そう言った方が親切になる。
+    -- InvalidLogin だけは上書きする。所有者以外を拒否することは伝えるが、
+    -- 許可リストの内部状態は表示しない。
     renderAuthMessage :: App -> [Lang] -> AuthMessage -> Text
     renderAuthMessage _ _ InvalidLogin =
-        "ログインできませんでした。招待されていないアカウントかもしれません。"
+        "このアカウントではログインできません。"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
     -- プラグインが出すのは <a> 1本だけなので、カードはこちらで被せる。
