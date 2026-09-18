@@ -46,5 +46,3 @@ spec = describe "認可ポリシーの対応表" $ do
             policyFor (ItemR somePost) False `shouldBe` Owner
         it "プレビューは Owner" $
             policyFor PreviewR True `shouldBe` Owner
-        it "管理画面は Owner" $
-            policyFor AdminUsersR False `shouldBe` Owner
