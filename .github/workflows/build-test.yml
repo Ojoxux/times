@@ -41,7 +41,7 @@ jobs:
 
       - name: Cache cabal build
         id: cabal-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cabal/packages
