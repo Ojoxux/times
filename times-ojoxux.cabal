@@ -172,6 +172,7 @@ test-suite times-ojoxux-test
       Service.TimelineSpec
       ServiceTestSupportSpec
       Model.ArchiveSpec
+      Model.SchemaSpec
       Model.TimelineSpec
       Support.EmojiSpec
       Support.GitHubProfileSpec
