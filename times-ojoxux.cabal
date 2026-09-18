@@ -35,6 +35,7 @@ library
       Model.Reaction
       Service.Allowlist
       Service.Archive
+      Service.Log
       Service.LogMigration
       Service.Posting
       Service.Reacting
@@ -170,6 +171,7 @@ test-suite times-ojoxux-test
       Service.AllowlistSpec
       Service.ArchiveSpec
       Service.LogMigrationSpec
+      Service.LogSpec
       Service.PostingSpec
       Service.ReactingSpec
       Service.TimelineSpec
