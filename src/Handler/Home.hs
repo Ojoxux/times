@@ -8,13 +8,11 @@
 module Handler.Home where
 
 import Data.Text (strip)
-import Handler.Widgets (archiveWidget, newPostComposer, timelineChunkWidget, timelineDaysWidget)
+import Handler.LogWidgets (archiveWidget, logChunkWidget, logComposer, logDaysWidget)
 import Import
-import Model.Timeline (TimelinePage (..))
-import qualified Service.Allowlist as Allowlist
+import Model.Log (LogPage (..))
 import qualified Service.Archive as Archive
-import qualified Service.Posting as Posting
-import qualified Service.Timeline as Timeline
+import qualified Service.Log as Log
 import Support.Time (jstDay)
 
 {- | 1回に返す最小件数。
@@ -43,17 +41,16 @@ chunkSize = 20
 -}
 getHomeR :: Handler Html
 getHomeR = do
-    uid <- requireAuthId
+    _ <- requireAuthId
     pool <- getsYesod appConnPool
     date <- runInputGet (iopt dayField "date")
     before <- runInputGet (iopt dayField "before")
     page <- liftIO $ case (date, before) of
-        (Just d, _) -> Timeline.onDay pool uid d
-        (Nothing, Just _) -> Timeline.timeline pool uid before chunkSize
+        (Just d, _) -> Log.onDay pool d
+        (Nothing, Just _) -> Log.timeline pool before chunkSize
         (Nothing, Nothing) -> do
             d <- jstDay <$> getCurrentTime
-            Timeline.today pool uid d
-    canPost <- liftIO (Allowlist.isOwner pool uid)
+            Log.today pool d
     isHtmx <- isJust <$> lookupHeader "HX-Request"
 
     if isHtmx
@@ -62,7 +59,7 @@ getHomeR = do
             -- hx-* 属性は htmx が差し込まれた HTML に対しても働き、
             -- CSRF トークンは body の hx-headers から継承されるので、
             -- 断片側で JS を足す必要は無い。
-            pc <- widgetToPageContent (timelineChunkWidget canPost page)
+            pc <- widgetToPageContent (logChunkWidget page)
             withUrlRenderer (pageBody pc)
         else do
             -- 集計はここでだけ取る。htmx の追記では断片にサイドバーが
@@ -70,7 +67,7 @@ getHomeR = do
             years <- liftIO (Archive.archive pool)
             defaultLayout $ do
                 setTitle "times_ojoxux"
-                $(widgetFile "timeline")
+                $(widgetFile "log-timeline")
 
 {- | 新しい投稿を作る。
 
@@ -79,7 +76,7 @@ getHomeR = do
 -}
 postHomeR :: Handler Html
 postHomeR = do
-    uid <- requireAuthId
+    _ <- requireAuthId
     body <- runInputPost (ireq textField "body")
 
     -- 空白だけの投稿を弾く。strip してから判定しないと
@@ -88,5 +85,5 @@ postHomeR = do
     when (null trimmed) (redirect HomeR)
 
     pool <- getsYesod appConnPool
-    _ <- liftIO (Posting.create pool uid trimmed)
+    _ <- liftIO (Log.create pool trimmed)
     redirect HomeR
