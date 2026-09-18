@@ -1,0 +1,46 @@
+{-# LANGUAGE OverloadedStrings #-}
+
+module Model.LogSpec (spec) where
+
+import Data.Time (DiffTime, UTCTime (..), fromGregorian)
+import Database.Persist.Sql (toSqlKey)
+import Model.Log
+import Test.Hspec
+
+spec :: Spec
+spec = describe "Model.Log.groupByDay" $ do
+    it "空の入力では空を返す" $
+        groupByDay [] `shouldBe` []
+
+    it "JST の同じ日を一つにまとめる" $ do
+        let items =
+                [ at 1 2026 9 17 (16 * 3600)
+                , at 2 2026 9 18 (2 * 3600)
+                ]
+        map ldDay (groupByDay items) `shouldBe` [fromGregorian 2026 9 18]
+        concatMap ldItems (groupByDay items) `shouldBe` items
+
+    it "日が変わるとグループを分ける" $ do
+        let items =
+                [ at 2 2026 9 18 (2 * 3600)
+                , at 1 2026 9 17 (2 * 3600)
+                ]
+        map ldDay (groupByDay items)
+            `shouldBe` [fromGregorian 2026 9 18, fromGregorian 2026 9 17]
+
+    it "入力順を保つ" $ do
+        let items =
+                [ at 2 2026 9 18 (2 * 3600)
+                , at 1 2026 9 18 0
+                ]
+        concatMap ldItems (groupByDay items) `shouldBe` items
+
+at :: Int -> Integer -> Int -> Int -> DiffTime -> LogItem
+at entryId year month day seconds =
+    LogItem
+        { liId = toSqlKey (fromIntegral entryId)
+        , liBody = Just "body"
+        , liReferenceId = Nothing
+        , liCreatedAt = UTCTime (fromGregorian year month day) seconds
+        , liDeleted = False
+        }
