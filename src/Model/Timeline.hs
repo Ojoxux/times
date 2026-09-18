@@ -78,7 +78,7 @@ groupByDay = map toGroup . NE.groupBy sameDay
         sameDay a b = jstDay (tiCreatedAt a) == jstDay (tiCreatedAt b)
         toGroup g = DayGroup (jstDay (tiCreatedAt (NE.head g))) (NE.toList g)
 
--- | 閲覧者がその絵文字を押しているか
+-- | 現在の利用者がその絵文字を押しているか
 reactedByMe :: Emoji -> [ReactionSummary] -> Bool
 reactedByMe e = any (\r -> rsEmoji r == e && rsReactedByMe r)
 
