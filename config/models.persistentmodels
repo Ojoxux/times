@@ -35,3 +35,12 @@ Reaction
     createdAt     UTCTime
     UniqueReaction postId userId emoji
     deriving Show Eq
+
+LogEntry
+    body          Text Maybe
+    referenceId   LogEntryId Maybe
+    createdAt     UTCTime
+    deleted       Bool
+    legacyPostId  PostId Maybe
+    UniqueLegacyPostId legacyPostId !force
+    deriving Show Eq
