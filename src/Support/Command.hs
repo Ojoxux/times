@@ -2,9 +2,9 @@
 
 {- | 入力欄の一行目をコマンドとして解釈する。
 
-  コマンドは許可リストで、`/<番号>`、`/date`、`/delete`、`/theme` の
-  4つだけ。それ以外の `/` 始まりは本文として扱う。`/srv/...` のような
-  パスをそのまま書けるようにするため。
+  コマンドは許可リストで、`/<番号>`、`/date`、`/delete`、`/theme`、
+  `/logout` の5つだけ。それ以外の `/` 始まりは本文として扱う。
+  `/srv/...` のようなパスをそのまま書けるようにするため。
 
   一行目が `//` で始まり、`/` を1つ外すとコマンドの形に一致する場合だけ、
   `/` を1つ外して本文にする。無条件に外すと `// TODO` の先頭が黙って
@@ -40,6 +40,8 @@ data Command
       ConfirmDelete Int64
     | -- | テーマを切り替える。Nothing は引数なし＝トグルを表す
       SetTheme (Maybe Theme)
+    | -- | ログアウトする
+      Logout
     deriving (Eq, Show)
 
 data CommandError
@@ -101,6 +103,7 @@ command raw = do
             | token == "date" = Just (navigate (T.strip argPart))
             | token == "delete" = Just (confirmDelete (T.strip argPart))
             | token == "theme" = Just (setTheme (T.strip argPart))
+            | token == "logout" = Just (Right Logout)
             | otherwise = Nothing
 
         -- 一行目の残りと二行目以降をつなぐ。内側の改行と空白は保つ。
