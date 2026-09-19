@@ -15,7 +15,7 @@ import Data.Kind (Type)
 import Import.NoFoundation
 import qualified Service.Allowlist as Allowlist
 import Support.GitHubProfile (GitHubProfile (..), parseGitHubProfile)
-import Support.Theme (defaultTheme, parseTheme, themeName, themeSessionKey)
+import Support.Theme (Theme, defaultTheme, parseTheme, themeName, themeSessionKey)
 import System.Environment (lookupEnv)
 
 -- NoImplicitPrelude のため ~ がスコープ外になる。
@@ -144,7 +144,7 @@ instance Yesod App where
 
         -- 表示テーマはセッションに置く。クライアント側で localStorage を
         -- 読む必要が無くなり、描画前のちらつき防止スクリプトを消せる。
-        theme <- maybe defaultTheme (fromMaybe defaultTheme . parseTheme) <$> lookupSession themeSessionKey
+        theme <- currentTheme
 
         -- ログイン画面はヘッダー（サイト名・テーマ切替・ログインリンク）を
         -- 出さない。未認証で到達できる画面は実質ここだけなので、判定は
@@ -378,6 +378,12 @@ instance HasHttpManager App where
 
 unsafeHandler :: App -> Handler a -> IO a
 unsafeHandler = Unsafe.fakeHandlerGetLogger appLogger
+
+-- | セッションに入っているテーマ。未設定・壊れた値は既定へ倒す。
+currentTheme :: Handler Theme
+currentTheme = do
+    stored <- lookupSession themeSessionKey
+    pure (fromMaybe defaultTheme (stored >>= parseTheme))
 
 -- Note: Some functionality previously present in the scaffolding has been
 -- moved to documentation in the Wiki. Following are some hopefully helpful
