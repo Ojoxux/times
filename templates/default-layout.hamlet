@@ -2,20 +2,6 @@ $# scaffold の Bootstrap 前提のマークアップは削除した。
 $# CSS を同梱していないので、クラス名だけ残しても意味を持たない。
 $# スタイルは style/base ブランチで自前の Lucius を書く。
 
-$# ログイン後のヘッダだけを出す。ログアウトはサイト名のメニューへ畳み、
-$# 常設の主要操作にしない。
-$maybe _ <- muser
-  <header .site-header>
-    <details .site-menu>
-      <summary .site-title>times_ojoxux
-      <div .site-menu-panel>
-        <a href=@{HomeR}>最新のログ
-        <form method=post action=@{AuthR LogoutR} .logout-form>
-          ^{csrfField}
-          <button type=submit .linklike>ログアウト
-
-    <time .site-clock #site-clock aria-label="現在の日本標準時">
-
 $# ログイン画面ではフラッシュをカードと同じ中央のまとまりに入れる。
 $# 通常どおりページ最上部に出すと、.login-page が1画面分の高さを持つせいで
 $# 「フラッシュ + 1画面」になり、カードを見ている位置からエラーが画面外へ出る。

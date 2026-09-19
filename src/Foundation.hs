@@ -51,8 +51,8 @@ data App = App
     }
 
 -- scaffold の MenuItem / MenuTypes は削除した。
--- Bootstrap の navbar を組み立てるための型で、自前のヘッダに置き換えた際に
--- 使わなくなった。ヘッダは templates/default-layout.hamlet で直接書く。
+-- Bootstrap の navbar を組み立てるための型で、自前のマークアップに
+-- 置き換えた際に使わなくなった。
 
 -- This is where we define all of the routes in our application. For a full
 -- explanation of the syntax, please see:
@@ -137,7 +137,6 @@ instance Yesod App where
     defaultLayout :: Widget -> Handler Html
     defaultLayout widget = do
         mmsg <- getMessage
-        muser <- maybeAuthPair
 
         -- htmx に渡す CSRF トークン。body に一度だけ置いて配下に継承させる。
         mtoken <- reqToken <$> getRequest
@@ -146,15 +145,17 @@ instance Yesod App where
         -- 読む必要が無くなり、描画前のちらつき防止スクリプトを消せる。
         theme <- currentTheme
 
-        -- ログイン画面はヘッダー（サイト名・テーマ切替・ログインリンク）を
-        -- 出さない。未認証で到達できる画面は実質ここだけなので、判定は
-        -- ルート一致だけで十分。
+        -- ログイン画面ではフラッシュの配置を変える。カードと同じ中央の
+        -- まとまりに入れるためで、通常どおりページ最上部に出すと
+        -- .login-page が1画面分の高さを持つせいで画面外に出てしまう。
+        -- 未認証で到達できる画面は実質ここだけなので、判定はルート一致で
+        -- 十分。
         mCurrentRoute <- getCurrentRoute
         let isLoginPage = mCurrentRoute == Just (AuthR LoginR)
 
         -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
         -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
-        -- どれも使わなくなったため。ヘッダは default-layout.hamlet で直接書く。
+        -- どれも使わなくなったため。
 
         -- default-layout が body の中身、default-layout-wrapper がページ全体。
         -- 分けているのは、最終的に hamletToRepHtml へ渡す値が Widget に
