@@ -13,4 +13,12 @@
       $else
         ^{logDaysWidget targetId days}
 
+    $maybe message <- timelineMessage
+      <div .log-line .system-line role=status>
+        <span .log-number aria-hidden=true>
+        <time .log-time data-session-time=true>--:--:--
+        <span .log-login>* system
+        <span .log-reference aria-hidden=true>
+        <span .log-body>#{message}
+
     ^{logComposer draft composerError}

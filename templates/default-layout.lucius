@@ -902,6 +902,12 @@ button.danger:hover { color: var(--danger); }
     animation: target-log 2.8s ease-out both;
 }
 
+.system-line {
+    color: var(--muted);
+}
+.system-line .log-login { color: var(--accent); }
+.system-line .log-body { color: var(--muted); }
+
 @keyframes target-log {
     0%, 30% { background: var(--accent-weak); }
     100% { background: transparent; }
