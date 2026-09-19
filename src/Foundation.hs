@@ -143,9 +143,7 @@ instance Yesod App where
 
         -- ログイン画面はヘッダー（サイト名・テーマ切替・ログインリンク）を
         -- 出さない。未認証で到達できる画面は実質ここだけなので、判定は
-        -- ルート一致だけで十分。テーマもヘッダーのトグルが無くなる分、
-        -- data-theme を適用せず OS 設定にそのまま従わせる
-        -- （default-layout-wrapper.hamlet 側で isLoginPage を見て制御）。
+        -- ルート一致だけで十分。
         mCurrentRoute <- getCurrentRoute
         let isLoginPage = mCurrentRoute == Just (AuthR LoginR)
 
