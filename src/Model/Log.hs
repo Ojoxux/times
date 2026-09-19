@@ -6,7 +6,6 @@
 module Model.Log
     ( LogItem (..)
     , LogDay (..)
-    , LogPage (..)
     , groupByDay
     ) where
 
@@ -28,12 +27,6 @@ data LogItem = LogItem
 data LogDay = LogDay
     { ldDay :: Day
     , ldItems :: [LogItem]
-    }
-    deriving (Eq, Show)
-
-data LogPage = LogPage
-    { lpDays :: [LogDay]
-    , lpNextCursor :: Maybe Day
     }
     deriving (Eq, Show)
 

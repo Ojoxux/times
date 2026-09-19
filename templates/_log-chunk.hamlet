@@ -1,8 +1,0 @@
-^{logDaysWidget page}
-
-$maybe cursor <- lpNextCursor page
-  <button .load-more
-          hx-get=@?{(HomeR, [("before", toPathPiece cursor)])}
-          hx-target="this"
-          hx-swap="outerHTML">
-    もっと読む
