@@ -120,6 +120,30 @@
     form.requestSubmit();
   });
 
+  // Enter で送信、Shift+Enter で改行。
+  //
+  // スマートフォンには Shift が無いので、粗いポインタの環境では
+  // 割り当てない。割り当てると複数行が書けなくなる。送信は「投稿」
+  // ボタンで行う。判定を外してもボタンは常に効くので、最悪でも
+  // 「少し不便」で止まる。
+  //
+  // 判定はイベントのたびに行う。読み込み時に一度だけ見ると、
+  // 入力手段が変わった後も古い判定を使い続ける。
+  document.addEventListener("keydown", function (e) {
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    if (e.key !== "Enter") return;
+    if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+    // IME の変換確定の Enter を送信に使わない。
+    // keyCode 229 は isComposing を出さない環境向けの保険。
+    if (e.isComposing || e.keyCode === 229) return;
+    const input = e.target.closest(".composer-input");
+    if (!input) return;
+    const form = input.closest(".composer");
+    if (!form) return;
+    e.preventDefault();
+    form.requestSubmit();
+  });
+
   // / でtextareaにフォーカスがいく
   document.addEventListener("keydown", function (e) {
     if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -133,6 +157,14 @@
     if (!input) return;
     input.focus();
     e.preventDefault();
+
+    // コマンドを書き始められるよう、空のときは "/" を残す。
+    // 先頭が "/" でないとサーバーはコマンドとして解釈しないので、
+    // 入れないと "/" を2回押すことになる。
+    if (input.value === "") {
+      input.value = "/";
+      input.setSelectionRange(1, 1);
+    }
   });
 
   // escを押したらtextareaからフォーカスを外す
