@@ -4,6 +4,7 @@ module Support.CommandSpec (spec) where
 
 import Data.Time (fromGregorian)
 import Support.Command
+import Support.Theme (Theme (..))
 import Test.Hspec
 
 spec :: Spec
@@ -46,6 +47,9 @@ spec = describe "Support.Command" $ do
 
         it "参照もエスケープできる" $
             parseInput "//136 本文" `shouldBe` Right (Append "/136 本文" Nothing)
+
+        it "theme もエスケープできる" $
+            parseInput "//theme" `shouldBe` Right (Append "/theme" Nothing)
 
         it "妥当でなくてもコマンドの形ならエスケープする" $
             parseInput "//date こわれた日付"
@@ -90,6 +94,19 @@ spec = describe "Support.Command" $ do
 
         it "引数が無ければ拒否する" $
             parseInput "/delete" `shouldBe` Left InvalidNumber
+
+    describe "テーマ" $ do
+        it "引数が無ければトグルする" $
+            parseInput "/theme" `shouldBe` Right (SetTheme Nothing)
+
+        it "dark を指定できる" $
+            parseInput "/theme dark" `shouldBe` Right (SetTheme (Just Dark))
+
+        it "light を指定できる" $
+            parseInput "/theme light" `shouldBe` Right (SetTheme (Just Light))
+
+        it "未知のテーマ名を拒否する" $
+            parseInput "/theme sepia" `shouldBe` Left InvalidTheme
 
     describe "空入力" $ do
         it "空文字を拒否する" $
