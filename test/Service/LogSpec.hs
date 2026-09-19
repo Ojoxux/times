@@ -3,7 +3,7 @@
 module Service.LogSpec (spec) where
 
 import Data.Maybe (isNothing)
-import Data.Time (UTCTime (..), fromGregorian)
+import Data.Time (UTCTime (..), addUTCTime, fromGregorian)
 import Database.Persist.Sql
 import Model.Log
 import Model.Schema
@@ -15,7 +15,7 @@ import Test.Hspec
 spec :: Spec
 spec = describe "Service.Log" $ do
     let jstNoon year month day = UTCTime (fromGregorian year month day) (3 * 3600)
-        flat = concatMap ldItems . lpDays
+        flat = concatMap ldItems
 
     describe "create" $ do
         it "LogEntry だけを作る" $ withTestPool $ \pool -> do
@@ -51,54 +51,74 @@ spec = describe "Service.Log" $ do
             stored <- runSqlPool (get entryId) pool
             (logEntryReferenceId =<< stored) `shouldBe` Just target
 
-    describe "timeline" $ do
-        it "LogEntry を新しい順に返す" $ withTestPool $ \pool -> do
-            _ <- seedLogEntryAt pool (Just "first") Nothing (jstNoon 2026 9 17) False
-            _ <- seedLogEntryAt pool (Just "second") Nothing (jstNoon 2026 9 18) False
+    describe "recent" $ do
+        it "古い順に返す" $ withTestPool $ \pool -> do
+            first <- Log.create pool "1件目" Nothing
+            second <- Log.create pool "2件目" Nothing
+            third <- Log.create pool "3件目" Nothing
 
-            page <- Log.timeline pool Nothing 20
-            map liBody (flat page) `shouldBe` [Just "second", Just "first"]
+            days <- Log.recent pool 10
+            map liId (flat days) `shouldBe` [first, second, third]
 
-        it "参照付きログも独立した一件として返す" $ withTestPool $ \pool -> do
-            target <- seedLogEntryAt pool (Just "target") Nothing (jstNoon 2026 9 17) False
-            referenced <- seedLogEntryAt pool (Just "continued") (Just target) (jstNoon 2026 9 18) False
+        it "件数を超える場合は新しい方を残して古い順に返す" $ withTestPool $ \pool -> do
+            _ <- Log.create pool "1件目" Nothing
+            second <- Log.create pool "2件目" Nothing
+            third <- Log.create pool "3件目" Nothing
 
-            page <- Log.timeline pool Nothing 20
-            map liId (flat page) `shouldBe` [referenced, target]
-            map liReferenceId (flat page) `shouldBe` [Just target, Nothing]
+            days <- Log.recent pool 2
+            map liId (flat days) `shouldBe` [second, third]
 
-        it "削除済みログを本文なしで返す" $ withTestPool $ \pool -> do
-            _ <- seedLogEntryAt pool Nothing Nothing (jstNoon 2026 9 18) True
+        it "投稿が無ければ空を返す" $ withTestPool $ \pool -> do
+            days <- Log.recent pool 10
+            days `shouldBe` []
 
-            page <- Log.timeline pool Nothing 20
-            map (\item -> (liBody item, liDeleted item)) (flat page)
-                `shouldBe` [(Nothing, True)]
+        -- created_at は ISO8601 の文字列として保存され、末尾の 0 が削られて
+        -- 桁数が変わる。SQLite は文字列として比較するので ".8Z" は ".80001Z"
+        -- より後ろに来る。created_at で並べると、先に作った方が後ろに回る。
+        -- 投稿番号で並べていることを、その状況を作って確かめる。
+        it "秒未満で並んだ2件を投稿番号の順で返す" $ withTestPool $ \pool -> do
+            let base = UTCTime (fromGregorian 2026 9 18) (3 * 3600)
+            earlier <- seedLogEntryAt pool (Just "先") Nothing (addUTCTime 0.8 base) False
+            later <- seedLogEntryAt pool (Just "後") Nothing (addUTCTime 0.80001 base) False
 
-        it "最も古い日を件数の途中で切らない" $ withTestPool $ \pool -> do
-            _ <- seedLogEntryAt pool (Just "one") Nothing (jstNoon 2026 9 18) False
-            _ <- seedLogEntryAt pool (Just "two") Nothing (jstNoon 2026 9 18) False
-            _ <- seedLogEntryAt pool (Just "three") Nothing (jstNoon 2026 9 18) False
+            days <- Log.recent pool 10
+            map liId (flat days) `shouldBe` [earlier, later]
 
-            page <- Log.timeline pool Nothing 2
-            length (flat page) `shouldBe` 3
+        it "JST の日ごとにまとめる" $ withTestPool $ \pool -> do
+            userId <- seedUser pool 1 "me"
+            _ <- seedPostAt pool userId "旧" (jstNoon 2026 9 17)
+            older <- seedLogEntryAt pool (Just "前日") Nothing (jstNoon 2026 9 17) False
+            newer <- seedLogEntryAt pool (Just "当日") Nothing (jstNoon 2026 9 18) False
 
-    describe "today" $ do
-        it "指定した日以降だけを返す" $ withTestPool $ \pool -> do
-            _ <- seedLogEntryAt pool (Just "today") Nothing (jstNoon 2026 9 18) False
-            _ <- seedLogEntryAt pool (Just "old") Nothing (jstNoon 2026 9 17) False
-
-            page <- Log.today pool (fromGregorian 2026 9 18)
-            map liBody (flat page) `shouldBe` [Just "today"]
-            lpNextCursor page `shouldBe` Just (fromGregorian 2026 9 18)
+            days <- Log.recent pool 10
+            map ldDay days `shouldBe` [fromGregorian 2026 9 17, fromGregorian 2026 9 18]
+            map liId (flat days) `shouldBe` [older, newer]
 
     describe "onDay" $ do
-        it "指定した日だけを返す" $ withTestPool $ \pool -> do
-            _ <- seedLogEntryAt pool (Just "new") Nothing (jstNoon 2026 9 19) False
-            _ <- seedLogEntryAt pool (Just "wanted") Nothing (jstNoon 2026 9 18) False
-            _ <- seedLogEntryAt pool (Just "old") Nothing (jstNoon 2026 9 17) False
+        it "その日だけを古い順に返す" $ withTestPool $ \pool -> do
+            _ <- seedLogEntryAt pool (Just "前日") Nothing (jstNoon 2026 9 17) False
+            morning <- seedLogEntryAt pool (Just "朝") Nothing (jstNoon 2026 9 18) False
+            night <- seedLogEntryAt pool (Just "夜") Nothing (jstNoon 2026 9 18) False
+            _ <- seedLogEntryAt pool (Just "翌日") Nothing (jstNoon 2026 9 19) False
 
-            page <- Log.onDay pool (fromGregorian 2026 9 18)
-            map liBody (flat page) `shouldBe` [Just "wanted"]
+            days <- Log.onDay pool (fromGregorian 2026 9 18)
+            map liId (flat days) `shouldBe` [morning, night]
+
+        it "投稿の無い日は空を返す" $ withTestPool $ \pool -> do
+            _ <- seedLogEntryAt pool (Just "別の日") Nothing (jstNoon 2026 9 17) False
+
+            days <- Log.onDay pool (fromGregorian 2026 9 18)
+            days `shouldBe` []
+
+        -- recent と同じ理由。日の絞り込みは created_at のままなので、
+        -- 絞り込みと並び順で別の列を使っていることを合わせて確かめる。
+        it "秒未満で並んだ2件を投稿番号の順で返す" $ withTestPool $ \pool -> do
+            let base = UTCTime (fromGregorian 2026 9 18) (3 * 3600)
+            earlier <- seedLogEntryAt pool (Just "先") Nothing (addUTCTime 0.8 base) False
+            later <- seedLogEntryAt pool (Just "後") Nothing (addUTCTime 0.80001 base) False
+
+            days <- Log.onDay pool (fromGregorian 2026 9 18)
+            map liId (flat days) `shouldBe` [earlier, later]
 
     describe "find" $ do
         it "1件を返す" $ withTestPool $ \pool -> do
@@ -125,13 +145,13 @@ spec = describe "Service.Log" $ do
         it "番号と時刻と参照先を残す" $ withTestPool $ \pool -> do
             target <- Log.create pool "元の投稿" Nothing
             entryId <- Log.create pool "消される本文" (Just target)
-            before <- runSqlPool (get entryId) pool
+            beforeErase <- runSqlPool (get entryId) pool
 
             _ <- Log.erase pool entryId
 
             stored <- runSqlPool (get entryId) pool
             (logEntryReferenceId =<< stored) `shouldBe` Just target
-            (logEntryCreatedAt <$> stored) `shouldBe` (logEntryCreatedAt <$> before)
+            (logEntryCreatedAt <$> stored) `shouldBe` (logEntryCreatedAt <$> beforeErase)
 
         it "既に削除済みでも True を返す" $ withTestPool $ \pool -> do
             entryId <- Log.create pool "本文" Nothing
