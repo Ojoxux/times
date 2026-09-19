@@ -834,6 +834,12 @@ a:hover { color: var(--accent); }
     background: var(--muted-bg);
 }
 
+.composer-error {
+    padding: 0 1rem .625rem;
+    color: var(--danger);
+    font-size: var(--text-sm);
+}
+
 /* ヒントを左端、ボタンを右端にまとめる。space-between だと
    ボタンが2つ（キャンセルと保存）になったときに均等に散らばる。 */
 .composer-footer {
