@@ -904,3 +904,24 @@ button.danger:hover { color: var(--danger); }
     font-size: var(--text-md);
     font-weight: 500;
 }
+
+/* 削除の確認 */
+
+.delete-title {
+    margin-bottom: .5rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+}
+
+.delete-warning {
+    margin-bottom: 1rem;
+    color: var(--danger);
+    font-size: var(--text-sm);
+}
+
+.delete-form { margin-top: 1rem; }
+
+button.danger-confirm {
+    background: var(--danger);
+    color: var(--bg);
+}
