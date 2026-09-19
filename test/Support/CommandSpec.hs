@@ -51,6 +51,9 @@ spec = describe "Support.Command" $ do
         it "theme もエスケープできる" $
             parseInput "//theme" `shouldBe` Right (Append "/theme" Nothing)
 
+        it "logout もエスケープできる" $
+            parseInput "//logout" `shouldBe` Right (Append "/logout" Nothing)
+
         it "妥当でなくてもコマンドの形ならエスケープする" $
             parseInput "//date こわれた日付"
                 `shouldBe` Right (Append "/date こわれた日付" Nothing)
@@ -107,6 +110,10 @@ spec = describe "Support.Command" $ do
 
         it "未知のテーマ名を拒否する" $
             parseInput "/theme sepia" `shouldBe` Left InvalidTheme
+
+    describe "ログアウト" $ do
+        it "コマンドを返す" $
+            parseInput "/logout" `shouldBe` Right Logout
 
     describe "空入力" $ do
         it "空文字を拒否する" $

@@ -107,6 +107,12 @@ postHomeR = do
             let next = fromMaybe (toggleTheme current) mt
             setSession themeSessionKey (themeName next)
             redirect HomeR
+        Right Logout ->
+            -- clearCreds はログインセッション（credsKey）だけを消す。
+            -- テーマなど他のセッション値は残るので、失われるのはログインだけ。
+            -- clearCreds は必ず例外でリダイレクトして抜けるため後続には
+            -- 来ないが、型を Handler Html に合わせるため redirect を続ける。
+            clearCreds True >> redirect HomeR
         Right (ConfirmDelete n) -> do
             let entryId = toSqlKey n
             found <- liftIO (Log.find pool entryId)
