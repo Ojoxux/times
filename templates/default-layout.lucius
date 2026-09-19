@@ -136,9 +136,9 @@ a:hover { color: var(--accent); }
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    /* .shell と同じ幅・同じ左右余白。揃えないとサイト名がサイドバーの
-       真上に来ない。スレッド表示と管理画面では中身（52rem）より
-       ヘッダの罫線が広くなるが、揃えることを優先した。 */
+    /* .shell と同じ幅・同じ左右余白。揃えないとサイト名が本文の
+       真上に来ない。本文（52rem）よりヘッダの罫線が広くなるが、
+       左端を揃えることを優先した。 */
     max-width: 71.5rem;
     margin: 0 auto;
     padding: 1rem 1.5rem;
@@ -310,24 +310,24 @@ a:hover { color: var(--accent); }
     padding: 1.5rem 1rem 6rem;
 }
 
-/* サイドバーと本文を横に並べる。
-   幅と左右余白を .site-header と揃えてあるので、ヘッダの左端と
-   サイドバーの左端が一致する。box-sizing が border-box なので、
-   71.5rem - 1.5rem * 2 = 68.5rem が中身の幅になり、
-   本文カラムは 68.5 - 14 - 2.5 = 52rem で従来と変わらない。
-   この2つの値は連動する。片方だけ変えるとヘッダと本文がずれる。
-   minmax(0, 1fr) と min-width: 0 は、長いコードブロックが本文に入っても
-   グリッドの列が押し広げられないようにするため。 */
+/* 外枠の幅と左右余白を .site-header と揃えてある。ヘッダの左端と
+   本文の左端が一致する。この2つの値は連動する。片方だけ変えると
+   ヘッダと本文がずれる。
+
+   サイドバーを廃止したので1カラム。grid のままにすると、子が1つでも
+   自動配置で最初の列に入るため、列を明示しないと幅が壊れる。 */
 .shell {
-    display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
-    gap: 2.5rem;
     max-width: 71.5rem;
     margin: 0 auto;
     padding: 1.5rem 1.5rem 6rem;
 }
 
-.timeline { min-width: 0; }
+/* 本文の幅はサイドバーがあった頃と同じ 52rem に保つ。
+   外枠いっぱいに広げると1行が長くなりすぎて読みにくい。 */
+.timeline {
+    min-width: 0;
+    max-width: 52rem;
+}
 
 .back {
     display: inline-block;
@@ -450,16 +450,6 @@ a:hover { color: var(--accent); }
     padding: 0 0 0 1.25rem;
     display: flex;
     flex-direction: column;
-}
-
-/* 狭い画面では 14rem + 52rem を横に並べる余裕が無い。
-   サイドバーを本文の上に畳む。position: static にするので、
-   日付セパレータの sticky と交差しない。 */
-@media (max-width: 60rem) {
-    .shell {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1.25rem;
-    }
 }
 
 /* 日付セパレータ */
