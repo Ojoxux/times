@@ -46,11 +46,21 @@ data CommandError
     deriving (Eq, Show)
 
 parseInput :: Text -> Either CommandError Command
-parseInput raw = case unescape raw of
+parseInput input = case unescape raw of
     Just escaped -> plain escaped
     Nothing -> case command raw of
         Just result -> result
         Nothing -> plain raw
+    where
+        raw = normalizeLineEndings input
+
+{- | ブラウザの textarea は改行を CRLF にそろえて送ってくる
+  （HTML の application/x-www-form-urlencoded シリアライズの仕様）。
+  そろえないと一行目の末尾に "\r" が残り、"/136\r" のような
+  トークンが数字判定にも通らずコマンドとして認識されない。
+-}
+normalizeLineEndings :: Text -> Text
+normalizeLineEndings = T.replace "\r" "\n" . T.replace "\r\n" "\n"
 
 {- | 一行目が "//" で始まり、"/" を1つ外すとコマンドの形に一致するなら、
   外した後の入力全体を返す。妥当かどうかは問わない。
