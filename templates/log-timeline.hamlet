@@ -3,10 +3,10 @@
     $maybe d <- date
       <a .back href=@{HomeR}>← 最新に戻る
 
-      <h1 .day-heading>#{formatDay d}
-
+      $# 日付は _log-days の .day-separator が出す。ここで見出しを足すと
+      $# 同じ日付が2回出る。0件のときだけ、どの日を見ているかを空の案内に含める。
       $if null days
-        <p .empty>この日の投稿はありません。
+        <p .empty>#{formatDay d} の投稿はありません。
       $else
         ^{logDaysWidget days}
     $nothing
