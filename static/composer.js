@@ -188,13 +188,17 @@
       hourCycle: "h23",
     });
 
-    const updateClock = function () {
-      const now = new Date();
-      const parts = Object.fromEntries(
-        formatter.formatToParts(now).map(function (part) {
+    const partsFor = function (date) {
+      return Object.fromEntries(
+        formatter.formatToParts(date).map(function (part) {
           return [part.type, part.value];
         }),
       );
+    };
+
+    const updateClock = function () {
+      const now = new Date();
+      const parts = partsFor(now);
       clock.textContent =
         parts.weekday +
         " " +
@@ -215,6 +219,15 @@
 
     updateClock();
     window.setInterval(updateClock, 1000);
+
+    // 認証成功の system 行は、ページを開いた時刻をログ時刻として固定する。
+    const sessionTime = document.querySelector("[data-session-time]");
+    if (sessionTime) {
+      const now = new Date();
+      const parts = partsFor(now);
+      sessionTime.textContent = parts.hour + ":" + parts.minute + ":" + parts.second;
+      sessionTime.dateTime = now.toISOString();
+    }
   }
 
   // /log/:id は data 属性、投稿直後の /#log-id は :target で対象を示す。

@@ -71,7 +71,10 @@ getLogR entryId = do
   失敗時はリダイレクトしない。リダイレクトすると書いた本文が失われる。
 -}
 timelinePage :: Maybe Day -> Maybe LogEntryId -> [LogDay] -> Text -> Maybe Text -> Handler Html
-timelinePage date targetId days draft composerError =
+timelinePage date targetId days draft composerError = do
+    -- 認証成功のフラッシュは、画面上部の通知ではなくログ末尾の system 行にする。
+    -- getMessage は読み出すと消えるため、defaultLayout 側では重複表示されない。
+    timelineMessage <- getMessage
     defaultLayout $ do
         setTitle "times_ojoxux"
         $(widgetFile "log-timeline")
