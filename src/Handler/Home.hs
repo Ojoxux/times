@@ -13,7 +13,7 @@ import Handler.LogWidgets (formatDay, formatEntryId, logComposer, logDaysWidget,
 import Import
 import Model.Log (LogDay, LogItem (..))
 import qualified Service.Log as Log
-import Support.Command (Command (..), CommandError (..), parseInput)
+import Support.Command (Command (..), CommandError (..), commandHelp, parseInput)
 import Support.Theme (themeName, themeSessionKey, toggleTheme)
 import Support.Time (jstDay)
 
@@ -115,6 +115,9 @@ postHomeR = do
             -- clearCreds は必ず例外でリダイレクトして抜けるため後続には
             -- 来ないが、型を Handler Html に合わせるため redirect を続ける。
             clearCreds True >> redirect HomeR
+        Right Help -> do
+            setMessage (toHtml commandHelp)
+            redirect HomeR
         Right (ConfirmDelete n) -> do
             let entryId = toSqlKey n
             found <- liftIO (Log.find pool entryId)

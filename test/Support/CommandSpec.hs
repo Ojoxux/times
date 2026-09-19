@@ -115,6 +115,10 @@ spec = describe "Support.Command" $ do
         it "コマンドを返す" $
             parseInput "/logout" `shouldBe` Right Logout
 
+    describe "ヘルプ" $ do
+        it "コマンドを返す" $
+            parseInput "/help" `shouldBe` Right Help
+
     describe "空入力" $ do
         it "空文字を拒否する" $
             parseInput "" `shouldBe` Left EmptyBody
