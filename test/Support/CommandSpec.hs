@@ -97,3 +97,22 @@ spec = describe "Support.Command" $ do
 
         it "空白だけを拒否する" $
             parseInput "   \n  " `shouldBe` Left EmptyBody
+
+    describe "CRLF" $ do
+        it "二行目以降がある参照を CRLF でも解釈する" $
+            parseInput "/136 Workersでも動いた\r\nただし起動に時間がかかる"
+                `shouldBe` Right (Append "Workersでも動いた\nただし起動に時間がかかる" (Just 136))
+
+        it "本文が二行目から始まる参照を CRLF でも解釈する" $
+            parseInput "/136\r\n本文" `shouldBe` Right (Append "本文" (Just 136))
+
+        it "CRLF の日付移動を解釈する" $
+            parseInput "/date 2026-09-18\r\n"
+                `shouldBe` Right (Navigate (fromGregorian 2026 9 18))
+
+        it "本文の CRLF を LF へそろえる" $
+            parseInput "一行目\r\n二行目" `shouldBe` Right (Append "一行目\n二行目" Nothing)
+
+        it "エスケープを CRLF でも判定する" $
+            parseInput "//date 2026-09-18\r\nメモ"
+                `shouldBe` Right (Append "/date 2026-09-18\nメモ" Nothing)
