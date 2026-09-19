@@ -14,7 +14,7 @@ import Import
 import Model.Log (LogDay, LogItem (..))
 import qualified Service.Log as Log
 import Support.Command (Command (..), CommandError (..), parseInput)
-import Support.Theme (defaultTheme, parseTheme, themeName, themeSessionKey, toggleTheme)
+import Support.Theme (themeName, themeSessionKey, toggleTheme)
 import Support.Time (jstDay)
 
 {- | 初期画面で取る件数。
@@ -103,7 +103,7 @@ postHomeR = do
         Right (Navigate day) ->
             redirect ((HomeR, [("date", toPathPiece day)]) :: (Route App, [(Text, Text)]))
         Right (SetTheme mt) -> do
-            current <- maybe defaultTheme (fromMaybe defaultTheme . parseTheme) <$> lookupSession themeSessionKey
+            current <- currentTheme
             let next = fromMaybe (toggleTheme current) mt
             setSession themeSessionKey (themeName next)
             redirect HomeR
