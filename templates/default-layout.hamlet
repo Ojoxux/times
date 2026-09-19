@@ -46,6 +46,9 @@ $if isLoginPage
       <div .flash .flash-login>#{msg}
     ^{widget}
 $else
+  $# ログ画面では Handler.Home が認証成功のメッセージを先に取り出し、
+  $# timeline 内の system 行として描画する。その他の画面のメッセージは
+  $# 従来どおりここへ出す。
   $maybe msg <- mmsg
     <div .flash>#{msg}
 
