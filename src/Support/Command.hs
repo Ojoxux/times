@@ -34,8 +34,8 @@ import Text.Read (readMaybe)
 data Command
     = -- | 本文と、あれば参照先の番号
       Append Text (Maybe Int64)
-    | -- | 指定した JST の日へ移動する
-      Navigate Day
+    | -- | 指定した JST の日へ移動する。Nothing は引数なし＝最新へ戻る
+      Navigate (Maybe Day)
     | -- | 削除の確認を出す
       ConfirmDelete Int64
     | -- | テーマを切り替える。Nothing は引数なし＝トグルを表す
@@ -115,9 +115,11 @@ command raw = do
                 Nothing -> Left InvalidNumber
                 Just n -> Right (Append body (Just n))
 
-        navigate arg = case iso8601ParseM (T.unpack arg) of
-            Nothing -> Left InvalidDate
-            Just day -> Right (Navigate day)
+        navigate arg
+            | T.null arg = Right (Navigate Nothing)
+            | otherwise = case iso8601ParseM (T.unpack arg) of
+                Nothing -> Left InvalidDate
+                Just day -> Right (Navigate (Just day))
 
         confirmDelete arg = case number arg of
             Nothing -> Left InvalidNumber
