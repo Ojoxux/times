@@ -41,6 +41,7 @@ library
       Model.Schema
       Settings
       Settings.StaticFiles
+      Support.Command
       Support.Emoji
       Support.GitHubProfile
       Support.Markdown
@@ -177,6 +178,7 @@ test-suite times-ojoxux-test
       Model.LogSpec
       Model.SchemaSpec
       Model.TimelineSpec
+      Support.CommandSpec
       Support.EmojiSpec
       Support.GitHubProfileSpec
       Support.MarkdownSpec
