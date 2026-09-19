@@ -732,23 +732,29 @@ button.danger:hover { color: var(--danger); }
 .day-group { min-width: 0; }
 
 .day-change {
-    margin: .5rem 0 .25rem 4.5rem;
+    /* 時刻の列の頭に合わせる。番号の列（3em）と列間（.5em）の合計。 */
+    margin: .5rem 0 .25rem 3.5em;
     color: var(--subtle);
     font-family: var(--font-mono);
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     line-height: 1.2;
     white-space: nowrap;
 }
 
+/* メタデータの4列は em で持つ。rem だとルートの 16px に固定されるため、
+   行の文字サイズを上げたときに時刻や名前が列から溢れて切れる。
+   Saitamaar は半角が 0.5em の等幅なので、文字数から必要な幅が決まる
+   （番号 6文字、時刻 8文字、名前 10文字、参照先 10文字ぶん）。 */
 .log-line {
     display: grid;
-    grid-template-columns: 4rem 4.75rem 5.25rem 5.25rem minmax(0, 1fr);
+    grid-template-columns: 3em 4em 5em 5em minmax(0, 1fr);
     align-items: start;
-    column-gap: .5rem;
+    column-gap: .5em;
     min-width: 0;
     padding: 0 .375rem;
     border-radius: var(--radius-sm);
-    font-size: var(--text-md);
+    /* font-size は指定しない。画面がログだけになったので body の 17px を
+       そのまま継承させる。入力欄（font: inherit）とも字の大きさがそろう。 */
     /* 端末と同じ詰まり具合にする。AA は行間が空くと崩れて見えるので、
        Saitamaar の想定に近い 1.2 まで落とす。 */
     line-height: 1.2;
