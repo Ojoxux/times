@@ -47,7 +47,8 @@
     --text-sm: .875rem;    /* 14px */
     --text-md: .9375rem;   /* 15px */
     --text-lg: 1rem;       /* 16px */
-    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font: "Saitamaar", "MS PGothic", monospace;
+    --font-mono: var(--font);
 
     color-scheme: light;
 }
@@ -97,10 +98,8 @@
 body {
     background: var(--bg);
     color: var(--prose);
-    /* M PLUS 2 は英数字・日本語の両方をカバーするため、
-     * 別フォントへのフォールバックは不要。同梱しているため OS による差が出ない。 */
-    font-family: "M PLUS 2", -apple-system, BlinkMacSystemFont,
-                 "Hiragino Sans", sans-serif;
+    /* 日本語AAと通常文の字幅を同じ規則で扱うため、全体を Saitamaar に統一する。 */
+    font-family: var(--font);
     font-size: 17px;
     line-height: 1.75;
     margin: 0;
@@ -572,9 +571,7 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius-sm);
     padding: .125rem .3rem;
     font-size: .875em;
-    /* IBM Plex Mono は同梱しているので OS による差が出ない。ただし日本語を
-     * 持たないため、コード中の日本語は本文の M PLUS 2 に落ちる。 */
-    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono);
 }
 
 .post-body pre code {
