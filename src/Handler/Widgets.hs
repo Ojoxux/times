@@ -38,7 +38,7 @@ import Model.Archive
 import Model.Reaction (ReactionSummary (..))
 import Model.Timeline (DayGroup (..), TimelineItem (..), TimelinePage (..))
 import Support.Emoji (Emoji, emojiText)
-import Support.Markdown (renderMarkdown)
+import Support.PlainText (renderPlainText)
 import Support.Time (jst)
 
 {- | htmx の hx-vals に渡す JSON。

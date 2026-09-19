@@ -6,16 +6,14 @@
 module Handler.Preview where
 
 import Import
-import Support.Markdown (renderMarkdown)
+import Support.PlainText (renderPlainText)
 
-{- | 入力中の Markdown を描画して HTML 断片を返す。
+{- | 入力中のプレーンテキストを描画して HTML 断片を返す。
 
-  本番の表示と同じ Support.Markdown を通すので、プレビューと投稿後の
-  見た目が必ず一致する。クライアント側に Markdown 実装を置くと、
-  サニタイズ結果がずれて「プレビューでは見えたのに投稿すると消える」
-  といった食い違いが起きる。
+  本番の表示と同じ Support.PlainText を通すので、プレビューと投稿後の
+  見た目が必ず一致する。
 -}
 postPreviewR :: Handler Html
 postPreviewR = do
     body <- runInputPost (ireq textField "body")
-    pure (renderMarkdown body)
+    pure (renderPlainText body)

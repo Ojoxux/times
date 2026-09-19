@@ -15,7 +15,7 @@
       <em>削除された投稿です
   $else
     <div .post-body>
-      #{renderMarkdown (tiBody item)}
+      #{renderPlainText (tiBody item)}
 
     ^{reactionsWidget (tiPostId item) (tiReactions item)}
 
