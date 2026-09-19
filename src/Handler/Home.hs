@@ -85,5 +85,5 @@ postHomeR = do
     when (null trimmed) (redirect HomeR)
 
     pool <- getsYesod appConnPool
-    _ <- liftIO (Log.create pool trimmed)
+    _ <- liftIO (Log.create pool trimmed Nothing)
     redirect HomeR
