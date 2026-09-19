@@ -3,7 +3,7 @@
 module Service.LogSpec (spec) where
 
 import Data.Maybe (isNothing)
-import Data.Time (UTCTime (..), fromGregorian)
+import Data.Time (UTCTime (..), addUTCTime, fromGregorian)
 import Database.Persist.Sql
 import Model.Log
 import Model.Schema
@@ -72,6 +72,18 @@ spec = describe "Service.Log" $ do
             days <- Log.recent pool 10
             days `shouldBe` []
 
+        -- created_at は ISO8601 の文字列として保存され、末尾の 0 が削られて
+        -- 桁数が変わる。SQLite は文字列として比較するので ".8Z" は ".80001Z"
+        -- より後ろに来る。created_at で並べると、先に作った方が後ろに回る。
+        -- 投稿番号で並べていることを、その状況を作って確かめる。
+        it "秒未満で並んだ2件を投稿番号の順で返す" $ withTestPool $ \pool -> do
+            let base = UTCTime (fromGregorian 2026 9 18) (3 * 3600)
+            earlier <- seedLogEntryAt pool (Just "先") Nothing (addUTCTime 0.8 base) False
+            later <- seedLogEntryAt pool (Just "後") Nothing (addUTCTime 0.80001 base) False
+
+            days <- Log.recent pool 10
+            map liId (flat days) `shouldBe` [earlier, later]
+
         it "JST の日ごとにまとめる" $ withTestPool $ \pool -> do
             userId <- seedUser pool 1 "me"
             _ <- seedPostAt pool userId "旧" (jstNoon 2026 9 17)
@@ -97,6 +109,16 @@ spec = describe "Service.Log" $ do
 
             days <- Log.onDay pool (fromGregorian 2026 9 18)
             days `shouldBe` []
+
+        -- recent と同じ理由。日の絞り込みは created_at のままなので、
+        -- 絞り込みと並び順で別の列を使っていることを合わせて確かめる。
+        it "秒未満で並んだ2件を投稿番号の順で返す" $ withTestPool $ \pool -> do
+            let base = UTCTime (fromGregorian 2026 9 18) (3 * 3600)
+            earlier <- seedLogEntryAt pool (Just "先") Nothing (addUTCTime 0.8 base) False
+            later <- seedLogEntryAt pool (Just "後") Nothing (addUTCTime 0.80001 base) False
+
+            days <- Log.onDay pool (fromGregorian 2026 9 18)
+            map liId (flat days) `shouldBe` [earlier, later]
 
     describe "find" $ do
         it "1件を返す" $ withTestPool $ \pool -> do
