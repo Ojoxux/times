@@ -3,7 +3,7 @@
 {- | 入力欄の一行目をコマンドとして解釈する。
 
   コマンドは許可リストで、`/<番号>`、`/date`、`/delete`、`/theme`、
-  `/logout` の5つだけ。それ以外の `/` 始まりは本文として扱う。
+  `/logout`、`/help` の6つだけ。それ以外の `/` 始まりは本文として扱う。
   `/srv/...` のようなパスをそのまま書けるようにするため。
 
   一行目が `//` で始まり、`/` を1つ外すとコマンドの形に一致する場合だけ、
@@ -20,6 +20,7 @@ module Support.Command
     ( Command (..)
     , CommandError (..)
     , parseInput
+    , commandHelp
     ) where
 
 import Data.Char (isDigit)
@@ -42,6 +43,8 @@ data Command
       SetTheme (Maybe Theme)
     | -- | ログアウトする
       Logout
+    | -- | コマンドの一覧を出す
+      Help
     deriving (Eq, Show)
 
 data CommandError
@@ -104,6 +107,7 @@ command raw = do
             | token == "delete" = Just (confirmDelete (T.strip argPart))
             | token == "theme" = Just (setTheme (T.strip argPart))
             | token == "logout" = Just (Right Logout)
+            | token == "help" = Just (Right Help)
             | otherwise = Nothing
 
         -- 一行目の残りと二行目以降をつなぐ。内側の改行と空白は保つ。
@@ -142,3 +146,22 @@ number t
     | T.null t = Nothing
     | T.all isDigit t = readMaybe (T.unpack t)
     | otherwise = Nothing
+
+{- | `/help` が返す一覧の文言。
+
+  コマンドを足したら、モジュール冒頭 Haddock の許可リストと合わせて
+  ここも直す。
+-}
+commandHelp :: Text
+commandHelp =
+    T.intercalate
+        "\n"
+        [ "/<番号> 本文 — その番号への返信として投稿する"
+        , "/date YYYY-MM-DD — その日のログへ移動する"
+        , "/date — 最新のログへ戻る"
+        , "/delete <番号> — 削除の確認画面を出す"
+        , "/theme dark|light — テーマを変える（引数なしでトグル）"
+        , "/logout — ログアウトする"
+        , "/help — この一覧を出す"
+        , "本文を / で始めたいときは // と書く"
+        ]
