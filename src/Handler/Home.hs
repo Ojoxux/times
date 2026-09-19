@@ -15,9 +15,16 @@ import Model.Log (LogDay)
 import qualified Service.Log as Log
 import Support.Command (Command (..), CommandError (..), parseInput)
 
-{- | 初期画面で取る件数。
+{- | 初期画面で取る件数。暫定値。
 
   日境界で切らずにちょうどこの件数を取る。足りない分は /date で辿る。
+
+  何件が適切かは1行の高さで決まる。今はカード型で1件 135px あるが、
+  IRC 形式の行へ変える PR でここが 1/4 ほどに縮む。捨てる予定の
+  レイアウトを測って決めても意味がないので、その PR で実測して決める。
+
+  DB 側は制約にならないことは確認済み。2万件に対して n=1000 でも
+  取得時間は計測下限を下回った（主キーの降順 + LIMIT なので当然）。
 -}
 initialLimit :: Int
 initialLimit = 20
