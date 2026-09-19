@@ -220,39 +220,11 @@ a:hover { color: var(--accent); }
     }
 }
 
-/* テーマ切替 */
-
-.theme-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--muted);
-    cursor: pointer;
-    line-height: 1;
-}
-.theme-toggle:hover {
-    background: var(--muted-bg);
-    color: var(--fg);
-}
 .icon {
     display: block;
     width: 18px;
     height: 18px;
     flex: none;
-}
-/* アイコンは CSS で出し分ける。JS が落ちても片方は必ず見える。 */
-.theme-toggle .icon-dark  { display: none; }
-:root[data-theme="dark"] .theme-toggle .icon-dark  { display: block; }
-:root[data-theme="dark"] .theme-toggle .icon-light { display: none; }
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .theme-toggle .icon-dark  { display: block; }
-    :root:not([data-theme="light"]) .theme-toggle .icon-light { display: none; }
 }
 
 /* ログイン画面 */

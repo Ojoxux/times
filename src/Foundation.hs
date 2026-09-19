@@ -15,6 +15,7 @@ import Data.Kind (Type)
 import Import.NoFoundation
 import qualified Service.Allowlist as Allowlist
 import Support.GitHubProfile (GitHubProfile (..), parseGitHubProfile)
+import Support.Theme (defaultTheme, parseTheme, themeName, themeSessionKey)
 import System.Environment (lookupEnv)
 
 -- NoImplicitPrelude のため ~ がスコープ外になる。
@@ -140,6 +141,10 @@ instance Yesod App where
 
         -- htmx に渡す CSRF トークン。body に一度だけ置いて配下に継承させる。
         mtoken <- reqToken <$> getRequest
+
+        -- 表示テーマはセッションに置く。クライアント側で localStorage を
+        -- 読む必要が無くなり、描画前のちらつき防止スクリプトを消せる。
+        theme <- maybe defaultTheme (fromMaybe defaultTheme . parseTheme) <$> lookupSession themeSessionKey
 
         -- ログイン画面はヘッダー（サイト名・テーマ切替・ログインリンク）を
         -- 出さない。未認証で到達できる画面は実質ここだけなので、判定は

@@ -14,6 +14,7 @@ import Import
 import Model.Log (LogDay, LogItem (..))
 import qualified Service.Log as Log
 import Support.Command (Command (..), CommandError (..), parseInput)
+import Support.Theme (defaultTheme, parseTheme, themeName, themeSessionKey, toggleTheme)
 import Support.Time (jstDay)
 
 {- | 初期画面で取る件数。
@@ -101,6 +102,11 @@ postHomeR = do
         Left err -> renderToday raw (Just (messageFor err))
         Right (Navigate day) ->
             redirect ((HomeR, [("date", toPathPiece day)]) :: (Route App, [(Text, Text)]))
+        Right (SetTheme mt) -> do
+            current <- maybe defaultTheme (fromMaybe defaultTheme . parseTheme) <$> lookupSession themeSessionKey
+            let next = fromMaybe (toggleTheme current) mt
+            setSession themeSessionKey (themeName next)
+            redirect HomeR
         Right (ConfirmDelete n) -> do
             let entryId = toSqlKey n
             found <- liftIO (Log.find pool entryId)
@@ -124,6 +130,7 @@ postHomeR = do
         messageFor EmptyBody = "本文がありません"
         messageFor InvalidDate = "日付は YYYY-MM-DD で指定する"
         messageFor InvalidNumber = "番号は数字で指定する"
+        messageFor InvalidTheme = "テーマは dark か light を指定する"
 
 -- | 最新画面の作成した行へ移動する。fragment はサーバーへ送られない。
 redirectToEntry :: LogEntryId -> Handler Html
