@@ -9,25 +9,25 @@ module Handler.Home where
 
 import qualified Data.Text as T
 import Database.Persist.Sql (toSqlKey)
-import Handler.LogWidgets (formatDay, formatEntryId, logComposer, logDaysWidget)
+import Handler.LogWidgets (formatDay, formatEntryId, logComposer, logDaysWidget, logDomId)
 import Import
-import Model.Log (LogDay)
+import Model.Log (LogDay, LogItem (..))
 import qualified Service.Log as Log
 import Support.Command (Command (..), CommandError (..), parseInput)
+import Support.Time (jstDay)
 
-{- | 初期画面で取る件数。暫定値。
+{- | 初期画面で取る件数。
 
   日境界で切らずにちょうどこの件数を取る。足りない分は /date で辿る。
 
-  何件が適切かは1行の高さで決まる。今はカード型で1件 135px あるが、
-  IRC 形式の行へ変える PR でここが 1/4 ほどに縮む。捨てる予定の
-  レイアウトを測って決めても意味がないので、その PR で実測して決める。
+  IRC 行は単一行なら約30px。100件で約3000pxになり、変更前のカード型
+  20件（実測3288px）と同程度のページ長になるため100件とする。
 
   DB 側は制約にならないことは確認済み。2万件に対して n=1000 でも
   取得時間は計測下限を下回った（主キーの降順 + LIMIT なので当然）。
 -}
 initialLimit :: Int
-initialLimit = 20
+initialLimit = 100
 
 {- | ログを返す。
 
@@ -46,15 +46,32 @@ getHomeR = do
     days <- liftIO $ case date of
         Just d -> Log.onDay pool d
         Nothing -> Log.recent pool initialLimit
-    timelinePage date days "" Nothing
+    timelinePage date Nothing days "" Nothing
+
+{- | 投稿番号のパーマリンク。
+
+  対象と同じ JST の日のログを通常画面で描画し、対象行を印付けする。
+  スクロールと一時的な強調はブラウザー側がこの印を使って行う。
+-}
+getLogR :: LogEntryId -> Handler Html
+getLogR entryId = do
+    _ <- requireAuthId
+    pool <- getsYesod appConnPool
+    found <- liftIO (Log.find pool entryId)
+    case found of
+        Nothing -> notFound
+        Just item -> do
+            let day = jstDay (liCreatedAt item)
+            days <- liftIO (Log.onDay pool day)
+            timelinePage (Just day) (Just entryId) days "" Nothing
 
 {- | ログを描画する。
 
   投稿の失敗時にも同じ画面を出すため、getHomeR と postHomeR で共有する。
   失敗時はリダイレクトしない。リダイレクトすると書いた本文が失われる。
 -}
-timelinePage :: Maybe Day -> [LogDay] -> Text -> Maybe Text -> Handler Html
-timelinePage date days draft composerError =
+timelinePage :: Maybe Day -> Maybe LogEntryId -> [LogDay] -> Text -> Maybe Text -> Handler Html
+timelinePage date targetId days draft composerError =
     defaultLayout $ do
         setTitle "times_ojoxux"
         $(widgetFile "log-timeline")
@@ -64,7 +81,7 @@ renderToday :: Text -> Maybe Text -> Handler Html
 renderToday draft composerError = do
     pool <- getsYesod appConnPool
     days <- liftIO (Log.recent pool initialLimit)
-    timelinePage Nothing days draft composerError
+    timelinePage Nothing Nothing days draft composerError
 
 {- | 入力欄の内容を解釈して実行する。
 
@@ -88,19 +105,25 @@ postHomeR = do
                 Nothing -> renderToday raw (Just (missing entryId))
                 Just _ -> redirect (DeleteR entryId)
         Right (Append body Nothing) -> do
-            _ <- liftIO (Log.create pool body Nothing)
-            redirect HomeR
+            entryId <- liftIO (Log.create pool body Nothing)
+            redirectToEntry entryId
         Right (Append body (Just n)) -> do
             let entryId = toSqlKey n
             found <- liftIO (Log.find pool entryId)
             case found of
                 Nothing -> renderToday raw (Just (missing entryId))
                 Just _ -> do
-                    _ <- liftIO (Log.create pool body (Just entryId))
-                    redirect HomeR
+                    createdId <- liftIO (Log.create pool body (Just entryId))
+                    redirectToEntry createdId
     where
         missing entryId = T.pack (formatEntryId entryId) <> " は存在しません"
 
         messageFor EmptyBody = "本文がありません"
         messageFor InvalidDate = "日付は YYYY-MM-DD で指定する"
         messageFor InvalidNumber = "番号は数字で指定する"
+
+-- | 最新画面の作成した行へ移動する。fragment はサーバーへ送られない。
+redirectToEntry :: LogEntryId -> Handler Html
+redirectToEntry entryId = do
+    render <- getUrlRender
+    redirect (render HomeR <> "#" <> logDomId entryId)

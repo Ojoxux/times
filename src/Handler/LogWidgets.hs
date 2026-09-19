@@ -9,11 +9,13 @@ module Handler.LogWidgets
     ( logComposer
     , logEntryWidget
     , logDaysWidget
+    , logDomId
     , formatEntryId
     , formatReference
     , formatIso
     , formatJst
     , formatDay
+    , formatDayChange
     ) where
 
 import Data.Time (utcToLocalTime)
@@ -29,20 +31,31 @@ formatEntryId entryId = "#" <> show (fromSqlKey entryId)
 formatReference :: LogEntryId -> String
 formatReference entryId = "-> " <> formatEntryId entryId
 
+logDomId :: LogEntryId -> Text
+logDomId entryId = "log-" <> tshow (fromSqlKey entryId)
+
 formatIso :: UTCTime -> String
 formatIso = formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%SZ"
 
 formatJst :: UTCTime -> String
-formatJst = formatTime defaultTimeLocale "%Y-%m-%d %H:%M" . utcToLocalTime jst
+formatJst = formatTime defaultTimeLocale "%H:%M:%S" . utcToLocalTime jst
 
 formatDay :: Day -> String
 formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 
+formatDayChange :: Day -> String
+formatDayChange = formatTime defaultTimeLocale "%a %b %-d %Y"
+
 logComposer :: Text -> Maybe Text -> Widget
 logComposer draft composerError = $(widgetFile "_log-composer")
 
-logEntryWidget :: LogItem -> Widget
-logEntryWidget item = $(widgetFile "_log-entry")
+logEntryWidget :: Maybe LogEntryId -> LogItem -> Widget
+logEntryWidget targetId item = $(widgetFile "_log-entry")
+    where
+        isTarget = Just (liId item) == targetId
 
-logDaysWidget :: [LogDay] -> Widget
-logDaysWidget days = $(widgetFile "_log-days")
+logDaysWidget :: Maybe LogEntryId -> [LogDay] -> Widget
+logDaysWidget targetId days = $(widgetFile "_log-days")
+    where
+        withBoundary :: [LogDay] -> [(Bool, LogDay)]
+        withBoundary = zip (False : repeat True)
