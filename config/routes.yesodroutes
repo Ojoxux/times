@@ -8,3 +8,4 @@
 /robots.txt  RobotsR  GET
 
 /                        HomeR        GET POST
+/delete/#LogEntryId     DeleteR      GET POST
