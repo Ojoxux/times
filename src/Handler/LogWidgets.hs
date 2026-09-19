@@ -51,8 +51,8 @@ formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 formatDayOfMonth :: Day -> String
 formatDayOfMonth = formatTime defaultTimeLocale "%-d日"
 
-logComposer :: Widget
-logComposer = $(widgetFile "_log-composer")
+logComposer :: Text -> Maybe Text -> Widget
+logComposer draft composerError = $(widgetFile "_log-composer")
 
 logEntryWidget :: LogItem -> Widget
 logEntryWidget item = $(widgetFile "_log-entry")

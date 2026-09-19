@@ -21,7 +21,7 @@
       $else
         ^{logChunkWidget page}
     $else
-      ^{logComposer}
+      ^{logComposer draft composerError}
 
       $if null (lpDays page)
         <p .empty>今日はまだ投稿がありません。
