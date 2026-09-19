@@ -14,15 +14,9 @@ spec = withApp $ do
             get HomeR
             statusIs 303
 
-        -- before はクエリ文字列なのでルートは HomeR のまま。
-        -- 断片用のルートを足していたら、ここに同じ検証がもう1本要る。
+        -- before は廃止した。過去へ移動する導線は /date に一本化する。
         it "before を付けても未ログインなら通さない" $ do
             get ((HomeR, [("before", "2026-08-17")]) :: (Route App, [(Text, Text)]))
-            statusIs 303
-
-        -- 不正な日付は dayField が弾く。500 で落ちないこと。
-        it "不正な before でも 500 にしない" $ do
-            get ((HomeR, [("before", "not-a-date")]) :: (Route App, [(Text, Text)]))
             statusIs 303
 
         it "date を付けても未ログインなら通さない" $ do
