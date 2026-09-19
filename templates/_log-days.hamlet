@@ -1,4 +1,4 @@
-$forall day <- lpDays page
+$forall day <- days
   <section .day-group>
     <h2 .day-separator>#{formatDay (ldDay day)}
     $forall item <- ldItems day

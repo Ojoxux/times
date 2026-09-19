@@ -1,33 +1,18 @@
 <div .shell>
-  ^{archiveWidget date before years}
-
   <main .timeline>
-    $if isJust date
-      <a .back href=@{HomeR}>← 今日に戻る
+    $maybe d <- date
+      <a .back href=@{HomeR}>← 最新に戻る
 
-      $if null (lpDays page)
-        <p .empty>この日の投稿はありません。
+      $# 日付は _log-days の .day-separator が出す。ここで見出しを足すと
+      $# 同じ日付が2回出る。0件のときだけ、どの日を見ているかを空の案内に含める。
+      $if null days
+        <p .empty>#{formatDay d} の投稿はありません。
       $else
-        ^{logDaysWidget page}
-
-      $maybe cursor <- lpNextCursor page
-        <a .older-link href=@?{(HomeR, [("before", toPathPiece cursor)])}>
-          これより前の投稿を見る →
-    $elseif isJust before
-      <a .back href=@{HomeR}>← 今日に戻る
-
-      $if null (lpDays page)
-        <p .empty>これより前の投稿はありません。
-      $else
-        ^{logChunkWidget page}
-    $else
+        ^{logDaysWidget days}
+    $nothing
       ^{logComposer draft composerError}
 
-      $if null (lpDays page)
-        <p .empty>今日はまだ投稿がありません。
+      $if null days
+        <p .empty>まだ投稿がありません。
       $else
-        ^{logDaysWidget page}
-
-      $maybe cursor <- lpNextCursor page
-        <a .older-link href=@?{(HomeR, [("before", toPathPiece cursor)])}>
-          これより前の投稿を見る →
+        ^{logDaysWidget days}
