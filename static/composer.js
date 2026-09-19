@@ -173,15 +173,12 @@
     e.preventDefault();
   });
 
-  // ヘッダの現在時刻は、閲覧端末のタイムゾーンに関係なく JST で出す。
-  const clock = document.getElementById("site-clock");
-  if (clock) {
+  // 認証成功の system 行は、ページを開いた時刻をログ時刻として固定する。
+  // 閲覧端末のタイムゾーンに関係なくログの時刻と揃えるため、JST で出す。
+  const sessionTime = document.querySelector("[data-session-time]");
+  if (sessionTime) {
     const formatter = new Intl.DateTimeFormat("en-US", {
       timeZone: "Asia/Tokyo",
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -196,38 +193,10 @@
       );
     };
 
-    const updateClock = function () {
-      const now = new Date();
-      const parts = partsFor(now);
-      clock.textContent =
-        parts.weekday +
-        " " +
-        parts.month +
-        " " +
-        parts.day +
-        " " +
-        parts.year +
-        " " +
-        parts.hour +
-        ":" +
-        parts.minute +
-        ":" +
-        parts.second +
-        " JST";
-      clock.dateTime = now.toISOString();
-    };
-
-    updateClock();
-    window.setInterval(updateClock, 1000);
-
-    // 認証成功の system 行は、ページを開いた時刻をログ時刻として固定する。
-    const sessionTime = document.querySelector("[data-session-time]");
-    if (sessionTime) {
-      const now = new Date();
-      const parts = partsFor(now);
-      sessionTime.textContent = parts.hour + ":" + parts.minute + ":" + parts.second;
-      sessionTime.dateTime = now.toISOString();
-    }
+    const now = new Date();
+    const parts = partsFor(now);
+    sessionTime.textContent = parts.hour + ":" + parts.minute + ":" + parts.second;
+    sessionTime.dateTime = now.toISOString();
   }
 
   // /log/:id は data 属性、投稿直後の /#log-id は :target で対象を示す。
