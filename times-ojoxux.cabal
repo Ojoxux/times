@@ -43,8 +43,8 @@ library
       Support.Command
       Support.Emoji
       Support.GitHubProfile
-      Support.Markdown
       Support.MarkdownToPlainText
+      Support.PlainText
       Support.Time
   other-modules:
       Paths_times_ojoxux
@@ -87,7 +87,6 @@ library
     , wai-extra >=3.0
     , wai-logger >=2.2
     , warp >=3.0
-    , xss-sanitize
     , yaml >=0.11
     , yesod >=1.6
     , yesod-auth >=1.6
@@ -178,8 +177,8 @@ test-suite times-ojoxux-test
       Support.CommandSpec
       Support.EmojiSpec
       Support.GitHubProfileSpec
-      Support.MarkdownSpec
       Support.MarkdownToPlainTextSpec
+      Support.PlainTextSpec
       Support.TimeSpec
       TestImport
       Paths_times_ojoxux
