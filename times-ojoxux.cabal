@@ -28,11 +28,9 @@ library
       Handler.LogWidgets
       Import
       Import.NoFoundation
-      Model.Archive
       Model.Log
       Model.Reaction
       Service.Allowlist
-      Service.Archive
       Service.Log
       Service.LogMigration
       Service.Posting
@@ -168,14 +166,12 @@ test-suite times-ojoxux-test
       ServiceTestSupport
       Service.AuthzSpec
       Service.AllowlistSpec
-      Service.ArchiveSpec
       Service.LogMigrationSpec
       Service.LogSpec
       Service.PostingSpec
       Service.ReactingSpec
       Service.TimelineSpec
       ServiceTestSupportSpec
-      Model.ArchiveSpec
       Model.LogSpec
       Model.SchemaSpec
       Model.TimelineSpec

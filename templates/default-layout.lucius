@@ -346,29 +346,6 @@ a:hover { color: var(--accent); }
 
 /* アーカイブ（年月ツリー） */
 
-/* 年が増えてもページ全体をスクロールさせないよう、サイドバー自身を
-   独立したスクロール領域にする。overscroll-behavior: contain は、
-   端まで来たときにページ側へスクロールが波及するのを止める。 */
-.archive {
-    position: sticky;
-    top: 1.5rem;
-    align-self: start;
-    max-height: calc(100vh - 3rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    font-size: var(--text-md);
-}
-
-.archive-label {
-    display: block;
-    margin-bottom: .75rem;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--subtle);
-}
-
 .year { border-bottom: 1px dotted var(--border-strong); }
 .year:last-child { border-bottom: 0; }
 
@@ -483,16 +460,6 @@ a:hover { color: var(--accent); }
         grid-template-columns: minmax(0, 1fr);
         gap: 1.25rem;
     }
-    /* 本文の上に来るので、独立したスクロール領域にする意味が無い。
-       高さの制限を外して自然に伸ばす。 */
-    .archive {
-        position: static;
-        max-height: none;
-        overflow-y: visible;
-        padding: .625rem .75rem;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-    }
 }
 
 /* 日付セパレータ */
@@ -510,41 +477,6 @@ a:hover { color: var(--accent); }
     font-weight: 500;
     color: var(--subtle);
     letter-spacing: .01em;
-}
-
-/* もっと読む / これより前の投稿を見る */
-
-/* .older-link はトップ末尾の <a>（全画面遷移）。.load-more は
-   htmx で追記する <button>。見た目は揃えるが、text-align は
-   <a> がインラインなので .older-link にだけ要る。 */
-.load-more, .older-link {
-    display: block;
-    width: 100%;
-    margin: 1.5rem 0 3rem;
-    padding: .75rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--muted);
-    font: inherit;
-    font-size: var(--text-lg);
-    cursor: pointer;
-}
-
-.older-link {
-    text-align: center;
-    text-decoration: none;
-}
-
-.load-more:hover, .older-link:hover {
-    border-color: var(--border-strong);
-    color: var(--fg);
-}
-
-/* htmx が要求中の要素に付けるクラス。二重クリックの見た目を抑える */
-.load-more.htmx-request {
-    color: var(--subtle);
-    cursor: default;
 }
 
 /* 投稿 */

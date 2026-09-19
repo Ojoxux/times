@@ -9,28 +9,17 @@ module Handler.LogWidgets
     ( logComposer
     , logEntryWidget
     , logDaysWidget
-    , logChunkWidget
-    , archiveWidget
     , formatEntryId
     , formatReference
     , formatIso
     , formatJst
     , formatDay
-    , formatDayOfMonth
     ) where
 
-import Data.Time (addDays, utcToLocalTime)
+import Data.Time (utcToLocalTime)
 import Database.Persist.Sql (fromSqlKey)
 import Import
-import Model.Archive
-    ( ArchiveDay (..)
-    , ArchiveMonth (..)
-    , ArchiveYear (..)
-    , monthCursor
-    , openMonth
-    , openYear
-    )
-import Model.Log (LogDay (..), LogItem (..), LogPage (..))
+import Model.Log (LogDay (..), LogItem (..))
 import Support.Time (jst)
 
 formatEntryId :: LogEntryId -> String
@@ -48,26 +37,11 @@ formatJst = formatTime defaultTimeLocale "%Y-%m-%d %H:%M" . utcToLocalTime jst
 formatDay :: Day -> String
 formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 
-formatDayOfMonth :: Day -> String
-formatDayOfMonth = formatTime defaultTimeLocale "%-d日"
-
 logComposer :: Text -> Maybe Text -> Widget
 logComposer draft composerError = $(widgetFile "_log-composer")
 
 logEntryWidget :: LogItem -> Widget
 logEntryWidget item = $(widgetFile "_log-entry")
 
-logDaysWidget :: LogPage -> Widget
-logDaysWidget page = $(widgetFile "_log-days")
-
-logChunkWidget :: LogPage -> Widget
-logChunkWidget page = $(widgetFile "_log-chunk")
-
-archiveWidget :: Maybe Day -> Maybe Day -> [ArchiveYear] -> Widget
-archiveWidget date before years = $(widgetFile "_archive")
-    where
-        openAt = case date of
-            Just day -> Just (addDays 1 day)
-            Nothing -> before
-        opened = openYear openAt years
-        openedMonth = openMonth openAt
+logDaysWidget :: [LogDay] -> Widget
+logDaysWidget days = $(widgetFile "_log-days")
