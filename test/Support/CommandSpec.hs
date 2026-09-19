@@ -80,13 +80,13 @@ spec = describe "Support.Command" $ do
     describe "日付移動" $ do
         it "JST の日を返す" $
             parseInput "/date 2026-09-18"
-                `shouldBe` Right (Navigate (fromGregorian 2026 9 18))
+                `shouldBe` Right (Navigate (Just (fromGregorian 2026 9 18)))
 
         it "壊れた日付を拒否する" $
             parseInput "/date 2026-13-45" `shouldBe` Left InvalidDate
 
-        it "引数が無ければ拒否する" $
-            parseInput "/date" `shouldBe` Left InvalidDate
+        it "引数が無ければ最新へ戻る" $
+            parseInput "/date" `shouldBe` Right (Navigate Nothing)
 
     describe "削除" $ do
         it "番号を返す" $
@@ -132,7 +132,7 @@ spec = describe "Support.Command" $ do
 
         it "CRLF の日付移動を解釈する" $
             parseInput "/date 2026-09-18\r\n"
-                `shouldBe` Right (Navigate (fromGregorian 2026 9 18))
+                `shouldBe` Right (Navigate (Just (fromGregorian 2026 9 18)))
 
         it "本文の CRLF を LF へそろえる" $
             parseInput "一行目\r\n二行目" `shouldBe` Right (Append "一行目\n二行目" Nothing)

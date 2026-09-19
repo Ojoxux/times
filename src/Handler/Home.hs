@@ -100,8 +100,10 @@ postHomeR = do
 
     case parseInput raw of
         Left err -> renderToday raw (Just (messageFor err))
-        Right (Navigate day) ->
+        Right (Navigate (Just day)) ->
             redirect ((HomeR, [("date", toPathPiece day)]) :: (Route App, [(Text, Text)]))
+        Right (Navigate Nothing) ->
+            redirect HomeR
         Right (SetTheme mt) -> do
             current <- currentTheme
             let next = fromMaybe (toggleTheme current) mt
