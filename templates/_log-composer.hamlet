@@ -1,6 +1,8 @@
 <form .composer method=post action=@{HomeR}>
   ^{csrfField}
-  <textarea .composer-input name=body rows=3 required aria-label="投稿本文">
+  <textarea .composer-input name=body rows=3 required aria-label="投稿本文">#{draft}
+  $maybe message <- composerError
+    <p .composer-error role=alert>#{message}
   <div .composer-footer>
     <span .hint>プレーンテキスト
     <button type=submit>投稿

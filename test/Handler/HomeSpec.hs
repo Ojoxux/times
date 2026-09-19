@@ -34,6 +34,11 @@ spec = withApp $ do
             get ((HomeR, [("date", "not-a-date")]) :: (Route App, [(Text, Text)]))
             statusIs 303
 
+    describe "GET /delete/:id" $ do
+        it "未ログインなら通さない" $ do
+            get ("/delete/1" :: Text)
+            statusIs 303
+
     describe "旧Post系ルート" $ do
         it "/post/:id を公開しない" $ do
             get ("/post/1" :: Text)
