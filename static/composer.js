@@ -1,7 +1,4 @@
-// エディタのツールバーとキーボード操作。
-//
-// Markdown の描画はサーバー側 (Support.Markdown) が唯一の責任を持つ。
-// ここでは入力の補助だけを行い、プレビューの生成には関与しない。
+// ログ画面のキーボード操作、時計、パーマリンク移動。
 //
 // document に一度だけリスナーを置き、イベントの発生元から所属フォームを辿る。
 // 読み込み時に要素を掴む方式だと、htmx で後から差し込まれた編集フォームに
@@ -175,4 +172,57 @@
     input.blur();
     e.preventDefault();
   });
+
+  // ヘッダの現在時刻は、閲覧端末のタイムゾーンに関係なく JST で出す。
+  const clock = document.getElementById("site-clock");
+  if (clock) {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Tokyo",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+
+    const updateClock = function () {
+      const now = new Date();
+      const parts = Object.fromEntries(
+        formatter.formatToParts(now).map(function (part) {
+          return [part.type, part.value];
+        }),
+      );
+      clock.textContent =
+        parts.weekday +
+        " " +
+        parts.month +
+        " " +
+        parts.day +
+        " " +
+        parts.year +
+        " " +
+        parts.hour +
+        ":" +
+        parts.minute +
+        ":" +
+        parts.second +
+        " JST";
+      clock.dateTime = now.toISOString();
+    };
+
+    updateClock();
+    window.setInterval(updateClock, 1000);
+  }
+
+  // /log/:id は data 属性、投稿直後の /#log-id は :target で対象を示す。
+  const target = document.querySelector("[data-target-log], .log-line:target");
+  if (target) {
+    target.classList.add("is-target");
+    window.requestAnimationFrame(function () {
+      target.scrollIntoView({ block: "center" });
+    });
+  }
 })();

@@ -1,6 +1,6 @@
 $newline never
 \<!doctype html>
-<html lang="ja">
+<html lang="ja" data-theme="dark">
   <head>
     <meta charset="UTF-8">
 
@@ -16,11 +16,9 @@ $newline never
     $# 描画前に data-theme を確定させる。defer のスクリプトでやると、
     $# 一瞬ライトで描画されてからダークに切り替わるちらつきが出る。
     $#
-    $# ログイン画面はテーマ切替トグルが無いので、保存済みの手動指定は
-    $# 適用しない。常に OS 設定 (prefers-color-scheme) に従わせる。
-    $if not isLoginPage
-      <script>
-        try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
+    $# ダークを初期値にし、保存済みの手動指定があれば描画前に上書きする。
+    <script>
+      try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
 
     $# htmx は同梱する。クローズドなサイトなので外部 CDN を参照しない
     $# （閲覧している事実が第三者のサーバーに漏れる経路を作らない）。

@@ -162,6 +162,7 @@ test-suite times-ojoxux-test
       Handler.CommonSpec
       Handler.HomeSpec
       Handler.LoginSpec
+      Handler.LogWidgetsSpec
       ServiceTestSupport
       Service.AuthzSpec
       Service.AllowlistSpec
