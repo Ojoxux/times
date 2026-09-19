@@ -2,6 +2,7 @@
 
 module AuthzPolicySpec (spec) where
 
+import Database.Persist.Sql (toSqlKey)
 import Foundation
 import Import.NoFoundation (Route (LoginR, StaticRoute))
 import Test.Hspec
@@ -25,3 +26,7 @@ spec = describe "認可ポリシーの対応表" $ do
             policyFor HomeR False `shouldBe` Owner
         it "POST / は Owner" $
             policyFor HomeR True `shouldBe` Owner
+        it "GET /delete/:id は Owner" $
+            policyFor (DeleteR (toSqlKey 1)) False `shouldBe` Owner
+        it "POST /delete/:id は Owner" $
+            policyFor (DeleteR (toSqlKey 1)) True `shouldBe` Owner

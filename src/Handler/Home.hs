@@ -7,12 +7,15 @@
 
 module Handler.Home where
 
-import Data.Text (strip)
-import Handler.LogWidgets (archiveWidget, logChunkWidget, logComposer, logDaysWidget)
+import qualified Data.Text as T
+import Database.Persist.Sql (toSqlKey)
+import Handler.LogWidgets (archiveWidget, formatEntryId, logChunkWidget, logComposer, logDaysWidget)
 import Import
+import Model.Archive (ArchiveYear)
 import Model.Log (LogPage (..))
 import qualified Service.Archive as Archive
 import qualified Service.Log as Log
+import Support.Command (Command (..), CommandError (..), parseInput)
 import Support.Time (jstDay)
 
 {- | 1回に返す最小件数。
@@ -65,25 +68,70 @@ getHomeR = do
             -- 集計はここでだけ取る。htmx の追記では断片にサイドバーが
             -- 含まれないので、取っても捨てることになる。
             years <- liftIO (Archive.archive pool)
-            defaultLayout $ do
-                setTitle "times_ojoxux"
-                $(widgetFile "log-timeline")
+            timelinePage date before page years "" Nothing
 
-{- | 新しい投稿を作る。
+{- | タイムラインを描画する。
 
-  本文の検証は Handler の責務とする。Service は「誰が呼んだか」も
-  「入力が妥当か」も判断せず、渡されたものを保存する。
+  投稿の失敗時にも同じ画面を出すため、getHomeR と postHomeR で共有する。
+  失敗時はリダイレクトしない。リダイレクトすると書いた本文が失われる。
+-}
+timelinePage ::
+    Maybe Day ->
+    Maybe Day ->
+    LogPage ->
+    [ArchiveYear] ->
+    Text ->
+    Maybe Text ->
+    Handler Html
+timelinePage date before page years draft composerError =
+    defaultLayout $ do
+        setTitle "times_ojoxux"
+        $(widgetFile "log-timeline")
+
+-- | 今日のタイムラインを、入力欄の状態を指定して描画する。
+renderToday :: Text -> Maybe Text -> Handler Html
+renderToday draft composerError = do
+    pool <- getsYesod appConnPool
+    day <- jstDay <$> liftIO getCurrentTime
+    page <- liftIO (Log.today pool day)
+    years <- liftIO (Archive.archive pool)
+    timelinePage Nothing Nothing page years draft composerError
+
+{- | 入力欄の内容を解釈して実行する。
+
+  書式の検証は Support.Command が行う。番号が実在するかは DB の問いなので
+  ここで Service 経由で確かめる。Handler から SQL は書かない。
 -}
 postHomeR :: Handler Html
 postHomeR = do
     _ <- requireAuthId
-    body <- runInputPost (ireq textField "body")
-
-    -- 空白だけの投稿を弾く。strip してから判定しないと
-    -- 改行やスペースだけの投稿が通ってしまう。
-    let trimmed = strip body
-    when (null trimmed) (redirect HomeR)
-
+    raw <- runInputPost (ireq textField "body")
     pool <- getsYesod appConnPool
-    _ <- liftIO (Log.create pool trimmed)
-    redirect HomeR
+
+    case parseInput raw of
+        Left err -> renderToday raw (Just (messageFor err))
+        Right (Navigate day) ->
+            redirect ((HomeR, [("date", toPathPiece day)]) :: (Route App, [(Text, Text)]))
+        Right (ConfirmDelete n) -> do
+            let entryId = toSqlKey n
+            found <- liftIO (Log.find pool entryId)
+            case found of
+                Nothing -> renderToday raw (Just (missing entryId))
+                Just _ -> redirect (DeleteR entryId)
+        Right (Append body Nothing) -> do
+            _ <- liftIO (Log.create pool body Nothing)
+            redirect HomeR
+        Right (Append body (Just n)) -> do
+            let entryId = toSqlKey n
+            found <- liftIO (Log.find pool entryId)
+            case found of
+                Nothing -> renderToday raw (Just (missing entryId))
+                Just _ -> do
+                    _ <- liftIO (Log.create pool body (Just entryId))
+                    redirect HomeR
+    where
+        missing entryId = T.pack (formatEntryId entryId) <> " は存在しません"
+
+        messageFor EmptyBody = "本文がありません"
+        messageFor InvalidDate = "日付は YYYY-MM-DD で指定する"
+        messageFor InvalidNumber = "番号は数字で指定する"

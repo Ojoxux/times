@@ -19,7 +19,7 @@ spec = describe "Service.Log" $ do
 
     describe "create" $ do
         it "LogEntry だけを作る" $ withTestPool $ \pool -> do
-            entryId <- Log.create pool "hello"
+            entryId <- Log.create pool "hello" Nothing
 
             stored <- runSqlPool (get entryId) pool
             postCount <- runSqlPool (count ([] :: [Filter Post])) pool
@@ -30,7 +30,7 @@ spec = describe "Service.Log" $ do
             postCount `shouldBe` 0
 
         it "空のDBでは最初の番号が1になる" $ withTestPool $ \pool -> do
-            entryId <- Log.create pool "first"
+            entryId <- Log.create pool "first" Nothing
             entryId `shouldBe` toSqlKey 1
 
         it "旧Postの移行後は続きの番号を採番する" $ withTestPool $ \pool -> do
@@ -38,11 +38,18 @@ spec = describe "Service.Log" $ do
             _ <- seedPostAt pool userId "legacy" (jstNoon 2026 9 18)
             _ <- LogMigration.migratePostsToLogEntries pool
 
-            entryId <- Log.create pool "new"
+            entryId <- Log.create pool "new" Nothing
 
             entryId `shouldBe` toSqlKey 2
             postCount <- runSqlPool (count ([] :: [Filter Post])) pool
             postCount `shouldBe` 1
+
+        it "参照先を保存する" $ withTestPool $ \pool -> do
+            target <- Log.create pool "元の投稿" Nothing
+            entryId <- Log.create pool "続き" (Just target)
+
+            stored <- runSqlPool (get entryId) pool
+            (logEntryReferenceId =<< stored) `shouldBe` Just target
 
     describe "timeline" $ do
         it "LogEntry を新しい順に返す" $ withTestPool $ \pool -> do
@@ -92,3 +99,47 @@ spec = describe "Service.Log" $ do
 
             page <- Log.onDay pool (fromGregorian 2026 9 18)
             map liBody (flat page) `shouldBe` [Just "wanted"]
+
+    describe "find" $ do
+        it "1件を返す" $ withTestPool $ \pool -> do
+            entryId <- Log.create pool "hello" Nothing
+
+            found <- Log.find pool entryId
+            (liBody <$> found) `shouldBe` Just (Just "hello")
+
+        it "存在しない番号では Nothing を返す" $ withTestPool $ \pool -> do
+            found <- Log.find pool (toSqlKey 999)
+            found `shouldSatisfy` isNothing
+
+    describe "erase" $ do
+        it "本文を消して削除状態を立てる" $ withTestPool $ \pool -> do
+            entryId <- Log.create pool "消される本文" Nothing
+
+            erased <- Log.erase pool entryId
+
+            stored <- runSqlPool (get entryId) pool
+            erased `shouldBe` True
+            (logEntryBody =<< stored) `shouldSatisfy` isNothing
+            (logEntryDeleted <$> stored) `shouldBe` Just True
+
+        it "番号と時刻と参照先を残す" $ withTestPool $ \pool -> do
+            target <- Log.create pool "元の投稿" Nothing
+            entryId <- Log.create pool "消される本文" (Just target)
+            before <- runSqlPool (get entryId) pool
+
+            _ <- Log.erase pool entryId
+
+            stored <- runSqlPool (get entryId) pool
+            (logEntryReferenceId =<< stored) `shouldBe` Just target
+            (logEntryCreatedAt <$> stored) `shouldBe` (logEntryCreatedAt <$> before)
+
+        it "既に削除済みでも True を返す" $ withTestPool $ \pool -> do
+            entryId <- Log.create pool "本文" Nothing
+            _ <- Log.erase pool entryId
+
+            again <- Log.erase pool entryId
+            again `shouldBe` True
+
+        it "存在しない番号では False を返す" $ withTestPool $ \pool -> do
+            erased <- Log.erase pool (toSqlKey 999)
+            erased `shouldBe` False
