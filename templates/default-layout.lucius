@@ -734,11 +734,10 @@ button.danger:hover { color: var(--danger); }
 .day-group { min-width: 0; }
 
 .day-change {
-    /* 時刻の列の頭に合わせる。番号の列（3em）と列間（.5em）の合計。 */
-    margin: .5rem 0 .25rem 3.5em;
+    /* ログの1行としてそのまま流す。字の大きさも左端も .log-line と同じで、
+       独自の字下げや行間を持たせない。色だけ落として投稿と区別する。 */
+    margin: 0;
     color: var(--subtle);
-    font-family: var(--font-mono);
-    font-size: var(--text-md);
     line-height: 1.2;
     white-space: nowrap;
 }
@@ -904,10 +903,7 @@ button.danger:hover { color: var(--danger); }
     }
 
     .log-body { font-size: .8125rem; }
-    .day-change {
-        margin-left: 3.25rem;
-        font-size: .6875rem;
-    }
+    .day-change { font-size: .6875rem; }
 }
 
 /* スレッド */
