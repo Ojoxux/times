@@ -145,13 +145,8 @@ instance Yesod App where
         -- 読む必要が無くなり、描画前のちらつき防止スクリプトを消せる。
         theme <- currentTheme
 
-        -- ログイン画面ではフラッシュの配置を変える。カードと同じ中央の
-        -- まとまりに入れるためで、通常どおりページ最上部に出すと
-        -- .login-page が1画面分の高さを持つせいで画面外に出てしまう。
-        -- 未認証で到達できる画面は実質ここだけなので、判定はルート一致で
-        -- 十分。
-        mCurrentRoute <- getCurrentRoute
-        let isLoginPage = mCurrentRoute == Just (AuthR LoginR)
+        -- ログイン画面の出し分けは無くなった。メッセージの見た目が全画面で
+        -- 同じ通知行になり、画面ごとに置き場所を変える理由が消えたため。
 
         -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
         -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
@@ -324,21 +319,20 @@ instance YesodAuth App where
         "このアカウントではログインできません。"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
-    -- プラグインが出すのは <a> 1本だけなので、カードはこちらで被せる。
-    --
-    -- 外側の .login-page は default-layout.hamlet が持つ。フラッシュを
-    -- カードと同じ中央のまとまりに入れるためで、ここで囲むと
-    -- フラッシュがページ最上部に取り残されて画面外に出る。
+    -- ログイン画面もログ画面と同じ端末の体裁にする。まだ接続していない
+    -- 状態を通知行で伝え、操作は入力欄と同じ `>` のプロンプト行に置く。
+    -- プラグインが出すのは <a> 1本だけなので、行の形はこちらで与える。
     authLayout :: (MonadHandler m, HandlerSite m ~ App) => Widget -> m Html
     authLayout widget =
         liftHandler
             $ defaultLayout
                 [whamlet|
-            <div .login-card>
-              <img .login-icon src=@{StaticR img_site_icon_png} alt=""
-                   width=48 height=48>
-              <p .login-brand>times_ojoxux
-              ^{widget}
+            <div .shell>
+              <p .log-notice>--- times_ojoxux ---
+              <p .log-notice>--- 認証が必要です ---
+              <p .login-prompt>
+                <span .composer-prompt aria-hidden=true>&gt;
+                ^{widget}
         |]
 
 {- | GitHub のログインリンクの中身。プラグインが <a> で包む。
