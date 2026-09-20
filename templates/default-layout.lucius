@@ -745,14 +745,14 @@ button.danger:hover { color: var(--danger); }
 /* メタデータの4列は em で持つ。rem だとルートの 16px に固定されるため、
    行の文字サイズを上げたときに時刻や名前が列から溢れて切れる。
    Saitamaar は半角が 0.5em の等幅なので、文字数から幅が決まる。
-   時刻（8文字）と名前（`<ojoxux>` の8文字）はぴったり 4em だが、
-   丸め誤差で末尾が切れないよう 0.25em だけ足してある。
+   番号は 2.5em ＝ `#9999` まで。時刻（8文字）と名前（`<ojoxux>` の8文字）は
+   ぴったり 4em だが、丸め誤差で末尾が切れないよう 0.25em だけ足してある。
 
    参照先だけ auto にしてある。行ごとに独立した grid なので、参照の無い行
    では幅が 0 になり、固定幅にしたときのような空白が本文の前に残らない。 */
 .log-line {
     display: grid;
-    grid-template-columns: 3em 4.25em 4.25em auto minmax(0, 1fr);
+    grid-template-columns: 2.5em 4.25em 4.25em auto minmax(0, 1fr);
     align-items: start;
     column-gap: .5em;
     min-width: 0;
@@ -779,12 +779,10 @@ button.danger:hover { color: var(--danger); }
     white-space: nowrap;
 }
 
-/* 番号は右へ寄せる。左寄せだと桁数の少ない行に空白が空き、
-   時刻との間隔が行ごとにばらつく。 */
-.log-number {
-    color: var(--accent);
-    text-align: right;
-}
+/* 番号は左寄せのまま。右寄せにすると桁数の少ない行で番号の前に空きが出て、
+   画面の左端との間に余白があるように見える。桁数の差で時刻との間隔が
+   行ごとに少しばらつくが、左端が揃っていることを優先する。 */
+.log-number { color: var(--accent); }
 .log-time { color: var(--subtle); }
 .log-login { color: var(--fg); }
 .log-reference { color: var(--accent); }
