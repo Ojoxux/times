@@ -757,9 +757,9 @@ button.danger:hover { color: var(--danger); }
     align-items: start;
     column-gap: .5em;
     min-width: 0;
-    /* 左右の余白は行のここだけで持つ。:target の強調が文字に密着しない
-       ぶんだけ取り、画面の左端との距離はこれ以上広げない。 */
-    padding: 0 .25rem;
+    /* 左右の余白は取らない。番号を画面の左端から始める。
+       permalink の :target で出る強調も端まで伸びる。 */
+    padding: 0;
     border-radius: var(--radius-sm);
     /* font-size は指定しない。画面がログだけになったので body の 17px を
        そのまま継承させる。入力欄（font: inherit）とも字の大きさがそろう。 */
@@ -822,13 +822,13 @@ button.danger:hover { color: var(--danger); }
 }
 
 /* 入力欄を画面下部へ固定する。カードの面と影は使わず、
-   IRC のプロンプトと1本の境界だけを見せる。左右は .shell と同じ余白で
-   画面幅いっぱいに伸ばす。 */
+   IRC のプロンプトと1本の境界だけを見せる。ログと同じく画面の端まで
+   伸ばすので、余白は左右にも下にも取らない。 */
 .timeline > .composer {
     position: fixed;
-    left: .25rem;
-    right: .25rem;
-    bottom: .75rem;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 10;
     margin: 0;
     overflow: visible;
@@ -844,11 +844,13 @@ button.danger:hover { color: var(--danger); }
     align-items: start;
     min-width: 0;
     background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    /* 画面の端に接するので、囲う枠ではなくログとの境界の1本だけを引く。 */
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
 }
 
-.composer-row:focus-within { border-color: var(--border-strong); }
+.composer-row:focus-within { border-top-color: var(--border-strong); }
 
 .composer-prompt {
     padding: .5rem 0 .5rem .625rem;
