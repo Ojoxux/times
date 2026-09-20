@@ -733,13 +733,14 @@ button.danger:hover { color: var(--danger); }
    続きが同じ位置へ揃う。本文は画面の右端まで使う（.shell を参照）。 */
 .day-group { min-width: 0; }
 
-.day-change {
-    /* ログの1行としてそのまま流す。字の大きさも左端も .log-line と同じで、
-       独自の字下げや行間を持たせない。色だけ落として投稿と区別する。 */
+/* 発言ではない行（日付の変わり目、ログインの通知）。ログの1行としてそのまま
+   流す。字の大きさも左端も .log-line と同じで、独自の字下げや行間を持たせず、
+   色だけ落として投稿と区別する。投稿の列には載せない。 */
+.day-change,
+.log-notice {
     margin: 0;
     color: var(--subtle);
     line-height: 1.2;
-    white-space: nowrap;
 }
 
 /* メタデータの4列は em で持つ。rem だとルートの 16px に固定されるため、
@@ -806,12 +807,6 @@ button.danger:hover { color: var(--danger); }
 .log-line.is-target {
     animation: target-log 2.8s ease-out both;
 }
-
-.system-line {
-    color: var(--muted);
-}
-.system-line .log-login { color: var(--accent); }
-.system-line .log-body { color: var(--muted); }
 
 @keyframes target-log {
     0%, 30% { background: var(--accent-weak); }
@@ -902,7 +897,8 @@ button.danger:hover { color: var(--danger); }
    列構成や列間を別に持つと、PC 側を触るたびに二重に直すことになる。 */
 @media (max-width: 42rem) {
     .log-line,
-    .day-change { font-size: var(--text-md); }
+    .day-change,
+    .log-notice { font-size: var(--text-md); }
 }
 
 /* スレッド */

@@ -73,7 +73,8 @@ getLogR entryId = do
 -}
 timelinePage :: Maybe Day -> Maybe LogEntryId -> [LogDay] -> Text -> Maybe Text -> Handler Html
 timelinePage date targetId days draft composerError = do
-    -- 認証成功のフラッシュは、画面上部の通知ではなくログ末尾の system 行にする。
+    -- 認証成功のフラッシュは、画面上部の通知ではなくログ末尾の通知行にする。
+    -- 体裁は Day changed と同じで、発言の列には載せない（発言ではないため）。
     -- getMessage は読み出すと消えるため、defaultLayout 側では重複表示されない。
     timelineMessage <- getMessage
     defaultLayout $ do
