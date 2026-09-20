@@ -173,32 +173,6 @@
     e.preventDefault();
   });
 
-  // 認証成功の system 行は、ページを開いた時刻をログ時刻として固定する。
-  // 閲覧端末のタイムゾーンに関係なくログの時刻と揃えるため、JST で出す。
-  const sessionTime = document.querySelector("[data-session-time]");
-  if (sessionTime) {
-    const formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Tokyo",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    });
-
-    const partsFor = function (date) {
-      return Object.fromEntries(
-        formatter.formatToParts(date).map(function (part) {
-          return [part.type, part.value];
-        }),
-      );
-    };
-
-    const now = new Date();
-    const parts = partsFor(now);
-    sessionTime.textContent = parts.hour + ":" + parts.minute + ":" + parts.second;
-    sessionTime.dateTime = now.toISOString();
-  }
-
   // /log/:id は data 属性、投稿直後の /#log-id は :target で対象を示す。
   const target = document.querySelector("[data-target-log], .log-line:target");
   if (target) {

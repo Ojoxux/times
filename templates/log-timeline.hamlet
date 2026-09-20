@@ -13,12 +13,10 @@
       $else
         ^{logDaysWidget targetId days}
 
+    $# 発言ではない行なので、投稿の列には載せず Day changed と同じ形で出す。
+    $# 名前の列に載せると、本人が書いた投稿と見分けがつかなくなる。
     $maybe message <- timelineMessage
-      <div .log-line .system-line role=status>
-        <span .log-number aria-hidden=true>
-        <time .log-time data-session-time=true>--:--:--
-        <span .log-login>* system
-        <span .log-reference aria-hidden=true>
-        <span .log-body>#{message}
+      <div .log-notice role=status>
+        --- #{message} ---
 
     ^{logComposer draft composerError}
