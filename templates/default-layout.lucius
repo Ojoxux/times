@@ -151,88 +151,34 @@ a:hover { color: var(--accent); }
 
 /* ログイン画面 */
 
-/* フラッシュとカードを縦に積んで、まとめて画面の中央に置く。
-   dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
-   実際の表示領域より大きく、カードが中央からずり下がるため。 */
-.login-page {
-    min-height: 100dvh;
+/* プラグインが出すのは素の <a> だけ。入力欄と同じ `>` のプロンプトに続けて
+   置き、ボタンではなく「打ち込む場所の続き」として見せる。中身（マークと
+   文言）は Foundation の githubLoginLabel 側にある。 */
+.login-prompt {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    padding: 1.5rem;
+    gap: .25em;
+    margin: .75em 0 0;
+    line-height: 1.2;
 }
 
-/* ヘッダが無い画面なので、通常のフラッシュの幅（ヘッダ揃えの 71.5rem）を
-   使うとカードより極端に広くなる。カードと同じ幅に合わせる。 */
-.flash-login {
-    width: 100%;
-    max-width: 22rem;
-    margin: 0;
-    text-align: center;
-}
+.login-prompt .composer-prompt { padding: 0; }
 
-.login-card {
-    width: 100%;
-    max-width: 22rem;
-    padding: 2rem 1.75rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-    text-align: center;
-}
-
-/* ヘッダの .site-icon と同じ絵を同じ丸で出す。ログイン後に見る画面と
-   つながって見えるようにするため。 */
-.login-icon {
-    display: block;
-    margin: 0 auto .75rem;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.login-brand {
-    margin: 0 0 1.5rem;
+.login-prompt a {
+    display: inline-flex;
+    align-items: center;
+    gap: .5em;
     color: var(--fg);
-    font-weight: 600;
-    font-size: 1.125rem;
-    letter-spacing: -0.01em;
 }
+.login-prompt a:hover { color: var(--accent); }
 
-/* プラグインが出すのは素の <a> なので、ボタンらしく見せる装飾は
- * ここで全部当てる。中身（マークと文言）は Foundation の
- * githubLoginLabel 側にある。 */
-.login-page a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem;
-    padding: .625rem 1rem;
-    background: var(--fg);
-    border-radius: var(--radius-sm);
-    color: var(--bg);
-    font-weight: 500;
-    font-size: var(--text-lg);
-    text-decoration: none;
-}
-.login-page a:hover {
-    color: var(--bg);
-    opacity: .85;
+/* マークは文字と同じ高さに合わせる。18px 固定だと行から浮く。 */
+.login-prompt .icon {
+    width: 1em;
+    height: 1em;
 }
 
 /* 本文の器 */
-
-.flash {
-    /* ログ画面のメッセージは system 行になるので、ここへ出るのは削除確認など
-       ログ以外の画面だけ。左右は .shell（余白0）ではなく自前で少し取る。 */
-    margin: 1rem .75rem 0;
-    padding: .75rem 1rem;
-    background: var(--accent-weak);
-    border-radius: var(--radius);
-    font-size: var(--text-lg);
-}
 
 .thread {
     max-width: 52rem;
