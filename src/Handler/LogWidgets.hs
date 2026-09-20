@@ -46,6 +46,9 @@ formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
 formatDayChange :: Day -> String
 formatDayChange = formatTime defaultTimeLocale "%a %b %-d %Y"
 
+{- | 入力欄にプレースホルダやヒントは置かない方針。
+コマンドの一覧を画面には出さない（/help は廃止した）。
+-}
 logComposer :: Text -> Maybe Text -> Widget
 logComposer draft composerError = $(widgetFile "_log-composer")
 
