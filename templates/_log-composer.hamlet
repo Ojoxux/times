@@ -2,7 +2,7 @@
   ^{csrfField}
   <div .composer-row>
     <span .composer-prompt aria-hidden=true>&gt;
-    <textarea .composer-input name=body rows=1 required aria-label="投稿本文" placeholder="/help でコマンド一覧">#{draft}
+    <textarea .composer-input name=body rows=1 required aria-label="投稿本文">#{draft}
     <button type=submit .composer-submit>send
   $maybe message <- composerError
     <p .composer-error role=alert>#{message}
