@@ -789,6 +789,11 @@ button.danger:hover { color: var(--danger); }
 .log-login { color: var(--fg); }
 .log-reference { color: var(--accent); }
 
+/* 参照先と本文の間だけは列間（.25em）では足りず、`-> #44` が本文に
+   くっついて読めない。中身のある行にだけ足す。参照の無い行に置いている
+   プレースホルダは :empty なので、空の列が幅を持つことはない。 */
+.log-reference:not(:empty) { padding-right: .5em; }
+
 .log-body {
     grid-column: 5;
     min-width: 0;
