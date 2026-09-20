@@ -897,18 +897,12 @@ button.danger:hover { color: var(--danger); }
     padding: .375rem 0 0 1.5rem;
 }
 
+/* スマートフォンでも PC と同じ体裁にする。列の幅は em で持っているので、
+   文字を一段小さくすれば列も同じ割合で縮み、本文に回る幅が増える。
+   列構成や列間を別に持つと、PC 側を触るたびに二重に直すことになる。 */
 @media (max-width: 42rem) {
-    .shell { padding: .5rem 0 4rem; }
-
-    .log-line {
-        grid-template-columns: 3rem 3.75rem 4rem 4rem minmax(0, 1fr);
-        column-gap: .25rem;
-        padding-inline: 0;
-        font-size: .6875rem;
-    }
-
-    .log-body { font-size: .8125rem; }
-    .day-change { font-size: .6875rem; }
+    .log-line,
+    .day-change { font-size: var(--text-md); }
 }
 
 /* スレッド */
