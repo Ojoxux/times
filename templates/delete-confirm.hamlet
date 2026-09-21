@@ -11,7 +11,7 @@
         <span .login>ojoxux
         <time datetime=#{formatIso (liCreatedAt item)}>#{formatJst (liCreatedAt item)}
       $maybe body <- liBody item
-        <div .post-body .log-body>#{body}
+        <div .post-body .log-body>#{renderPlainText body}
       $nothing
         <div .post-body .deleted>
           <em>&lt;message deleted&gt;
