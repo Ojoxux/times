@@ -1,5 +1,7 @@
-$forall day <- days
-  <section .day-group>
-    <h2 .day-separator>#{formatDay (ldDay day)}
+$forall (hasBoundary, day) <- withBoundary days
+  <div .day-group>
+    $if hasBoundary
+      <div .day-change role=separator>
+        --- Day changed #{formatDayChange (ldDay day)} ---
     $forall item <- ldItems day
-      ^{logEntryWidget item}
+      ^{logEntryWidget targetId item}

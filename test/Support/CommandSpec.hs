@@ -4,6 +4,7 @@ module Support.CommandSpec (spec) where
 
 import Data.Time (fromGregorian)
 import Support.Command
+import Support.Theme (Theme (..))
 import Test.Hspec
 
 spec :: Spec
@@ -47,6 +48,12 @@ spec = describe "Support.Command" $ do
         it "参照もエスケープできる" $
             parseInput "//136 本文" `shouldBe` Right (Append "/136 本文" Nothing)
 
+        it "theme もエスケープできる" $
+            parseInput "//theme" `shouldBe` Right (Append "/theme" Nothing)
+
+        it "logout もエスケープできる" $
+            parseInput "//logout" `shouldBe` Right (Append "/logout" Nothing)
+
         it "妥当でなくてもコマンドの形ならエスケープする" $
             parseInput "//date こわれた日付"
                 `shouldBe` Right (Append "/date こわれた日付" Nothing)
@@ -73,13 +80,13 @@ spec = describe "Support.Command" $ do
     describe "日付移動" $ do
         it "JST の日を返す" $
             parseInput "/date 2026-09-18"
-                `shouldBe` Right (Navigate (fromGregorian 2026 9 18))
+                `shouldBe` Right (Navigate (Just (fromGregorian 2026 9 18)))
 
         it "壊れた日付を拒否する" $
             parseInput "/date 2026-13-45" `shouldBe` Left InvalidDate
 
-        it "引数が無ければ拒否する" $
-            parseInput "/date" `shouldBe` Left InvalidDate
+        it "引数が無ければ最新へ戻る" $
+            parseInput "/date" `shouldBe` Right (Navigate Nothing)
 
     describe "削除" $ do
         it "番号を返す" $
@@ -90,6 +97,23 @@ spec = describe "Support.Command" $ do
 
         it "引数が無ければ拒否する" $
             parseInput "/delete" `shouldBe` Left InvalidNumber
+
+    describe "テーマ" $ do
+        it "引数が無ければトグルする" $
+            parseInput "/theme" `shouldBe` Right (SetTheme Nothing)
+
+        it "dark を指定できる" $
+            parseInput "/theme dark" `shouldBe` Right (SetTheme (Just Dark))
+
+        it "light を指定できる" $
+            parseInput "/theme light" `shouldBe` Right (SetTheme (Just Light))
+
+        it "未知のテーマ名を拒否する" $
+            parseInput "/theme sepia" `shouldBe` Left InvalidTheme
+
+    describe "ログアウト" $ do
+        it "コマンドを返す" $
+            parseInput "/logout" `shouldBe` Right Logout
 
     describe "空入力" $ do
         it "空文字を拒否する" $
@@ -108,7 +132,7 @@ spec = describe "Support.Command" $ do
 
         it "CRLF の日付移動を解釈する" $
             parseInput "/date 2026-09-18\r\n"
-                `shouldBe` Right (Navigate (fromGregorian 2026 9 18))
+                `shouldBe` Right (Navigate (Just (fromGregorian 2026 9 18)))
 
         it "本文の CRLF を LF へそろえる" $
             parseInput "一行目\r\n二行目" `shouldBe` Right (Append "一行目\n二行目" Nothing)

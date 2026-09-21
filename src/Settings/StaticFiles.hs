@@ -11,6 +11,10 @@ import Yesod.Static (staticFiles)
 -- giving you compile-time verification that referenced files exist.
 -- Lucide の原本 SVG とライセンスも static/icons/lucide に同梱する。
 -- 表示時は currentColor を継承させるため、必要なパスを Hamlet に埋め込む。
+-- staticFiles はファイル内容由来の etag もここへ埋め込む。静的ファイルを
+-- 差し替えたら、このモジュールの内容も変えて Cabal に再コンパイルさせる。
+-- touch だけでは内容ハッシュが変わらず、ブラウザが旧URLを使い続ける。
+-- 2026-09: Web フォントを Saitamaar へ統一した。
 -- Warning: any files added to your static directory during run-time can't be
 -- accessed this way. You'll have to use their FilePath or URL to access them.
 --
