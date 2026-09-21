@@ -2,9 +2,9 @@
 
 {- | 入力欄の一行目をコマンドとして解釈する。
 
-  コマンドは許可リストで、`/<番号>`、`/date`、`/delete` の3つだけ。
-  それ以外の `/` 始まりは本文として扱う。`/srv/...` のようなパスを
-  そのまま書けるようにするため。
+  コマンドは許可リストで、`/<番号>`、`/date`、`/delete`、`/theme`、
+  `/logout` の5つだけ。それ以外の `/` 始まりは本文として扱う。
+  `/srv/...` のようなパスをそのまま書けるようにするため。
 
   一行目が `//` で始まり、`/` を1つ外すとコマンドの形に一致する場合だけ、
   `/` を1つ外して本文にする。無条件に外すと `// TODO` の先頭が黙って
@@ -28,21 +28,27 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Time (Day)
 import Data.Time.Format.ISO8601 (iso8601ParseM)
+import Support.Theme (Theme, parseTheme)
 import Text.Read (readMaybe)
 
 data Command
     = -- | 本文と、あれば参照先の番号
       Append Text (Maybe Int64)
-    | -- | 指定した JST の日へ移動する
-      Navigate Day
+    | -- | 指定した JST の日へ移動する。Nothing は引数なし＝最新へ戻る
+      Navigate (Maybe Day)
     | -- | 削除の確認を出す
       ConfirmDelete Int64
+    | -- | テーマを切り替える。Nothing は引数なし＝トグルを表す
+      SetTheme (Maybe Theme)
+    | -- | ログアウトする
+      Logout
     deriving (Eq, Show)
 
 data CommandError
     = EmptyBody
     | InvalidDate
     | InvalidNumber
+    | InvalidTheme
     deriving (Eq, Show)
 
 parseInput :: Text -> Either CommandError Command
@@ -96,6 +102,8 @@ command raw = do
             | T.all isDigit token = Just (reference token (multiline argPart))
             | token == "date" = Just (navigate (T.strip argPart))
             | token == "delete" = Just (confirmDelete (T.strip argPart))
+            | token == "theme" = Just (setTheme (T.strip argPart))
+            | token == "logout" = Just (Right Logout)
             | otherwise = Nothing
 
         -- 一行目の残りと二行目以降をつなぐ。内側の改行と空白は保つ。
@@ -107,13 +115,21 @@ command raw = do
                 Nothing -> Left InvalidNumber
                 Just n -> Right (Append body (Just n))
 
-        navigate arg = case iso8601ParseM (T.unpack arg) of
-            Nothing -> Left InvalidDate
-            Just day -> Right (Navigate day)
+        navigate arg
+            | T.null arg = Right (Navigate Nothing)
+            | otherwise = case iso8601ParseM (T.unpack arg) of
+                Nothing -> Left InvalidDate
+                Just day -> Right (Navigate (Just day))
 
         confirmDelete arg = case number arg of
             Nothing -> Left InvalidNumber
             Just n -> Right (ConfirmDelete n)
+
+        setTheme arg
+            | T.null arg = Right (SetTheme Nothing)
+            | otherwise = case parseTheme arg of
+                Nothing -> Left InvalidTheme
+                Just t -> Right (SetTheme (Just t))
 
 -- | 一行目と、それ以降の行に分ける。
 split :: Text -> (Text, [Text])

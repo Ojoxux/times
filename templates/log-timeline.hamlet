@@ -3,16 +3,20 @@
     $maybe d <- date
       <a .back href=@{HomeR}>← 最新に戻る
 
-      $# 日付は _log-days の .day-separator が出す。ここで見出しを足すと
-      $# 同じ日付が2回出る。0件のときだけ、どの日を見ているかを空の案内に含める。
       $if null days
         <p .empty>#{formatDay d} の投稿はありません。
       $else
-        ^{logDaysWidget days}
+        ^{logDaysWidget targetId days}
     $nothing
-      ^{logComposer draft composerError}
-
       $if null days
         <p .empty>まだ投稿がありません。
       $else
-        ^{logDaysWidget days}
+        ^{logDaysWidget targetId days}
+
+    $# 発言ではない行なので、投稿の列には載せず Day changed と同じ形で出す。
+    $# 名前の列に載せると、本人が書いた投稿と見分けがつかなくなる。
+    $maybe message <- timelineMessage
+      <div .log-notice role=status>
+        --- #{message} ---
+
+    ^{logComposer draft composerError}

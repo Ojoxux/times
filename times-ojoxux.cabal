@@ -45,6 +45,7 @@ library
       Support.GitHubProfile
       Support.MarkdownToPlainText
       Support.PlainText
+      Support.Theme
       Support.Time
   other-modules:
       Paths_times_ojoxux
@@ -162,6 +163,7 @@ test-suite times-ojoxux-test
       Handler.CommonSpec
       Handler.HomeSpec
       Handler.LoginSpec
+      Handler.LogWidgetsSpec
       ServiceTestSupport
       Service.AuthzSpec
       Service.AllowlistSpec
@@ -179,6 +181,7 @@ test-suite times-ojoxux-test
       Support.GitHubProfileSpec
       Support.MarkdownToPlainTextSpec
       Support.PlainTextSpec
+      Support.ThemeSpec
       Support.TimeSpec
       TestImport
       Paths_times_ojoxux
