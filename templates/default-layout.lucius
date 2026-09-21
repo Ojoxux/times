@@ -8,8 +8,8 @@
  * --fg と --prose を分けているのが要点。見出しは濃く、本文は一段薄い。
  * 全部を同じ濃さにすると画面が硬くなる。
  *
- * テーマは OS 設定に追随しつつ、data-theme で手動上書きできる。
- * 上書きの適用順が壊れやすいので、three-way に分けて書いてある。 */
+ * 初期表示はダークで、data-theme によりライトへ手動切替できる。
+ * OS 設定の分岐は data-theme が無い旧マークアップでも崩さない保険。 */
 
 :root {
     --bg:            oklch(100% 0 0);
@@ -47,6 +47,8 @@
     --text-sm: .875rem;    /* 14px */
     --text-md: .9375rem;   /* 15px */
     --text-lg: 1rem;       /* 16px */
+    --font: "Saitamaar", "MS PGothic", monospace;
+    --font-mono: var(--font);
 
     color-scheme: light;
 }
@@ -96,10 +98,8 @@
 body {
     background: var(--bg);
     color: var(--prose);
-    /* M PLUS 2 は英数字・日本語の両方をカバーするため、
-     * 別フォントへのフォールバックは不要。同梱しているため OS による差が出ない。 */
-    font-family: "M PLUS 2", -apple-system, BlinkMacSystemFont,
-                 "Hiragino Sans", sans-serif;
+    /* 日本語AAと通常文の字幅を同じ規則で扱うため、全体を Saitamaar に統一する。 */
+    font-family: var(--font);
     font-size: 17px;
     line-height: 1.75;
     margin: 0;
@@ -116,57 +116,17 @@ a:hover { color: var(--accent); }
 
 /* ただし投稿本文の中は別。周囲が地の文なので、色を落とすと
  * リンクだと分からなくなる。薄い下線を常時出して手がかりを残す。 */
-.post-body a {
+.post-body a, .log-body a {
     text-decoration: underline;
     text-decoration-color: var(--border-strong);
     text-underline-offset: 2px;
 }
-.post-body a:hover { text-decoration-color: var(--accent); }
+.post-body a:hover, .log-body a:hover { text-decoration-color: var(--accent); }
 
 :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
-}
-
-/* ヘッダ */
-
-.site-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    /* .shell と同じ幅・同じ左右余白。揃えないとサイト名が本文の
-       真上に来ない。本文（52rem）よりヘッダの罫線が広くなるが、
-       左端を揃えることを優先した。 */
-    max-width: 71.5rem;
-    margin: 0 auto;
-    padding: 1rem 1.5rem;
-    border-bottom: 1px solid var(--border);
-}
-
-.site-title {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    font-weight: 600;
-    font-size: 1.125rem;
-    letter-spacing: 0.01em;
-    text-decoration: none;
-    color: var(--fg);
-}
-.site-title:hover { text-decoration: none; }
-
-.site-icon {
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.site-nav {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    font-size: var(--text-lg);
 }
 
 .avatar { border-radius: 50%; }
@@ -182,41 +142,11 @@ a:hover { color: var(--accent); }
 }
 .linklike:hover { color: var(--accent); }
 
-.logout-form { display: inline; }
-
-/* テーマ切替 */
-
-.theme-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--muted);
-    cursor: pointer;
-    line-height: 1;
-}
-.theme-toggle:hover {
-    background: var(--muted-bg);
-    color: var(--fg);
-}
 .icon {
     display: block;
     width: 18px;
     height: 18px;
     flex: none;
-}
-/* アイコンは CSS で出し分ける。JS が落ちても片方は必ず見える。 */
-.theme-toggle .icon-dark  { display: none; }
-:root[data-theme="dark"] .theme-toggle .icon-dark  { display: block; }
-:root[data-theme="dark"] .theme-toggle .icon-light { display: none; }
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .theme-toggle .icon-dark  { display: block; }
-    :root:not([data-theme="light"]) .theme-toggle .icon-light { display: none; }
 }
 
 /* ログイン画面 */
@@ -295,9 +225,9 @@ a:hover { color: var(--accent); }
 /* 本文の器 */
 
 .flash {
-    /* ヘッダと同じ幅。52rem のままだと左端が食い違う */
-    max-width: 71.5rem;
-    margin: 1rem auto 0;
+    /* ログ画面のメッセージは system 行になるので、ここへ出るのは削除確認など
+       ログ以外の画面だけ。左右は .shell（余白0）ではなく自前で少し取る。 */
+    margin: 1rem .75rem 0;
     padding: .75rem 1rem;
     background: var(--accent-weak);
     border-radius: var(--radius);
@@ -310,23 +240,18 @@ a:hover { color: var(--accent); }
     padding: 1.5rem 1rem 6rem;
 }
 
-/* 外枠の幅と左右余白を .site-header と揃えてある。ヘッダの左端と
-   本文の左端が一致する。この2つの値は連動する。片方だけ変えると
-   ヘッダと本文がずれる。
+/* IRC のクライアントに倣い、中央寄せの列を作らず画面幅いっぱいに使う。
+   左右の余白はここでは取らない。番号の左に空きを作らないためで、
+   行の内側の余白（.log-line の padding）だけで済ませる。
 
    サイドバーを廃止したので1カラム。grid のままにすると、子が1つでも
    自動配置で最初の列に入るため、列を明示しないと幅が壊れる。 */
 .shell {
-    max-width: 71.5rem;
-    margin: 0 auto;
-    padding: 1.5rem 1.5rem 6rem;
+    padding: .5rem 0 5rem;
 }
 
-/* 本文の幅はサイドバーがあった頃と同じ 52rem に保つ。
-   外枠いっぱいに広げると1行が長くなりすぎて読みにくい。 */
 .timeline {
     min-width: 0;
-    max-width: 52rem;
 }
 
 .back {
@@ -533,9 +458,7 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius-sm);
     padding: .125rem .3rem;
     font-size: .875em;
-    /* IBM Plex Mono は同梱しているので OS による差が出ない。ただし日本語を
-     * 持たないため、コード中の日本語は本文の M PLUS 2 に落ちる。 */
-    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono);
 }
 
 .post-body pre code {
@@ -803,6 +726,180 @@ button.danger {
     font-weight: 400;
 }
 button.danger:hover { color: var(--danger); }
+
+/* IRC 形式のログ */
+
+/* メタデータ4列を固定し、本文だけを可変幅にすることで、長文と明示改行の
+   続きが同じ位置へ揃う。本文は画面の右端まで使う（.shell を参照）。 */
+.day-group { min-width: 0; }
+
+/* 発言ではない行（日付の変わり目、ログインの通知）。ログの1行としてそのまま
+   流す。字の大きさも左端も .log-line と同じで、独自の字下げや行間を持たせず、
+   色だけ落として投稿と区別する。投稿の列には載せない。 */
+.day-change,
+.log-notice {
+    margin: 0;
+    color: var(--subtle);
+    line-height: 1.2;
+}
+
+/* メタデータの4列は em で持つ。rem だとルートの 16px に固定されるため、
+   行の文字サイズを上げたときに時刻や名前が列から溢れて切れる。
+   Saitamaar は半角が 0.5em の等幅なので、文字数から幅が決まる。
+   番号は 2.5em ＝ `#9999` まで。時刻（8文字）と名前（`<ojoxux>` の8文字）は
+   ぴったり 4em だが、丸め誤差で末尾が切れないよう 0.25em だけ足してある。
+
+   参照先だけ auto にしてある。行ごとに独立した grid なので、参照の無い行
+   では幅が 0 になり、固定幅にしたときのような空白が本文の前に残らない。 */
+.log-line {
+    display: grid;
+    grid-template-columns: 2.5em 4.25em 4.25em auto minmax(0, 1fr);
+    align-items: start;
+    /* 列の間は半角半文字。半角1文字（.5em）だと、桁数の少ない番号の
+       列に残る空きと足されて離れて見える。 */
+    column-gap: .25em;
+    min-width: 0;
+    /* 左右の余白は取らない。番号を画面の左端から始める。
+       permalink の :target で出る強調も端まで伸びる。 */
+    padding: 0;
+    border-radius: var(--radius-sm);
+    /* font-size は指定しない。画面がログだけになったので body の 17px を
+       そのまま継承させる。入力欄（font: inherit）とも字の大きさがそろう。 */
+    /* 端末と同じ詰まり具合にする。AA は行間が空くと崩れて見えるので、
+       Saitamaar の想定に近い 1.2 まで落とす。 */
+    line-height: 1.2;
+    scroll-margin-block: 40vh;
+}
+
+.log-number,
+.log-time,
+.log-login,
+.log-reference {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-overflow: clip;
+    white-space: nowrap;
+}
+
+/* 番号は左寄せのまま。右寄せにすると桁数の少ない行で番号の前に空きが出て、
+   画面の左端との間に余白があるように見える。桁数の差で時刻との間隔が
+   行ごとに少しばらつくが、左端が揃っていることを優先する。 */
+.log-number { color: var(--accent); }
+.log-time { color: var(--subtle); }
+.log-login { color: var(--fg); }
+.log-reference { color: var(--accent); }
+
+/* 参照先と本文の間だけは列間（.25em）では足りず、`-> #44` が本文に
+   くっついて読めない。中身のある行にだけ足す。参照の無い行に置いている
+   プレースホルダは :empty なので、空の列が幅を持つことはない。 */
+.log-reference:not(:empty) { padding-right: .5em; }
+
+.log-body {
+    grid-column: 5;
+    min-width: 0;
+    color: var(--prose);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.log-line:target,
+.log-line.is-target {
+    animation: target-log 2.8s ease-out both;
+}
+
+@keyframes target-log {
+    0%, 30% { background: var(--accent-weak); }
+    100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .log-line:target,
+    .log-line.is-target {
+        animation-duration: .01ms;
+    }
+}
+
+/* 入力欄を画面下部へ固定する。カードの面と影は使わず、
+   IRC のプロンプトと1本の境界だけを見せる。ログと同じく画面の端まで
+   伸ばすので、余白は左右にも下にも取らない。 */
+.timeline > .composer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    margin: 0;
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.composer-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    min-width: 0;
+    background: var(--bg);
+    /* 画面の端に接するので、囲う枠ではなくログとの境界の1本だけを引く。 */
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+}
+
+.composer-row:focus-within { border-top-color: var(--border-strong); }
+
+.composer-prompt {
+    padding: .5rem 0 .5rem .625rem;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    line-height: 1.3;
+}
+
+.composer .composer-input {
+    min-height: 2.5rem;
+    max-height: 12rem;
+    padding: .5rem .625rem;
+    border: 0;
+    color: var(--prose);
+    line-height: 1.3;
+    resize: vertical;
+}
+
+.composer .composer-input::placeholder { color: var(--subtle); }
+
+.composer button.composer-submit {
+    align-self: stretch;
+    padding: 0 .75rem;
+    background: none;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: 400;
+}
+
+.composer button.composer-submit:hover {
+    background: var(--muted-bg);
+    opacity: 1;
+}
+
+.timeline > .composer .composer-error {
+    padding: .375rem 0 0 1.5rem;
+}
+
+/* スマートフォンでも PC と同じ体裁にする。列の幅は em で持っているので、
+   文字を一段小さくすれば列も同じ割合で縮み、本文に回る幅が増える。
+   列構成や列間を別に持つと、PC 側を触るたびに二重に直すことになる。 */
+@media (max-width: 42rem) {
+    .log-line,
+    .day-change,
+    .log-notice { font-size: var(--text-md); }
+}
 
 /* スレッド */
 

@@ -28,10 +28,19 @@ spec = withApp $ do
             get ((HomeR, [("date", "not-a-date")]) :: (Route App, [(Text, Text)]))
             statusIs 303
 
-    describe "GET /delete/:id" $ do
+    describe "GET /log/:id" $ do
         it "未ログインなら通さない" $ do
-            get ("/delete/1" :: Text)
+            get ("/log/1" :: Text)
             statusIs 303
+
+    describe "GET /log/:id/delete" $ do
+        it "未ログインなら通さない" $ do
+            get ("/log/1/delete" :: Text)
+            statusIs 303
+
+        it "旧URLは公開しない" $ do
+            get ("/delete/1" :: Text)
+            statusIs 404
 
     describe "旧Post系ルート" $ do
         it "/post/:id を公開しない" $ do

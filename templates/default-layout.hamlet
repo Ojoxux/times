@@ -2,41 +2,6 @@ $# scaffold の Bootstrap 前提のマークアップは削除した。
 $# CSS を同梱していないので、クラス名だけ残しても意味を持たない。
 $# スタイルは style/base ブランチで自前の Lucius を書く。
 
-$# ログイン画面には出さない。未認証で見えるのはこの画面だけで、
-$# ヘッダーのナビ（テーマ切替・ログインリンク）を出す意味が無い。
-$if not isLoginPage
-  <header .site-header>
-    <a .site-title href=@{HomeR}>
-      <img .site-icon src=@{StaticR img_site_icon_png} alt="" width=28 height=28>
-      times_ojoxux
-
-    <nav .site-nav>
-      $# ログインの有無に関わらず出す。
-      <button type=button .theme-toggle #theme-toggle
-              title="表示テーマを切り替える" aria-label="表示テーマを切り替える">
-        <svg .icon .icon-light aria-hidden="true" viewBox="0 0 24 24"
-              fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401">
-        <svg .icon .icon-dark aria-hidden="true" viewBox="0 0 24 24"
-              fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="4">
-          <path d="M12 2v2">
-          <path d="M12 20v2">
-          <path d="m4.93 4.93 1.41 1.41">
-          <path d="m17.66 17.66 1.41 1.41">
-          <path d="M2 12h2">
-          <path d="M20 12h2">
-          <path d="m6.34 17.66-1.41 1.41">
-          <path d="m19.07 4.93-1.41 1.41">
-      $maybe _ <- muser
-        <form method=post action=@{AuthR LogoutR} .logout-form>
-          ^{csrfField}
-          <button type=submit .linklike>ログアウト
-      $nothing
-        <a href=@{AuthR LoginR}>ログイン
-
 $# ログイン画面ではフラッシュをカードと同じ中央のまとまりに入れる。
 $# 通常どおりページ最上部に出すと、.login-page が1画面分の高さを持つせいで
 $# 「フラッシュ + 1画面」になり、カードを見ている位置からエラーが画面外へ出る。
@@ -47,6 +12,9 @@ $if isLoginPage
       <div .flash .flash-login>#{msg}
     ^{widget}
 $else
+  $# ログ画面では Handler.Home が認証成功のメッセージを先に取り出し、
+  $# timeline 内の system 行として描画する。その他の画面のメッセージは
+  $# 従来どおりここへ出す。
   $maybe msg <- mmsg
     <div .flash>#{msg}
 
