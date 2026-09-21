@@ -1,13 +1,18 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 
 module Support.MarkdownToPlainText
     ( markdownToPlainText
     ) where
 
+import Commonmark (commonmarkWith, defaultSyntaxSpec, renderHtml)
+import qualified Commonmark
+import Commonmark.Extensions (gfmExtensions, hardLineBreaksSpec)
+import Data.Functor.Identity (runIdentity)
 import Data.List (intersperse)
 import Data.Text (Text)
 import qualified Data.Text as T
-import Support.Markdown (markdownToHtmlText)
+import qualified Data.Text.Lazy as TL
 import Text.HTML.TagSoup (Tag (..), fromAttrib)
 import Text.HTML.TagSoup.Tree (TagTree (..), parseTree)
 
@@ -18,6 +23,22 @@ markdownToPlainText source = do
     if not (T.null $ T.strip source) && T.null (T.strip plain)
         then Left "Markdownの変換結果が空です"
         else Right plain
+
+{- | 旧 Post の Markdown を、構造を読める HTML へ解析する。
+
+  これは移行処理の中間表現であり、画面には出さない。未サニタイズのため、
+  戻り値を View へ直接渡してはならない。
+-}
+markdownToHtmlText :: Text -> Either Text Text
+markdownToHtmlText source =
+    case runIdentity
+        ( commonmarkWith
+            (hardLineBreaksSpec <> gfmExtensions <> defaultSyntaxSpec)
+            "post"
+            source
+        ) of
+        Left _ -> Left "Markdownを解析できません"
+        Right (html :: Commonmark.Html ()) -> Right $ TL.toStrict $ renderHtml html
 
 data Fragment
     = Plain Text

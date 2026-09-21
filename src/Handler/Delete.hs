@@ -16,6 +16,7 @@ import Handler.LogWidgets (formatEntryId, formatIso, formatJst)
 import Import
 import Model.Log (LogItem (..))
 import qualified Service.Log as Log
+import Support.PlainText (renderPlainText)
 
 -- | 削除の確認画面を出す。ここでは何も変更しない。
 getDeleteR :: LogEntryId -> Handler Html

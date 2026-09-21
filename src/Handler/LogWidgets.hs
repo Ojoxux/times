@@ -20,6 +20,7 @@ import Data.Time (utcToLocalTime)
 import Database.Persist.Sql (fromSqlKey)
 import Import
 import Model.Log (LogDay (..), LogItem (..))
+import Support.PlainText (renderPlainText)
 import Support.Time (jst)
 
 formatEntryId :: LogEntryId -> String
