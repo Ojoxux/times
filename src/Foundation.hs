@@ -11,6 +11,7 @@
 
 module Foundation where
 
+import Data.FileEmbed (embedStringFile)
 import Data.Kind (Type)
 import Import.NoFoundation
 import qualified Service.Allowlist as Allowlist
@@ -319,21 +320,41 @@ instance YesodAuth App where
         "このアカウントではログインできません。"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
-    -- ログイン画面もログ画面と同じ端末の体裁にする。まだ接続していない
-    -- 状態を通知行で伝え、操作は入力欄と同じ `>` のプロンプト行に置く。
-    -- プラグインが出すのは <a> 1本だけなので、行の形はこちらで与える。
+    -- ログイン画面は左右2分割にする。左にアイコンのアスキーアート、
+    -- 右にサイト名とログインボタン。プラグインが出すのは <a> 1本だけ
+    -- なので、ボタンの見た目はこちらで与える。
+    --
+    -- メッセージは default-layout に任せず、ここで先に取り出して右側に
+    -- 置く。ページ最上部に出すと、1画面分の高さを持つ .login の上に
+    -- 積まれてボタンと離れる。
     authLayout :: (MonadHandler m, HandlerSite m ~ App) => Widget -> m Html
     authLayout widget =
-        liftHandler
-            $ defaultLayout
+        liftHandler $ do
+            mmsg <- getMessage
+            defaultLayout
                 [whamlet|
-            <div .shell>
-              <p .log-notice>--- times_ojoxux ---
-              <p .log-notice>--- 認証が必要です ---
-              <p .login-prompt>
-                <span .composer-prompt aria-hidden=true>&gt;
+            <main .login>
+              <div .login-art aria-hidden=true>
+                <pre style="background-image: url(@{StaticR img_login_art_jpg})">#{loginArt}
+              <div .login-panel>
+                <h1 .login-title>times_ojoxux
+                $maybe msg <- mmsg
+                  <p .login-message role=status>#{msg}
                 ^{widget}
         |]
+
+{- | ログイン画面の左側に出すアイコンのアスキーアート。
+
+  static/img/login-art.jpg の元画像から一度だけ、140桁×93行に変換して
+  テキストとして埋め込む。桁数と行数は lucius の文字サイズの計算が前提にしている。
+  実行時に変換しないのは、毎回同じ結果になるものを計算する理由が無いため。
+
+  色は同じ画像を背景に敷き、文字の形で切り抜いて付ける（lucius の
+  background-clip: text）。1文字ずつ色を HTML に書き込まずに済む。
+  画像の URL はルートから作るので、スタイルではなくここで渡す。
+-}
+loginArt :: Text
+loginArt = $(embedStringFile "config/login-art.txt")
 
 {- | GitHub のログインリンクの中身。プラグインが <a> で包む。
 
