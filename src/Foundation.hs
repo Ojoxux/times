@@ -30,7 +30,7 @@ import Text.Jasmine (minifym)
 
 import qualified Data.CaseInsensitive as CI
 import qualified Data.Text.Encoding as TE
-import Yesod.Auth.Message (AuthMessage (InvalidLogin), japaneseMessage)
+import Yesod.Auth.Message (AuthMessage (InvalidLogin, NowLoggedIn), japaneseMessage)
 import Yesod.Auth.OAuth2.GitHub (oauth2GitHubWidget)
 import Yesod.Core.Types (Logger)
 import qualified Yesod.Core.Unsafe as Unsafe
@@ -318,6 +318,7 @@ instance YesodAuth App where
     renderAuthMessage :: App -> [Lang] -> AuthMessage -> Text
     renderAuthMessage _ _ InvalidLogin =
         "このアカウントではログインできません。"
+    renderAuthMessage _ _ NowLoggedIn = "You're now logged in"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
     -- getMessage は一度読むとセッションから消えるので、ここで先に読んでおくと
