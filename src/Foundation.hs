@@ -331,7 +331,9 @@ instance YesodAuth App where
     authLayout widget =
         liftHandler $ do
             mmsg <- getMessage
-            defaultLayout
+            defaultLayout $ do
+                -- アートをちらつかせる。defer にして、<pre> ができてから動かす。
+                addScriptAttrs (StaticR login_art_js) [("defer", "")]
                 [whamlet|
             <main .login>
               <div .login-art aria-hidden=true>
