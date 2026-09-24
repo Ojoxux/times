@@ -151,11 +151,9 @@ a:hover { color: var(--accent); }
 
 /* ログイン画面 */
 
-/* 左にアスキーアート、右にサイト名とボタンの2分割。
-   背景はテーマに関わらず黒に固定するので、色もトークンを使わずここで持つ。
-   ライトテーマのトークンを使うと、黒地に濃い文字が乗って読めなくなる。
+/* 背景はテーマに関わらず黒に固定するので、色もトークンを使わずここで持つ。
    dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
-   実際の表示領域より大きく、下端がはみ出すため。 */
+   実際の表示領域より大きいため。 */
 .login {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -166,8 +164,7 @@ a:hover { color: var(--accent); }
     color: oklch(87.1% .006 286.286);
 }
 
-/* アートで区画を埋め切るので枠線は引かず、角だけ丸める。
-   container-type はアートの文字サイズを区画の寸法から決めるため。 */
+/* container-type はアートの文字サイズを区画の寸法から決めるため。 */
 .login-art {
     display: grid;
     place-items: center;
@@ -176,23 +173,18 @@ a:hover { color: var(--accent); }
     container-type: size;
 }
 
-/* アートだけはサイト共通の Saitamaar を使わない。Saitamaar は記号の
-   字幅が文字ごとに違い、行の右端がばらついて絵が崩れる。
-   等幅フォントの半角は約 0.6em なので、行送りを 1.2 にすると
-   1文字が縦横 1:2 になる。アートはこの比率で変換してある。
-   区画に余白を残さないよう、背景画像の cover と同じく区画を覆い切る
-   大きさにし、はみ出した分は .login-art で切り落とす。アートは
-   140桁×93行なので、幅は 140 × 0.6 = 84em、高さは 93 × 1.2 = 111.6em。
-   区画の幅と高さをそれぞれで割り、大きい方を取る。
-   アートを変換し直して桁数や行数が変わったら、ここも直す。 */
+/* アートだけは Saitamaar を使わない。記号の字幅が文字ごとに違い、
+   行の右端がばらついて絵が崩れるため。等幅の半角 0.6em × 行送り 1.2 で
+   1文字が縦横 1:2 になる比率でアートを変換してある。
+   区画を覆い切る大きさにして cover と同じくはみ出しを切り落とす。
+   140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。 */
 .login-art pre {
     margin: 0;
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: max(100cqw / 84, 100cqh / 111.6);
     line-height: 1.2;
-    /* 背景画像（Foundation の authLayout が style で渡す）を文字の形で
-       切り抜き、元画像の色をそのまま文字に乗せる。元画像が暗いので、
-       黒地で埋もれないよう明るさと彩度を持ち上げる。 */
+    /* 背景画像を文字の形で切り抜いて色を付ける。元画像が暗いので
+       明るさと彩度を持ち上げる。 */
     background-size: 100% 100%;
     -webkit-background-clip: text;
     background-clip: text;
@@ -200,9 +192,8 @@ a:hover { color: var(--accent); }
     filter: brightness(1.8) saturate(1.4);
 }
 
-/* 右側だけはサイト共通の Saitamaar をやめ、OS 標準のゴシック体にする。
-   左のアートが記号で埋まっているので、こちらは癖の無い書体で対比させる。
-   日本語を含むので、フォントを同梱せず OS のものを使う。 */
+/* 右側だけは Saitamaar をやめる。日本語を含むので、フォントは
+   同梱せず OS のものを使う。 */
 .login-panel {
     font-family: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     display: flex;
@@ -248,9 +239,7 @@ a:hover { color: var(--accent); }
     opacity: .85;
 }
 
-/* スマートフォンではアートを出さず、サイト名とボタンだけにする。
-   画面が狭いとアートの区画が小さくなり、シルエットが読み取れず
-   ただの模様になる。無理に残さず、操作に要る2つだけを画面中央に置く。 */
+/* スマートフォンではアートを出さない。区画が小さいと模様にしか見えない。 */
 @media (max-width: 42rem) {
     .login {
         grid-template-columns: minmax(0, 1fr);

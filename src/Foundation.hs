@@ -320,19 +320,14 @@ instance YesodAuth App where
         "このアカウントではログインできません。"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
-    -- ログイン画面は左右2分割にする。左にアイコンのアスキーアート、
-    -- 右にサイト名とログインボタン。プラグインが出すのは <a> 1本だけ
-    -- なので、ボタンの見た目はこちらで与える。
-    --
-    -- メッセージは default-layout に任せず、ここで先に取り出して右側に
-    -- 置く。ページ最上部に出すと、1画面分の高さを持つ .login の上に
-    -- 積まれてボタンと離れる。
+    -- getMessage は一度読むとセッションから消えるので、ここで先に読んでおくと
+    -- default-layout 側の getMessage は必ず Nothing になり、.log-notice の
+    -- 二重表示を防げる。
     authLayout :: (MonadHandler m, HandlerSite m ~ App) => Widget -> m Html
     authLayout widget =
         liftHandler $ do
             mmsg <- getMessage
             defaultLayout $ do
-                -- アートをちらつかせる。defer にして、<pre> ができてから動かす。
                 addScriptAttrs (StaticR login_art_js) [("defer", "")]
                 [whamlet|
             <main .login>
@@ -347,13 +342,8 @@ instance YesodAuth App where
 
 {- | ログイン画面の左側に出すアイコンのアスキーアート。
 
-  static/img/login-art.jpg の元画像から一度だけ、140桁×93行に変換して
-  テキストとして埋め込む。桁数と行数は lucius の文字サイズの計算が前提にしている。
-  実行時に変換しないのは、毎回同じ結果になるものを計算する理由が無いため。
-
-  色は同じ画像を背景に敷き、文字の形で切り抜いて付ける（lucius の
-  background-clip: text）。1文字ずつ色を HTML に書き込まずに済む。
-  画像の URL はルートから作るので、スタイルではなくここで渡す。
+  static/img/login-art.jpg から一度だけ 140桁×93行に変換したテキスト。
+  桁数と行数は lucius の文字サイズ計算が前提にしている。
 -}
 loginArt :: Text
 loginArt = $(embedStringFile "config/login-art.txt")
