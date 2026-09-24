@@ -11,6 +11,7 @@
 
 module Foundation where
 
+import Data.FileEmbed (embedStringFile)
 import Data.Kind (Type)
 import Import.NoFoundation
 import qualified Service.Allowlist as Allowlist
@@ -145,13 +146,8 @@ instance Yesod App where
         -- 読む必要が無くなり、描画前のちらつき防止スクリプトを消せる。
         theme <- currentTheme
 
-        -- ログイン画面ではフラッシュの配置を変える。カードと同じ中央の
-        -- まとまりに入れるためで、通常どおりページ最上部に出すと
-        -- .login-page が1画面分の高さを持つせいで画面外に出てしまう。
-        -- 未認証で到達できる画面は実質ここだけなので、判定はルート一致で
-        -- 十分。
-        mCurrentRoute <- getCurrentRoute
-        let isLoginPage = mCurrentRoute == Just (AuthR LoginR)
+        -- ログイン画面の出し分けは無くなった。メッセージの見た目が全画面で
+        -- 同じ通知行になり、画面ごとに置き場所を変える理由が消えたため。
 
         -- scaffold のメニュー構築（MenuItem / breadcrumbs / navbar）は削除した。
         -- Bootstrap 前提のマークアップを自前の構造に置き換えた際に、
@@ -324,22 +320,33 @@ instance YesodAuth App where
         "このアカウントではログインできません。"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
-    -- プラグインが出すのは <a> 1本だけなので、カードはこちらで被せる。
-    --
-    -- 外側の .login-page は default-layout.hamlet が持つ。フラッシュを
-    -- カードと同じ中央のまとまりに入れるためで、ここで囲むと
-    -- フラッシュがページ最上部に取り残されて画面外に出る。
+    -- getMessage は一度読むとセッションから消えるので、ここで先に読んでおくと
+    -- default-layout 側の getMessage は必ず Nothing になり、.log-notice の
+    -- 二重表示を防げる。
     authLayout :: (MonadHandler m, HandlerSite m ~ App) => Widget -> m Html
     authLayout widget =
-        liftHandler
-            $ defaultLayout
+        liftHandler $ do
+            mmsg <- getMessage
+            defaultLayout $ do
+                addScriptAttrs (StaticR login_art_js) [("defer", "")]
                 [whamlet|
-            <div .login-card>
-              <img .login-icon src=@{StaticR img_site_icon_png} alt=""
-                   width=48 height=48>
-              <p .login-brand>times_ojoxux
-              ^{widget}
+            <main .login>
+              <div .login-art aria-hidden=true>
+                <pre style="background-image: url(@{StaticR img_login_art_jpg})">#{loginArt}
+              <div .login-panel>
+                <h1 .login-title>times_ojoxux
+                $maybe msg <- mmsg
+                  <p .login-message role=status>#{msg}
+                ^{widget}
         |]
+
+{- | ログイン画面の左側に出すアイコンのアスキーアート。
+
+  static/img/login-art.jpg から一度だけ 140桁×93行に変換したテキスト。
+  桁数と行数は lucius の文字サイズ計算が前提にしている。
+-}
+loginArt :: Text
+loginArt = $(embedStringFile "config/login-art.txt")
 
 {- | GitHub のログインリンクの中身。プラグインが <a> で包む。
 
@@ -351,7 +358,7 @@ githubLoginLabel =
     [whamlet|
         <svg .icon aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.49 5.93.43.37.82 1.1.82 2.22 0 1.6-.02 2.89-.02 3.29 0 .32.22.7.83.58A12 12 0 0 0 24 12.5C24 5.87 18.63.5 12 .5Z">
-        GitHub でログイン
+        Sign in with GitHub
     |]
 
 -- | Access function to determine if a user is logged in.

@@ -151,88 +151,103 @@ a:hover { color: var(--accent); }
 
 /* ログイン画面 */
 
-/* フラッシュとカードを縦に積んで、まとめて画面の中央に置く。
+/* 背景はテーマに関わらず黒に固定するので、色もトークンを使わずここで持つ。
    dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
-   実際の表示領域より大きく、カードが中央からずり下がるため。 */
-.login-page {
+   実際の表示領域より大きいため。 */
+.login {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .75rem;
     min-height: 100dvh;
+    padding: .75rem;
+    background: #000;
+    color: oklch(87.1% .006 286.286);
+}
+
+/* container-type はアートの文字サイズを区画の寸法から決めるため。 */
+.login-art {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    container-type: size;
+}
+
+/* アートだけは Saitamaar を使わない。記号の字幅が文字ごとに違い、
+   行の右端がばらついて絵が崩れるため。等幅の半角 0.6em × 行送り 1.2 で
+   1文字が縦横 1:2 になる比率でアートを変換してある。
+   区画を覆い切る大きさにして cover と同じくはみ出しを切り落とす。
+   140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。 */
+.login-art pre {
+    margin: 0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: max(100cqw / 84, 100cqh / 111.6);
+    line-height: 1.2;
+    /* 背景画像を文字の形で切り抜いて色を付ける。元画像が暗いので
+       明るさと彩度を持ち上げる。 */
+    background-size: 100% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: brightness(1.8) saturate(1.4);
+}
+
+/* 右側だけは Saitamaar をやめる。日本語を含むので、フォントは
+   同梱せず OS のものを使う。 */
+.login-panel {
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     display: flex;
     flex-direction: column;
-    align-items: center;
     justify-content: center;
-    gap: 1rem;
-    padding: 1.5rem;
-}
-
-/* ヘッダが無い画面なので、通常のフラッシュの幅（ヘッダ揃えの 71.5rem）を
-   使うとカードより極端に広くなる。カードと同じ幅に合わせる。 */
-.flash-login {
     width: 100%;
-    max-width: 22rem;
-    margin: 0;
-    text-align: center;
+    max-width: clamp(22rem, 25vw, 32rem);
+    margin: 0 auto;
+    padding: 2rem 1rem;
 }
 
-.login-card {
-    width: 100%;
-    max-width: 22rem;
-    padding: 2rem 1.75rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-    text-align: center;
-}
-
-/* ヘッダの .site-icon と同じ絵を同じ丸で出す。ログイン後に見る画面と
-   つながって見えるようにするため。 */
-.login-icon {
-    display: block;
-    margin: 0 auto .75rem;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.login-brand {
-    margin: 0 0 1.5rem;
-    color: var(--fg);
+.login-title {
+    margin: 0 0 2rem;
+    color: oklch(98.5% 0 0);
+    font-size: clamp(2rem, 2.5vw, 3rem);
     font-weight: 600;
-    font-size: 1.125rem;
-    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+.login-message {
+    margin: 0 0 1rem;
+    color: oklch(70.4% .191 22.216);
+    font-size: var(--text-md);
 }
 
 /* プラグインが出すのは素の <a> なので、ボタンらしく見せる装飾は
- * ここで全部当てる。中身（マークと文言）は Foundation の
- * githubLoginLabel 側にある。 */
-.login-page a {
+   ここで全部当てる。中身（マークと文言）は Foundation の
+   githubLoginLabel 側にある。 */
+.login-panel a {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: .5rem;
-    padding: .625rem 1rem;
-    background: var(--fg);
-    border-radius: var(--radius-sm);
-    color: var(--bg);
+    padding: .75em 1em;
+    background: oklch(98.5% 0 0);
+    border-radius: var(--radius);
+    color: #000;
+    font-size: clamp(var(--text-lg), 1vw, 1.25rem);
     font-weight: 500;
-    font-size: var(--text-lg);
-    text-decoration: none;
 }
-.login-page a:hover {
-    color: var(--bg);
+.login-panel a:hover {
+    color: #000;
     opacity: .85;
 }
 
-/* 本文の器 */
-
-.flash {
-    /* ログ画面のメッセージは system 行になるので、ここへ出るのは削除確認など
-       ログ以外の画面だけ。左右は .shell（余白0）ではなく自前で少し取る。 */
-    margin: 1rem .75rem 0;
-    padding: .75rem 1rem;
-    background: var(--accent-weak);
-    border-radius: var(--radius);
-    font-size: var(--text-lg);
+/* スマートフォンではアートを出さない。区画が小さいと模様にしか見えない。 */
+@media (max-width: 42rem) {
+    .login {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .login-art { display: none; }
 }
+
+/* 本文の器 */
 
 .thread {
     max-width: 52rem;
