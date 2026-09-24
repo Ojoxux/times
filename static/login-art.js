@@ -27,8 +27,10 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function tick() {
-    // 視差効果を減らす設定なら、元のアートのまま止める
-    if (reduce.matches || document.hidden) return;
+    // 視差効果を減らす設定、タブが裏にある、スマートフォンで
+    // .login-art ごと display: none になっているときは何もしない。
+    // offsetParent は非表示の祖先があると null になる、判定用の副産物。
+    if (reduce.matches || document.hidden || pre.offsetParent === null) return;
 
     const chars = base.split("");
     for (let n = 0; n < count; n++) {

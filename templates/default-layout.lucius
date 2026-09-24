@@ -248,14 +248,14 @@ a:hover { color: var(--accent); }
     opacity: .85;
 }
 
-/* スマートフォンでは縦に積む。アートを上、ボタンを下にして、
-   親指の届く位置に操作を置く。 */
+/* スマートフォンではアートを出さず、サイト名とボタンだけにする。
+   画面が狭いとアートの区画が小さくなり、シルエットが読み取れず
+   ただの模様になる。無理に残さず、操作に要る2つだけを画面中央に置く。 */
 @media (max-width: 42rem) {
-    /* 縦に積むとアートの区画の高さが決まらないので、画面の半分強を与える。 */
     .login {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 55dvh auto;
     }
+    .login-art { display: none; }
 }
 
 /* 本文の器 */
