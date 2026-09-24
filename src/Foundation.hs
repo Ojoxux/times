@@ -318,6 +318,7 @@ instance YesodAuth App where
     renderAuthMessage :: App -> [Lang] -> AuthMessage -> Text
     renderAuthMessage _ _ InvalidLogin =
         "このアカウントではログインできません。"
+    renderAuthMessage _ _ NowLoggedIn = "You're now logged in"
     renderAuthMessage _ _ msg = japaneseMessage msg
 
     -- getMessage は一度読むとセッションから消えるので、ここで先に読んでおくと
