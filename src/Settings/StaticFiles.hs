@@ -16,6 +16,7 @@ import Yesod.Static (staticFiles)
 -- touch だけでは内容ハッシュが変わらず、ブラウザが旧URLを使い続ける。
 -- 2026-09: Web フォントを Saitamaar へ統一した。
 -- 2026-09: ログイン画面のアートを色付けする img/login-art.jpg（縦長）を足した。
+-- 2026-09: アートをちらつかせる login-art.js を足した。
 -- Warning: any files added to your static directory during run-time can't be
 -- accessed this way. You'll have to use their FilePath or URL to access them.
 --
