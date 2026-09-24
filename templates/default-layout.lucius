@@ -151,31 +151,111 @@ a:hover { color: var(--accent); }
 
 /* ログイン画面 */
 
-/* プラグインが出すのは素の <a> だけ。入力欄と同じ `>` のプロンプトに続けて
-   置き、ボタンではなく「打ち込む場所の続き」として見せる。中身（マークと
-   文言）は Foundation の githubLoginLabel 側にある。 */
-.login-prompt {
+/* 左にアスキーアート、右にサイト名とボタンの2分割。
+   背景はテーマに関わらず黒に固定するので、色もトークンを使わずここで持つ。
+   ライトテーマのトークンを使うと、黒地に濃い文字が乗って読めなくなる。
+   dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
+   実際の表示領域より大きく、下端がはみ出すため。 */
+.login {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .75rem;
+    min-height: 100dvh;
+    padding: .75rem;
+    background: #000;
+    color: oklch(87.1% .006 286.286);
+}
+
+/* アートで区画を埋め切るので枠線は引かず、角だけ丸める。
+   container-type はアートの文字サイズを区画の寸法から決めるため。 */
+.login-art {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    container-type: size;
+}
+
+/* アートだけはサイト共通の Saitamaar を使わない。Saitamaar は記号の
+   字幅が文字ごとに違い、行の右端がばらついて絵が崩れる。
+   等幅フォントの半角は約 0.6em なので、行送りを 1.2 にすると
+   1文字が縦横 1:2 になる。アートはこの比率で変換してある。
+   区画に余白を残さないよう、背景画像の cover と同じく区画を覆い切る
+   大きさにし、はみ出した分は .login-art で切り落とす。アートは
+   140桁×93行なので、幅は 140 × 0.6 = 84em、高さは 93 × 1.2 = 111.6em。
+   区画の幅と高さをそれぞれで割り、大きい方を取る。
+   アートを変換し直して桁数や行数が変わったら、ここも直す。 */
+.login-art pre {
+    margin: 0;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: max(100cqw / 84, 100cqh / 111.6);
+    line-height: 1.2;
+    /* 背景画像（Foundation の authLayout が style で渡す）を文字の形で
+       切り抜き、元画像の色をそのまま文字に乗せる。元画像が暗いので、
+       黒地で埋もれないよう明るさと彩度を持ち上げる。 */
+    background-size: 100% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: brightness(1.8) saturate(1.4);
+}
+
+/* 右側だけはサイト共通の Saitamaar をやめ、OS 標準のゴシック体にする。
+   左のアートが記号で埋まっているので、こちらは癖の無い書体で対比させる。
+   日本語を含むので、フォントを同梱せず OS のものを使う。 */
+.login-panel {
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     display: flex;
-    align-items: center;
-    gap: .25em;
-    margin: .75em 0 0;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    max-width: clamp(22rem, 25vw, 32rem);
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+.login-title {
+    margin: 0 0 2rem;
+    color: oklch(98.5% 0 0);
+    font-size: clamp(2rem, 2.5vw, 3rem);
+    font-weight: 600;
     line-height: 1.2;
 }
 
-.login-prompt .composer-prompt { padding: 0; }
-
-.login-prompt a {
-    display: inline-flex;
-    align-items: center;
-    gap: .5em;
-    color: var(--fg);
+.login-message {
+    margin: 0 0 1rem;
+    color: oklch(70.4% .191 22.216);
+    font-size: var(--text-md);
 }
-.login-prompt a:hover { color: var(--accent); }
 
-/* マークは文字と同じ高さに合わせる。18px 固定だと行から浮く。 */
-.login-prompt .icon {
-    width: 1em;
-    height: 1em;
+/* プラグインが出すのは素の <a> なので、ボタンらしく見せる装飾は
+   ここで全部当てる。中身（マークと文言）は Foundation の
+   githubLoginLabel 側にある。 */
+.login-panel a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .75em 1em;
+    background: oklch(98.5% 0 0);
+    border-radius: var(--radius);
+    color: #000;
+    font-size: clamp(var(--text-lg), 1vw, 1.25rem);
+    font-weight: 500;
+}
+.login-panel a:hover {
+    color: #000;
+    opacity: .85;
+}
+
+/* スマートフォンでは縦に積む。アートを上、ボタンを下にして、
+   親指の届く位置に操作を置く。 */
+@media (max-width: 42rem) {
+    /* 縦に積むとアートの区画の高さが決まらないので、画面の半分強を与える。 */
+    .login {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 55dvh auto;
+    }
 }
 
 /* 本文の器 */
