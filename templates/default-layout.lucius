@@ -265,8 +265,9 @@ a:hover { color: var(--accent); }
     }
 }
 
-/* スマートフォンではアートを出さない。区画が小さいと模様にしか見えない。 */
-@media (max-width: 42rem) {
+/* スマートフォンではアートを出さない。区画が小さいと模様にしか見えない。
+   横持ちでは幅が 42rem を超えるので、高さでも判定する。 */
+@media (max-width: 42rem), (max-height: 30rem) {
     .login {
         grid-template-columns: minmax(0, 1fr);
     }
