@@ -250,20 +250,12 @@ a:hover { color: var(--accent); }
     opacity: .85;
 }
 
-/* 縦長の画面（タブレットの縦持ちなど）では左右に並べず、アートを上に
-   積む。左右に並べると区画がアートより細長くなり、横が半分ほど切れる。
-   パネルの高さを除いた残りを、余白を作らずアートで埋める。 */
-@media (max-aspect-ratio: 1/1) {
-    .login {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) auto;
-        height: 100dvh;
-    }
-}
-
 /* スマートフォンではアートを出さない。区画が小さいと模様にしか見えない。
-   横持ちでは幅が 42rem を超えるので、高さでも判定する。 */
-@media (max-width: 42rem), (max-height: 30rem) {
+   横持ちでは幅が 42rem を超えるので、高さでも判定する。
+   縦長の画面（タブレットの縦持ちなど）でも出さない。左右に並べると
+   区画が細長くなり横が半分ほど切れ、上下に積むとログインの画面より
+   アートが主役になってしまう。 */
+@media (max-width: 42rem), (max-height: 30rem), (max-aspect-ratio: 1/1) {
     .login {
         grid-template-columns: minmax(0, 1fr);
     }
