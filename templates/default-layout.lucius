@@ -252,15 +252,12 @@ a:hover { color: var(--accent); }
 
 /* 縦長の画面（タブレットの縦持ちなど）では左右に並べず、アートを上に
    積む。左右に並べると区画がアートより細長くなり、横が半分ほど切れる。
-   アートの高さはパネルの分（14rem）を残した分に抑え、1画面に収める。 */
+   パネルの高さを除いた残りを、余白を作らずアートで埋める。 */
 @media (max-aspect-ratio: 1/1) {
     .login {
         grid-template-columns: minmax(0, 1fr);
-        align-content: center;
-    }
-    .login-art {
-        justify-self: center;
-        width: min(100%, calc((100dvh - 1.5rem - 14rem) * 84 / 111.6));
+        grid-template-rows: minmax(0, 1fr) auto;
+        height: 100dvh;
     }
 }
 
