@@ -153,15 +153,10 @@ a:hover { color: var(--accent); }
 
 /* 背景はテーマに関わらず黒に固定するので、色もトークンを使わずここで持つ。
    dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
-   実際の表示領域より大きいため。
-
-   左の列はアートの縦横比（84:111.6）より広くしない。画面を半分に
-   割るだけだと、横長の画面では区画がアートより横長になり、下が
-   大きく切り落とされる。高さいっぱいに描いたときのアートの幅と、
-   画面の半分のうち狭い方を取る。 */
+   実際の表示領域より大きいため。 */
 .login {
     display: grid;
-    grid-template-columns: min(calc((100% - .75rem) / 2), calc((100dvh - 1.5rem) * 84 / 111.6)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: .75rem;
     min-height: 100dvh;
     padding: .75rem;
@@ -170,14 +165,9 @@ a:hover { color: var(--accent); }
 }
 
 /* container-type はアートの文字サイズを区画の寸法から決めるため。
-   区画そのものもアートと同じ比率にして、上下の余りは黒のまま残す。
-   比率が一致していれば下の font-size の max() は両辺が等しくなり、
-   何も切り落とさない。 */
+   区画は画面の形のままにして余白を作らず、アートの側をはみ出させる。 */
 .login-art {
-    align-self: center;
-    aspect-ratio: 84 / 111.6;
-    display: grid;
-    place-items: center;
+    position: relative;
     overflow: hidden;
     border-radius: var(--radius-lg);
     container-type: size;
@@ -189,8 +179,17 @@ a:hover { color: var(--accent); }
    等幅フォントでは揃わない（Windows の Consolas は 0.55em）ので、
    同梱の Login Art Mono（static/fonts.css）で保証する。
    区画を覆い切る大きさにして cover と同じくはみ出しを切り落とす。
-   140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。 */
+   140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。
+
+   はみ出しを上下・左右へ均等に振り分けるため、絶対配置で中央に置く。
+   grid の place-items: center では、区画より大きい子の寄せ方が
+   ブラウザ任せになり、実際に上と左へ寄って下と右だけが切れていた。 */
 .login-art pre {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: max-content;
     margin: 0;
     font-family: "Login Art Mono", ui-monospace, Menlo, Consolas, monospace;
     font-size: max(100cqw / 84, 100cqh / 111.6);
