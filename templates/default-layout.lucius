@@ -164,10 +164,10 @@ a:hover { color: var(--accent); }
     color: oklch(87.1% .006 286.286);
 }
 
-/* container-type はアートの文字サイズを区画の寸法から決めるため。 */
+/* container-type はアートの文字サイズを区画の寸法から決めるため。
+   区画は画面の形のままにして余白を作らず、アートの側をはみ出させる。 */
 .login-art {
-    display: grid;
-    place-items: center;
+    position: relative;
     overflow: hidden;
     border-radius: var(--radius-lg);
     container-type: size;
@@ -179,8 +179,17 @@ a:hover { color: var(--accent); }
    等幅フォントでは揃わない（Windows の Consolas は 0.55em）ので、
    同梱の Login Art Mono（static/fonts.css）で保証する。
    区画を覆い切る大きさにして cover と同じくはみ出しを切り落とす。
-   140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。 */
+   140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。
+
+   はみ出しを上下・左右へ均等に振り分けるため、絶対配置で中央に置く。
+   grid の place-items: center では、区画より大きい子の寄せ方が
+   ブラウザ任せになり、実際に上と左へ寄って下と右だけが切れていた。 */
 .login-art pre {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: max-content;
     margin: 0;
     font-family: "Login Art Mono", ui-monospace, Menlo, Consolas, monospace;
     font-size: max(100cqw / 84, 100cqh / 111.6);
@@ -241,8 +250,12 @@ a:hover { color: var(--accent); }
     opacity: .85;
 }
 
-/* スマートフォンではアートを出さない。区画が小さいと模様にしか見えない。 */
-@media (max-width: 42rem) {
+/* スマートフォンではアートを出さない。区画が小さいと模様にしか見えない。
+   横持ちでは幅が 42rem を超えるので、高さでも判定する。
+   縦長の画面（タブレットの縦持ちなど）でも出さない。左右に並べると
+   区画が細長くなり横が半分ほど切れ、上下に積むとログインの画面より
+   アートが主役になってしまう。 */
+@media (max-width: 42rem), (max-height: 30rem), (max-aspect-ratio: 1/1) {
     .login {
         grid-template-columns: minmax(0, 1fr);
     }
