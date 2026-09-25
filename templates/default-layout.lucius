@@ -153,10 +153,15 @@ a:hover { color: var(--accent); }
 
 /* 背景はテーマに関わらず黒に固定するので、色もトークンを使わずここで持つ。
    dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
-   実際の表示領域より大きいため。 */
+   実際の表示領域より大きいため。
+
+   左の列はアートの縦横比（84:111.6）より広くしない。画面を半分に
+   割るだけだと、横長の画面では区画がアートより横長になり、下が
+   大きく切り落とされる。高さいっぱいに描いたときのアートの幅と、
+   画面の半分のうち狭い方を取る。 */
 .login {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: min(calc((100% - .75rem) / 2), calc((100dvh - 1.5rem) * 84 / 111.6)) minmax(0, 1fr);
     gap: .75rem;
     min-height: 100dvh;
     padding: .75rem;
@@ -164,8 +169,13 @@ a:hover { color: var(--accent); }
     color: oklch(87.1% .006 286.286);
 }
 
-/* container-type はアートの文字サイズを区画の寸法から決めるため。 */
+/* container-type はアートの文字サイズを区画の寸法から決めるため。
+   区画そのものもアートと同じ比率にして、上下の余りは黒のまま残す。
+   比率が一致していれば下の font-size の max() は両辺が等しくなり、
+   何も切り落とさない。 */
 .login-art {
+    align-self: center;
+    aspect-ratio: 84 / 111.6;
     display: grid;
     place-items: center;
     overflow: hidden;
