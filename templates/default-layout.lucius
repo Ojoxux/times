@@ -153,10 +153,11 @@ a:hover { color: var(--accent); }
 
 /* 背景はテーマに関わらず黒に固定するので、色もトークンを使わずここで持つ。
    dvh にしているのは、iOS Safari の 100vh がアドレスバーの分だけ
-   実際の表示領域より大きいため。 */
+   実際の表示領域より大きいため。
+   左の列はアートの幅に合わせ、残りをすべてログインの側に回す。 */
 .login {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     gap: .75rem;
     min-height: 100dvh;
     padding: .75rem;
@@ -165,9 +166,15 @@ a:hover { color: var(--accent); }
 }
 
 /* container-type はアートの文字サイズを区画の寸法から決めるため。
-   区画は画面の形のままにして、余りは背景の黒に溶かす。 */
+   区画の幅は高さとアートの比率（84 : 111.6）から決め、アートとの間に
+   余白を作らない。画面の半分を超えるときだけ半分で止め、そのときの
+   上下の余りは背景の黒に溶かす。 */
 .login-art {
-    position: relative;
+    display: grid;
+    place-items: center;
+    height: calc(100dvh - 1.5rem);
+    aspect-ratio: 84 / 111.6;
+    max-width: 50vw;
     overflow: hidden;
     border-radius: var(--radius-lg);
     container-type: size;
@@ -182,13 +189,11 @@ a:hover { color: var(--accent); }
    ほぼ正方形の区画でも縦長のアートが3割ほど切れていた。
    140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。
 
-   余りを上下・左右へ均等に振り分けるため、絶対配置で中央に置く。 */
+   中央寄せは grid に任せる。contain なので区画をはみ出すことがなく、
+   区画より大きい子の寄せ方がブラウザ任せになる問題は起きない。
+   絶対配置と translate で中央に置くと、Windows の Chrome で
+   アートの上半分が描かれなかった。 */
 .login-art pre {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-    width: max-content;
     margin: 0;
     font-family: "Login Art Mono", ui-monospace, Menlo, Consolas, monospace;
     font-size: min(100cqw / 84, 100cqh / 111.6);
