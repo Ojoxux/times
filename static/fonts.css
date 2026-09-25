@@ -13,3 +13,21 @@
   font-display: swap;
   src: url("/static/fonts/Saitamaar-Regular.woff2") format("woff2");
 }
+
+/* ログイン画面のアスキーアート専用。アートは1文字の幅 0.6em を前提に
+ * 寸法を決めているので、OS 任せにすると Windows の Consolas（0.55em）で
+ * 絵がずれる。字幅がちょうど 0.6em の JetBrains Mono を同梱して揃える。
+ *
+ * 合字のない NL 版から、アートに使う ` .:-=+*#%@` の10字だけを切り出した。
+ * 通常版は `==` などが合字になって桁がずれる。配布元とライセンスは次の通り。
+ *
+ * https://github.com/JetBrains/JetBrainsMono
+ * static/fonts/OFL-JetBrainsMono.txt
+ */
+@font-face {
+  font-family: "Login Art Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/static/fonts/JetBrainsMonoNL-art.woff2") format("woff2");
+}
