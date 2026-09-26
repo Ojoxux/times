@@ -42,6 +42,11 @@ spec = withApp $ do
             get ("/delete/1" :: Text)
             statusIs 404
 
+    describe "GET /log/:id/before" $ do
+        it "未ログインなら通さない" $ do
+            get ("/log/1/before" :: Text)
+            statusIs 303
+
     describe "旧Post系ルート" $ do
         it "/post/:id を公開しない" $ do
             get ("/post/1" :: Text)
