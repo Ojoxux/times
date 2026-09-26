@@ -120,6 +120,39 @@ spec = describe "Service.Log" $ do
             days <- Log.onDay pool (fromGregorian 2026 9 18)
             map liId (flat days) `shouldBe` [earlier, later]
 
+    describe "olderThan" $ do
+        it "カーソルより古い投稿だけを古い順に返す" $ withTestPool $ \pool -> do
+            first <- Log.create pool "1件目" Nothing
+            second <- Log.create pool "2件目" Nothing
+            third <- Log.create pool "3件目" Nothing
+
+            days <- Log.olderThan pool third 10
+            map liId (flat days) `shouldBe` [first, second]
+
+        it "件数で切る" $ withTestPool $ \pool -> do
+            _ <- Log.create pool "1件目" Nothing
+            _ <- Log.create pool "2件目" Nothing
+            third <- Log.create pool "3件目" Nothing
+            fourth <- Log.create pool "4件目" Nothing
+
+            days <- Log.olderThan pool fourth 1
+            map liId (flat days) `shouldBe` [third]
+
+        it "これ以上古い投稿が無ければ空を返す" $ withTestPool $ \pool -> do
+            first <- Log.create pool "1件目" Nothing
+
+            days <- Log.olderThan pool first 10
+            days `shouldBe` []
+
+        it "JST の日ごとにまとめる" $ withTestPool $ \pool -> do
+            older <- seedLogEntryAt pool (Just "前日") Nothing (jstNoon 2026 9 17) False
+            newer <- seedLogEntryAt pool (Just "当日") Nothing (jstNoon 2026 9 18) False
+            cursor <- seedLogEntryAt pool (Just "境界") Nothing (jstNoon 2026 9 19) False
+
+            days <- Log.olderThan pool cursor 10
+            map ldDay days `shouldBe` [fromGregorian 2026 9 17, fromGregorian 2026 9 18]
+            map liId (flat days) `shouldBe` [older, newer]
+
     describe "find" $ do
         it "1件を返す" $ withTestPool $ \pool -> do
             entryId <- Log.create pool "hello" Nothing
