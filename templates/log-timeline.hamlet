@@ -6,11 +6,15 @@
       $if null days
         <p .empty>#{formatDay d} の投稿はありません。
       $else
+        $maybe cursor <- oldestCursorText
+          <div .log-sentinel data-oldest-id=#{cursor}>
         ^{logDaysWidget targetId days}
     $nothing
       $if null days
         <p .empty>まだ投稿がありません。
       $else
+        $maybe cursor <- oldestCursorText
+          <div .log-sentinel data-oldest-id=#{cursor}>
         ^{logDaysWidget targetId days}
 
     $# 発言ではない行なので、投稿の列には載せず Day changed と同じ形で出す。
