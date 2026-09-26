@@ -9,8 +9,8 @@ import Test.Hspec
 
 spec :: Spec
 spec = do
-    describe "Model.Log.groupByDay" $ groupByDaySpec
-    describe "Model.Log.oldestId" $ oldestIdSpec
+    describe "Model.Log.groupByDay" groupByDaySpec
+    describe "Model.Log.oldestId" oldestIdSpec
 
 groupByDaySpec :: Spec
 groupByDaySpec = do

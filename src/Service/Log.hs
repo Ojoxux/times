@@ -31,7 +31,6 @@ create pool body referenceId = do
   保存され、末尾の 0 が削られて桁数が変わるため、文字列比較では
   「.8Z」が「.80001Z」より後ろに来る。秒未満で並んだ2件の順序が
   まれに入れ替わる。投稿番号は追記順そのもので、再利用もされない。
-
 -}
 recent :: ConnectionPool -> Int -> IO [LogDay]
 recent pool limit = runSqlPool go pool
