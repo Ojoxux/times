@@ -8,7 +8,12 @@ import Model.Log
 import Test.Hspec
 
 spec :: Spec
-spec = describe "Model.Log.groupByDay" $ do
+spec = do
+    describe "Model.Log.groupByDay" groupByDaySpec
+    describe "Model.Log.oldestId" oldestIdSpec
+
+groupByDaySpec :: Spec
+groupByDaySpec = do
     it "空の入力では空を返す" $
         groupByDay [] `shouldBe` []
 
@@ -34,6 +39,18 @@ spec = describe "Model.Log.groupByDay" $ do
                 , at 1 2026 9 18 0
                 ]
         concatMap ldItems (groupByDay items) `shouldBe` items
+
+oldestIdSpec :: Spec
+oldestIdSpec = do
+    it "先頭グループの先頭項目を返す" $ do
+        let items =
+                [ at 1 2026 9 17 0
+                , at 2 2026 9 18 0
+                ]
+        oldestId (groupByDay items) `shouldBe` Just (toSqlKey 1)
+
+    it "空なら Nothing を返す" $
+        oldestId [] `shouldBe` Nothing
 
 at :: Int -> Integer -> Int -> Int -> DiffTime -> LogItem
 at entryId year month day seconds =

@@ -429,6 +429,7 @@ policyFor RobotsR _ = Open
 policyFor HomeR _ = Owner
 policyFor (LogR _) _ = Owner
 policyFor (DeleteR _) _ = Owner
+policyFor (LogBeforeR _) _ = Owner
 
 {- | 所有者権限。毎リクエストで DB を引く。
 

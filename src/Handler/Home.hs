@@ -9,9 +9,9 @@ module Handler.Home where
 
 import qualified Data.Text as T
 import Database.Persist.Sql (toSqlKey)
-import Handler.LogWidgets (formatDay, formatEntryId, logComposer, logDaysWidget, logDomId)
+import Handler.LogWidgets (entryIdText, formatDay, formatEntryId, logBeforeFragment, logComposer, logDaysWidget, logDomId)
 import Import
-import Model.Log (LogDay, LogItem (..))
+import Model.Log (LogDay, LogItem (..), oldestId)
 import qualified Service.Log as Log
 import Support.Command (Command (..), CommandError (..), parseInput)
 import Support.Theme (themeName, themeSessionKey, toggleTheme)
@@ -29,6 +29,10 @@ import Support.Time (jstDay)
 -}
 initialLimit :: Int
 initialLimit = 100
+
+-- | 「もっと読む」1回あたりの取得件数。initialLimit と同じ考え方で決める。
+olderChunkLimit :: Int
+olderChunkLimit = 50
 
 {- | ログを返す。
 
@@ -66,6 +70,27 @@ getLogR entryId = do
             days <- liftIO (Log.onDay pool day)
             timelinePage (Just day) (Just entryId) days "" Nothing
 
+{- | 無限スクロールで過去分を取得する。
+
+  cursor は現在表示中の最古の投稿番号。cursor 自身の日付と、取得した
+  断片の末尾の日付を比べて、継ぎ目に Day changed を挟むかを決める。
+
+  レイアウトは通さず断片だけを返す（Handler.Reaction と同じ考え方）。
+-}
+getLogBeforeR :: LogEntryId -> Handler Html
+getLogBeforeR cursor = do
+    _ <- requireAuthId
+    pool <- getsYesod appConnPool
+    found <- liftIO (Log.find pool cursor)
+    case found of
+        Nothing -> notFound
+        Just cursorItem -> do
+            limit <- fromMaybe olderChunkLimit <$> runInputGet (iopt intField "limit")
+            older <- liftIO (Log.olderThan pool cursor limit)
+            let currentOldestDay = jstDay (liCreatedAt cursorItem)
+            pc <- widgetToPageContent (logBeforeFragment older currentOldestDay)
+            withUrlRenderer (pageBody pc)
+
 {- | ログを描画する。
 
   投稿の失敗時にも同じ画面を出すため、getHomeR と postHomeR で共有する。
@@ -77,6 +102,7 @@ timelinePage date targetId days draft composerError = do
     -- 体裁は Day changed と同じで、発言の列には載せない（発言ではないため）。
     -- getMessage は読み出すと消えるため、defaultLayout 側では重複表示されない。
     timelineMessage <- getMessage
+    let oldestCursorText = entryIdText <$> oldestId days
     defaultLayout $ do
         setTitle "times_ojoxux"
         $(widgetFile "log-timeline")
