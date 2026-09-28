@@ -2,12 +2,13 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE NoImplicitPrelude #-}
 
-{- | 外部の攻撃者から見た不正アクセスのシナリオ。
+{- | セッション Cookie と応答ヘッダの安全性。
 
-  各ケースは「攻撃が失敗すること」を期待値にしている。
-  落ちたケースは、その攻撃が現在のコードで成立することを意味する。
+  どれも Foundation.hs の数行の設定で決まり、scaffold との差分整理や
+  yesod の更新で気づかず元に戻りやすい。未ログインで確かめられる
+  ログイン画面とログアウトで検証する。
 -}
-module Handler.AttackScenarioSpec (spec) where
+module Handler.SecurityHeadersSpec (spec) where
 
 import qualified Data.ByteString.Char8 as B8
 import qualified Data.CaseInsensitive as CI
@@ -17,27 +18,33 @@ import TestImport
 
 spec :: Spec
 spec = withApp $ do
-    describe "http で送られたセッション Cookie を盗聴する" $ do
-        it "セッション Cookie に Secure が付く" $ do
+    describe "セッション Cookie" $ do
+        it "Secure が付く" $ do
             get (AuthR LoginR)
             cookie <- sessionSetCookie
             liftIO $ cookie `shouldSatisfy` hasAttribute "secure"
 
-        it "セッション Cookie に SameSite が付く" $ do
+        it "SameSite が付く" $ do
             get (AuthR LoginR)
             cookie <- sessionSetCookie
             liftIO $ cookie `shouldSatisfy` hasAttribute "samesite"
 
-        it "HSTS でブラウザに http を使わせない" $ do
+    describe "応答ヘッダ" $ do
+        it "Strict-Transport-Security が付く" $ do
             get (AuthR LoginR)
             headers <- responseHeaders
             liftIO $ lookup "Strict-Transport-Security" headers `shouldSatisfy` isJust
 
-    describe "ログイン画面の Referer を使って外部サイトへ戻させる" $ do
+        it "X-Frame-Options で埋め込みを禁止する" $ do
+            get (AuthR LoginR)
+            headers <- responseHeaders
+            liftIO $ lookup "X-Frame-Options" headers `shouldBe` Just "DENY"
+
+    describe "認証後の戻り先" $ do
         -- OAuth のコールバックはテストで再現できないので、同じ戻り先
         -- （ultDest）を使うログアウトで確かめる。ログイン成功時も
         -- setCredsRedirect が同じ redirectUltDest を呼ぶ。
-        it "攻撃者のページから来ても外部サイトへリダイレクトしない" $ do
+        it "Referer の外部 URL へリダイレクトしない" $ do
             request $ do
                 setMethod "GET"
                 setUrl (AuthR LoginR)
@@ -50,14 +57,6 @@ spec = withApp $ do
             liftIO $ lookup "Location" headers `shouldSatisfy` \case
                 Just loc -> not ("https://evil.example" `B8.isPrefixOf` loc)
                 Nothing -> True
-
-    describe "iframe に埋め込んで削除ボタンを押させる" $ do
-        it "他サイトからの埋め込みを禁止する" $ do
-            get (AuthR LoginR)
-            headers <- responseHeaders
-            let xfo = lookup "X-Frame-Options" headers
-                csp = lookup "Content-Security-Policy" headers
-            liftIO $ (isJust xfo || maybe False ("frame-ancestors" `B8.isInfixOf`) csp) `shouldBe` True
 
 responseHeaders :: YesodExample App [(CI.CI ByteString, ByteString)]
 responseHeaders = withResponse (pure . simpleHeaders)
