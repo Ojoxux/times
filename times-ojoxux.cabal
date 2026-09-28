@@ -160,6 +160,7 @@ test-suite times-ojoxux-test
   main-is: Spec.hs
   other-modules:
       AuthzPolicySpec
+      Handler.AttackScenarioSpec
       Handler.CommonSpec
       Handler.HomeSpec
       Handler.LoginSpec
