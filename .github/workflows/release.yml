@@ -1,9 +1,11 @@
 name: Release
 
+# main への push で Build & Test が成功したときだけ起動する
 on:
-  push:
+  workflow_run:
+    workflows: [Build & Test]
+    types: [completed]
     branches: [main]
-  workflow_dispatch: {}
 
 # 短時間に連続で push された場合、古い方の実行は結果が古くなるだけなので
 # 待たずにキャンセルする(このジョブは毎回まっさらに再計算する設計なので
@@ -19,10 +21,16 @@ permissions:
 
 jobs:
   release:
+    # branches はブランチ名しか見ないので、同名ブランチからの PR を除く
+    if: |
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       IMAGE: ghcr.io/ojoxux/times_ojoxux
-      SHA: ${{ github.sha }}
+      # github.sha ではなく、テストしたコミット
+      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       # 前回リリースからの差分PR一覧を出すために全履歴を取る
       - uses: actions/checkout@v7
