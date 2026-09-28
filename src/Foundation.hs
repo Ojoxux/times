@@ -99,8 +99,13 @@ instance Yesod App where
     --
     -- 鍵が未設定なら envClientSessionBackend が起動時に失敗する。
     -- 黙って自動生成する経路を残さないことが目的。
+    --
+    -- Cookie には Secure と SameSite=Lax を付ける。Secure が無いと
+    -- http:// へのリクエストにセッションが平文で載り、盗聴されると
+    -- そのまま所有者として使われる。ローカルの http://localhost は
+    -- ブラウザが安全な文脈として扱うので、Secure でも Cookie が届く。
     makeSessionBackend :: App -> IO (Maybe SessionBackend)
-    makeSessionBackend _ = do
+    makeSessionBackend _ = sslOnlySessions . laxSameSiteSessions $ do
         mKey <- lookupEnv "SESSION_KEY"
         case mKey of
             Just k
@@ -132,8 +137,18 @@ instance Yesod App where
     --
     -- csrfSetCookieMiddleware がトークンを Cookie に置き、
     -- csrfCheckMiddleware が write リクエストで検証する。
+    --
+    -- HSTS でブラウザに http を使わせない。Secure の Cookie と組にしないと、
+    -- 初回の http アクセスで平文の通信が残る。
+    --
+    -- X-Frame-Options で他サイトの iframe に埋め込ませない。削除の確認画面は
+    -- 1クリックで確定するので、透明な iframe 越しに押させる手口が成立する。
     yesodMiddleware :: (ToTypedContent res) => Handler res -> Handler res
-    yesodMiddleware = defaultYesodMiddleware . defaultCsrfMiddleware
+    yesodMiddleware =
+        defaultYesodMiddleware
+            . defaultCsrfMiddleware
+            . sslOnlyMiddleware hstsMinutes
+            . denyFraming
 
     defaultLayout :: Widget -> Handler Html
     defaultLayout widget = do
@@ -255,9 +270,9 @@ instance YesodAuth App where
     logoutDest :: App -> Route App
     logoutDest _ = HomeR
 
-    -- Override the above two destinations when a Referer: header is present
-    redirectToReferer :: App -> Bool
-    redirectToReferer _ = True
+    -- redirectToReferer は既定の False のままにする。True にすると
+    -- /auth/login を開いたときの Referer がログイン後の戻り先になり、
+    -- 同一オリジンかを検査しないため攻撃者のサイトへ戻されてしまう。
 
     authenticate ::
         (MonadHandler m, HandlerSite m ~ App) =>
@@ -445,6 +460,14 @@ requireOwner = do
             pool <- getsYesod appConnPool
             ok <- liftIO (Allowlist.isOwner pool uid)
             pure (if ok then Authorized else Unauthorized "このアカウントにはアクセスできません")
+
+-- | HSTS の有効期間。1年。
+hstsMinutes :: Int
+hstsMinutes = 60 * 24 * 365
+
+-- | 全レスポンスで iframe への埋め込みを禁止する。
+denyFraming :: Handler res -> Handler res
+denyFraming handler = addHeader "X-Frame-Options" "DENY" >> handler
 
 {- | htmx の hx-headers に渡す JSON を作る。
 
