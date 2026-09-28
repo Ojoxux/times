@@ -181,7 +181,7 @@
       target.scrollIntoView({ block: "center" });
     });
   } else if (!document.querySelector(".back")) {
-    // 対象も .back（/date の「戻る」）も無ければ最新画面。一番下まで送る。
+    // 対象も戻るリンク（.back）も無ければ最新画面。一番下まで送る。
     window.requestAnimationFrame(function () {
       window.scrollTo(0, document.body.scrollHeight);
     });
