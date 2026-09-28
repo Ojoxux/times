@@ -1,9 +1,11 @@
 name: Build & Test
 
+# main では paths で絞らない（release.yml がこの成功を起点にするため）
 on:
   push:
     branches: [main]
-    paths: &paths
+  pull_request:
+    paths:
       - 'app/**'
       - 'src/**'
       - 'test/**'
@@ -15,8 +17,6 @@ on:
       - 'flake.lock'
       - 'justfile'
       - '.github/workflows/build-test.yml'
-  pull_request:
-    paths: *paths
 
 permissions:
   contents: read
