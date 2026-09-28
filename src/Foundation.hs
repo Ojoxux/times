@@ -27,6 +27,7 @@ import Data.Type.Equality (type (~))
 import Database.Persist.Sql (ConnectionPool, runSqlPool)
 import Text.Hamlet (hamletFile)
 import Text.Jasmine (minifym)
+import Web.Cookie (SetCookie (..), defaultSetCookie, sameSiteLax)
 
 import qualified Data.CaseInsensitive as CI
 import qualified Data.Text.Encoding as TE
@@ -146,7 +147,8 @@ instance Yesod App where
     yesodMiddleware :: (ToTypedContent res) => Handler res -> Handler res
     yesodMiddleware =
         defaultYesodMiddleware
-            . defaultCsrfMiddleware
+            . (`csrfSetCookieMiddleware` csrfCookie)
+            . defaultCsrfCheckMiddleware
             . sslOnlyMiddleware hstsMinutes
             . denyFraming
 
@@ -464,6 +466,21 @@ requireOwner = do
 -- | HSTS の有効期間。1年。
 hstsMinutes :: Int
 hstsMinutes = 60 * 24 * 365
+
+{- | CSRF トークンを置く Cookie。
+
+  defaultCsrfMiddleware が使う既定の Cookie は属性が Path だけで、
+  http:// へのリクエストにも載る。名前とパスは既定と揃え、
+  セッション Cookie と同じく Secure と SameSite=Lax を付ける。
+-}
+csrfCookie :: SetCookie
+csrfCookie =
+    defaultSetCookie
+        { setCookieName = defaultCsrfCookieName
+        , setCookiePath = Just "/"
+        , setCookieSecure = True
+        , setCookieSameSite = Just sameSiteLax
+        }
 
 -- | 全レスポンスで iframe への埋め込みを禁止する。
 denyFraming :: Handler res -> Handler res

@@ -63,6 +63,7 @@ library
     , commonmark
     , commonmark-extensions
     , conduit >=1.0
+    , cookie
     , containers
     , data-default
     , directory >=1.1

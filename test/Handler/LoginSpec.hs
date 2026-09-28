@@ -39,7 +39,13 @@ spec = withApp $ do
         -- 以下は Foundation.hs の数行の設定で決まり、気づかず元に戻りやすい。
         it "セッション Cookie に Secure と SameSite が付く" $ do
             get (AuthR LoginR)
-            cookie <- sessionSetCookie
+            cookie <- setCookieNamed "_SESSION"
+            liftIO $ cookie `shouldSatisfy` hasAttribute "secure"
+            liftIO $ cookie `shouldSatisfy` hasAttribute "samesite"
+
+        it "CSRF トークンの Cookie に Secure と SameSite が付く" $ do
+            get (AuthR LoginR)
+            cookie <- setCookieNamed "XSRF-TOKEN"
             liftIO $ cookie `shouldSatisfy` hasAttribute "secure"
             liftIO $ cookie `shouldSatisfy` hasAttribute "samesite"
 
@@ -73,12 +79,14 @@ spec = withApp $ do
 responseHeaders :: YesodExample App [(CI.CI ByteString, ByteString)]
 responseHeaders = withResponse (pure . simpleHeaders)
 
-sessionSetCookie :: YesodExample App ByteString
-sessionSetCookie = do
+-- | 名前の一致する Set-Cookie のうち、値が空でない（削除ではない）もの。
+setCookieNamed :: ByteString -> YesodExample App ByteString
+setCookieNamed name = do
     headers <- responseHeaders
-    case [v | (k, v) <- headers, k == "Set-Cookie", "_SESSION=" `B8.isPrefixOf` v] of
+    let prefix = name <> "="
+    case [v | (k, v) <- headers, k == "Set-Cookie", prefix `B8.isPrefixOf` v, not ((prefix <> ";") `B8.isPrefixOf` v)] of
         (v : _) -> pure v
-        [] -> liftIO (expectationFailure "_SESSION の Set-Cookie が無い") >> pure ""
+        [] -> liftIO (expectationFailure (B8.unpack name <> " の Set-Cookie が無い")) >> pure ""
 
 -- | Set-Cookie の属性名を大文字小文字を無視して探す。
 hasAttribute :: ByteString -> ByteString -> Bool
