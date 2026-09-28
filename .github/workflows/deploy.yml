@@ -53,7 +53,9 @@ jobs:
         run: docker buildx create --use --driver docker-container
 
       - name: Log in to GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Build and push image (ubuntu-latest is native amd64)
         env:
@@ -67,9 +69,16 @@ jobs:
             --push \
             .
 
+      # ハッシュはリリースページに Cloudflare が載せている値。
+      # バージョンを上げるときは両方を同時に差し替える。
       - name: Install cloudflared
+        env:
+          CLOUDFLARED_VERSION: 2026.8.2
+          CLOUDFLARED_SHA256: c805c7c8102190c04dfc16e3b4cc4acc9007d5b19b3afbcd608ea6fed7645a43
         run: |
-          curl -sL https://github.com/cloudflare/cloudflared/releases/download/2026.8.2/cloudflared-linux-amd64.deb -o cloudflared.deb
+          set -euo pipefail
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64.deb" -o cloudflared.deb
+          echo "${CLOUDFLARED_SHA256}  cloudflared.deb" | sha256sum -c -
           sudo dpkg -i cloudflared.deb
 
       - name: Deploy to VM
