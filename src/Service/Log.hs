@@ -5,6 +5,7 @@ module Service.Log
     , erase
     , recent
     , onDay
+    , olderThan
     ) where
 
 import Data.Text (Text)
@@ -30,8 +31,6 @@ create pool body referenceId = do
   保存され、末尾の 0 が削られて桁数が変わるため、文字列比較では
   「.8Z」が「.80001Z」より後ろに来る。秒未満で並んだ2件の順序が
   まれに入れ替わる。投稿番号は追記順そのもので、再利用もされない。
-
-  「もっと読む」は設けない。同じ日の古い投稿は /date で辿る。
 -}
 recent :: ConnectionPool -> Int -> IO [LogDay]
 recent pool limit = runSqlPool go pool
@@ -59,6 +58,21 @@ onDay pool day = runSqlPool go pool
                     [LogEntryCreatedAt >=. start, LogEntryCreatedAt <. end]
                     [Asc LogEntryId]
             pure (groupByDay (map toItem rows))
+
+{- | cursor より古い投稿を最大 limit 件、古い順に返す。
+
+  recent と同じ形（新しい順に取ってから反転する）に、cursor による
+  フィルタが増えるだけ。
+-}
+olderThan :: ConnectionPool -> LogEntryId -> Int -> IO [LogDay]
+olderThan pool cursor limit = runSqlPool go pool
+    where
+        go = do
+            rows <-
+                selectList
+                    [LogEntryId <. cursor]
+                    [Desc LogEntryId, LimitTo limit]
+            pure (groupByDay (map toItem (reverse rows)))
 
 -- | 番号から1件取り出す。削除の確認画面と参照先の存在確認に使う。
 find :: ConnectionPool -> LogEntryId -> IO (Maybe LogItem)

@@ -7,6 +7,7 @@ module Model.Log
     ( LogItem (..)
     , LogDay (..)
     , groupByDay
+    , oldestId
     ) where
 
 import qualified Data.List.NonEmpty as NE
@@ -40,3 +41,10 @@ groupByDay = map toDay . NE.groupBy sameDay
                 { ldDay = jstDay (liCreatedAt (NE.head items))
                 , ldItems = NE.toList items
                 }
+
+-- | 表示中で一番古い投稿の番号。先頭グループの先頭項目が最古になる。
+oldestId :: [LogDay] -> Maybe LogEntryId
+oldestId [] = Nothing
+oldestId (d : _) = case ldItems d of
+    [] -> Nothing
+    (item : _) -> Just (liId item)
