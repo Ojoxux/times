@@ -8,7 +8,6 @@ import Database.Persist.Sql
 import Model.Log
 import Model.Schema
 import qualified Service.Log as Log
-import qualified Service.LogMigration as LogMigration
 import ServiceTestSupport
 import Test.Hspec
 
@@ -18,31 +17,17 @@ spec = describe "Service.Log" $ do
         flat = concatMap ldItems
 
     describe "create" $ do
-        it "LogEntry だけを作る" $ withTestPool $ \pool -> do
+        it "LogEntry を作る" $ withTestPool $ \pool -> do
             entryId <- Log.create pool "hello" Nothing
 
             stored <- runSqlPool (get entryId) pool
-            postCount <- runSqlPool (count ([] :: [Filter Post])) pool
             (logEntryBody <$> stored) `shouldBe` Just (Just "hello")
             (logEntryReferenceId =<< stored) `shouldSatisfy` isNothing
             (logEntryDeleted <$> stored) `shouldBe` Just False
-            (logEntryLegacyPostId =<< stored) `shouldSatisfy` isNothing
-            postCount `shouldBe` 0
 
         it "空のDBでは最初の番号が1になる" $ withTestPool $ \pool -> do
             entryId <- Log.create pool "first" Nothing
             entryId `shouldBe` toSqlKey 1
-
-        it "旧Postの移行後は続きの番号を採番する" $ withTestPool $ \pool -> do
-            userId <- seedUser pool 1 "me"
-            _ <- seedPostAt pool userId "legacy" (jstNoon 2026 9 18)
-            _ <- LogMigration.migratePostsToLogEntries pool
-
-            entryId <- Log.create pool "new" Nothing
-
-            entryId `shouldBe` toSqlKey 2
-            postCount <- runSqlPool (count ([] :: [Filter Post])) pool
-            postCount `shouldBe` 1
 
         it "参照先を保存する" $ withTestPool $ \pool -> do
             target <- Log.create pool "元の投稿" Nothing
@@ -85,8 +70,6 @@ spec = describe "Service.Log" $ do
             map liId (flat days) `shouldBe` [earlier, later]
 
         it "JST の日ごとにまとめる" $ withTestPool $ \pool -> do
-            userId <- seedUser pool 1 "me"
-            _ <- seedPostAt pool userId "旧" (jstNoon 2026 9 17)
             older <- seedLogEntryAt pool (Just "前日") Nothing (jstNoon 2026 9 17) False
             newer <- seedLogEntryAt pool (Just "当日") Nothing (jstNoon 2026 9 18) False
 

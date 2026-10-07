@@ -1,7 +1,0 @@
-$# 日ごとのまとまりだけを描く。「もっと読む」は含まない。
-$# トップ（今日だけ）と過去（塊＋もっと読む）の両方から使う。
-$forall g <- tpGroups page
-  <section .day-group>
-    <h2 .day-separator>#{formatDay (dgDay g)}
-    $forall item <- dgItems g
-      ^{postWidget isAuthor item}

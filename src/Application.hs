@@ -26,7 +26,6 @@ module Application
 import Control.Monad.Logger (liftLoc, runLoggingT)
 import Database.Persist.Sqlite
     ( createSqlitePool
-    , fromSqlKey
     , runSqlPool
     , sqlDatabase
     , sqlPoolSize
@@ -64,7 +63,6 @@ import System.Log.FastLogger
 import Handler.Common
 import Handler.Delete
 import Handler.Home
-import qualified Service.LogMigration as LogMigration
 
 -- This line actually creates our YesodDispatch instance. It is the second half
 -- of the call to mkYesodData which occurs in Foundation.hs. Please see the
@@ -108,32 +106,8 @@ makeFoundation appSettings = do
     -- Perform database migration using our application's logging settings.
     runLoggingT (runSqlPool (runMigration migrateAll) pool) logFunc
 
-    -- LogEntry を読み書きへ使う前に、残っている旧 Post を同期する。
-    -- 旧テーブルを撤去するまでは、再起動時の検証も兼ねて移行を残す。
-    migrationReport <- LogMigration.migratePostsToLogEntries pool
-    logFunc
-        $(qLocation >>= liftLoc)
-        "application"
-        LevelInfo
-        (toLogStr $ formatLogMigrationReport migrationReport)
-
     -- Return the foundation
     return $ mkFoundation pool
-
-formatLogMigrationReport :: LogMigration.LogMigrationReport -> String
-formatLogMigrationReport report =
-    unwords
-        [ "LogEntry migration:"
-        , "source_posts=" <> show (LogMigration.sourcePostCount report)
-        , "legacy_entries=" <> show (LogMigration.legacyEntryCount report)
-        , "inserted_entries=" <> show (LogMigration.insertedEntryCount report)
-        , "deleted_entries=" <> show (LogMigration.deletedEntryCount report)
-        , "referenced_entries=" <> show (LogMigration.referencedEntryCount report)
-        , "first_id=" <> showEntryId (LogMigration.firstEntryId report)
-        , "last_id=" <> showEntryId (LogMigration.lastEntryId report)
-        ]
-    where
-        showEntryId = maybe "none" (show . fromSqlKey)
 
 {- | Convert our foundation to a WAI Application by calling @toWaiAppPlain@ and
 applying some additional middlewares.

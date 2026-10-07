@@ -20,7 +20,7 @@ import Support.Time (dayStartUtc)
 create :: ConnectionPool -> Text -> Maybe LogEntryId -> IO LogEntryId
 create pool body referenceId = do
     now <- getCurrentTime
-    runSqlPool (insert $ LogEntry (Just body) referenceId now False Nothing) pool
+    runSqlPool (insert $ LogEntry (Just body) referenceId now False) pool
 
 {- | 直近 limit 件を投稿番号で取り、古い順に並べ直して返す。
 
