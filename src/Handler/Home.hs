@@ -75,7 +75,7 @@ getLogR entryId = do
   cursor は現在表示中の最古の投稿番号。cursor 自身の日付と、取得した
   断片の末尾の日付を比べて、継ぎ目に Day changed を挟むかを決める。
 
-  レイアウトは通さず断片だけを返す（Handler.Reaction と同じ考え方）。
+  htmx が差し込むので、レイアウトは通さず断片だけを返す。
 -}
 getLogBeforeR :: LogEntryId -> Handler Html
 getLogBeforeR cursor = do
