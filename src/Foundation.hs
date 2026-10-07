@@ -176,10 +176,8 @@ instance Yesod App where
         Open -> pure Authorized
         Owner -> requireOwner
 
-    -- addStaticContent は Yesod の既定のまま（ウィジェットが生成した CSS と
-    -- JavaScript を HTML にインラインで埋め込む）。scaffold の
-    -- addStaticContentExternal は実行中に public/static/tmp へファイルを書くので、
-    -- ファイルシステムの無い Workers では使えない。
+    -- addStaticContent は既定（インライン）のまま。scaffold の
+    -- addStaticContentExternal はファイルを書くので Workers では使えない。
 
     -- What messages should be logged. The following includes all messages when
     -- in development, and warnings and errors in production.

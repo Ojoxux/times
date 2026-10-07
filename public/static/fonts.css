@@ -4,7 +4,7 @@
  * WOFF2 を同梱している。外部 CDN は参照しない。配布元とライセンスは次の通り。
  *
  * https://github.com/asciiart-development/SaitamaarFont
- * static/fonts/OFL.txt
+ * public/static/fonts/OFL.txt
  */
 @font-face {
   font-family: "Saitamaar";
@@ -22,7 +22,7 @@
  * 通常版は `==` などが合字になって桁がずれる。配布元とライセンスは次の通り。
  *
  * https://github.com/JetBrains/JetBrainsMono
- * static/fonts/OFL-JetBrainsMono.txt
+ * public/static/fonts/OFL-JetBrainsMono.txt
  */
 @font-face {
   font-family: "Login Art Mono";
