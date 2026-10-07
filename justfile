@@ -42,23 +42,23 @@ fmt:
     set -euo pipefail
     # src/Settings.hs は CPP（#ifdef）を式の途中で使っており fourmolu がパースできないため除外
     fourmolu --mode inplace $(find app src test -name '*.hs' | grep -v '^src/Settings.hs$')
-    # static/htmx.min.js はベンダー同梱の圧縮済みライブラリなので対象外
-    oxfmt static/composer.js static/login-art.js
+    # public/static/htmx.min.js はベンダー同梱の圧縮済みライブラリなので対象外
+    oxfmt public/static/composer.js public/static/login-art.js
 
 # フォーマットを確認する。書き換えない。CI から呼ぶ
 fmt-check:
     #!/usr/bin/env bash
     set -euo pipefail
     fourmolu --mode check $(find app src test -name '*.hs' | grep -v '^src/Settings.hs$')
-    # static/htmx.min.js はベンダー同梱の圧縮済みライブラリなので対象外
-    oxfmt --check static/composer.js static/login-art.js
+    # public/static/htmx.min.js はベンダー同梱の圧縮済みライブラリなので対象外
+    oxfmt --check public/static/composer.js public/static/login-art.js
 
 # リントを確認する。CI から呼ぶ
 lint:
     #!/usr/bin/env bash
     set -euo pipefail
     hlint app src test
-    oxlint static
+    oxlint public/static
 
 # 開発サーバーを起動する
 run:
