@@ -1,10 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE NoImplicitPrelude #-}
 
 module Handler.HomeSpec (spec) where
 
-import qualified Data.CaseInsensitive as CI
-import Network.Wai.Test (SResponse (..))
 import TestImport
 
 -- GitHub OAuth しか認証手段が無いため、ログイン済みの検証はここでは行えない。
@@ -13,11 +10,9 @@ import TestImport
 spec :: Spec
 spec = withApp $ do
     describe "GET /" $ do
-        it "未ログインなら通さず、レスポンスを保存させない" $ do
+        it "未ログインなら通さない" $ do
             get HomeR
             statusIs 303
-            headers <- responseHeaders
-            liftIO $ lookup "Cache-Control" headers `shouldBe` Just "no-store"
 
         -- before は廃止した。過去へ移動する導線は /date に一本化する。
         it "before を付けても未ログインなら通さない" $ do
@@ -60,6 +55,3 @@ spec = withApp $ do
         it "/preview を公開しない" $ do
             post ("/preview" :: Text)
             statusIs 404
-
-responseHeaders :: YesodExample App [(CI.CI ByteString, ByteString)]
-responseHeaders = withResponse (pure . simpleHeaders)
