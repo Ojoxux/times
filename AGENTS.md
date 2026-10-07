@@ -221,7 +221,7 @@ Zero Trust ダッシュボードでの場所（2026 年 8 月時点、構成は�
 
 > **シリアルコンソールは現状、逃げ道として機能しない。** `ubuntu` と `root` のパスワードがいずれもロック（`passwd -S` が `L`）で、コンソールに繋いでもログインプロンプトを通れない。Ubuntu のクラウドイメージは鍵認証前提でパスワードを設定しないため、この状態が既定。ホスト自体が壊れた場合の逃げ道が無いということなので、いずれ手当てする。
 
-DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と post 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
+DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と log_entry 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
 
 **このファイルに秘密情報を書かない。** トークン・鍵・オリジン IP はサーバー上の `/srv/times/.env` と `/etc/times-backup.env`（いずれも 600）にだけ置く。
 
