@@ -3,6 +3,7 @@
   "private": true,
   "devDependencies": {
     "oxlint": "1.80.0",
-    "oxfmt": "0.65.0"
+    "oxfmt": "0.65.0",
+    "wrangler": "4.129.1"
   }
 }
