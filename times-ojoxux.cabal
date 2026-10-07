@@ -8,10 +8,7 @@ name:           times-ojoxux
 version:        0.0.0
 build-type:     Simple
 
--- Settings.StaticFiles が public/static のファイルのハッシュを URL に埋め込む。
--- ここに並べないと、ファイルを差し替えても cabal が GHC を呼ばず、古い URL が
--- 残る（Settings.StaticFiles.Tracked を参照）。cabal-version 1.12 では ** が
--- 使えないので、ディレクトリと拡張子ごとに並べる。
+-- 静的ファイルを差し替えたら再ビルドさせるため（Settings.StaticFiles.Tracked）。
 extra-source-files:
     public/static/*.js
     public/static/*.css

@@ -1,21 +1,9 @@
-{- | 依存を記録する staticFiles。
+{- | 中身のハッシュが変わったら呼び出し側を再コンパイルさせる staticFiles。
 
-  staticFiles はファイルの中身のハッシュを URL（@?etag=…@）に埋め込むが、
-  そのファイルを GHC に依存として知らせない。そのため、ファイルを差し替えても
-  呼び出し側のモジュールが再コンパイルされず、古いハッシュの URL が残る。
-  ここでファイルごとに addDependentFile してから staticFiles を呼び、
-  差し替えたら再コンパイルされるようにする。
-
-  GHC がこの依存を見るのは cabal が GHC を呼んだときだけなので、
-  times-ojoxux.cabal の extra-source-files にも同じファイルを並べてある。
-  public/static に新しい種類（拡張子）のファイルを足したら、そちらにも足す。
-
-  workers-wai の Yesod.Cloudflare.Static.staticFilesTracked と同じもの。
-  あちらは wasm 専用のパッケージにあり、ネイティブと共有するコードから
-  import できないので、ここに置く。
-
-  Template Haskell の段階制約で、splice の中で使う関数は別のモジュールに
-  置く必要がある。そのため Settings.StaticFiles と分けている。
+  staticFiles はファイルを GHC の依存に記録しないので、差し替えても古い
+  ?etag= が残る。cabal に GHC を呼ばせるため、ファイルは extra-source-files
+  にも並べる。新しく足したファイルは検知できないので、そのときは
+  Settings.StaticFiles を書き換えて再コンパイルさせる。
 -}
 module Settings.StaticFiles.Tracked
     ( staticFilesTracked
