@@ -52,6 +52,7 @@ import Network.Wai.Middleware.RequestLogger
     , mkRequestLogger
     , outputFormat
     )
+import System.Environment (lookupEnv)
 import System.Log.FastLogger
     ( defaultBufSize
     , newStdoutLoggerSet
@@ -83,6 +84,7 @@ makeFoundation appSettings = do
     appStatic <-
         (if appMutableStatic appSettings then staticDevel else static)
             (appStaticDir appSettings)
+    appSessionBackend <- nativeSessionBackend
 
     -- We need a log function to create a connection pool. We need a connection
     -- pool to create our foundation. And we need our foundation to get a
@@ -108,6 +110,33 @@ makeFoundation appSettings = do
 
     -- Return the foundation
     return $ mkFoundation pool
+
+{- | ネイティブ版のセッション。clientsession の暗号化 Cookie で、鍵は
+  環境変数 SESSION_KEY から読む。
+
+  scaffold の既定は config/client_session_key.aes への自動生成だが、
+  それだとコンテナ環境で再起動のたびに鍵が変わり、全員がログアウトされる。
+  ローカルでは動いてしまいデプロイ時に初めて顕在化する種類の不具合なので、
+  最初から環境変数に寄せる。
+
+  鍵が未設定なら起動時に失敗する。黙って自動生成する経路を残さないことが目的。
+-}
+nativeSessionBackend :: IO SessionBackend
+nativeSessionBackend = do
+    mKey <- lookupEnv "SESSION_KEY"
+    case mKey of
+        Just k
+            | not (null k) ->
+                envClientSessionBackend
+                    120 -- timeout in minutes
+                    "SESSION_KEY"
+        _ ->
+            error
+                $ unlines
+                    [ "SESSION_KEY が未設定です。"
+                    , "  openssl rand -base64 96 | tr -d '\\n'"
+                    , "で生成して .env に設定してください。"
+                    ]
 
 {- | Convert our foundation to a WAI Application by calling @toWaiAppPlain@ and
 applying some additional middlewares.
