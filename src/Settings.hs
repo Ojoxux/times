@@ -100,7 +100,9 @@ instance FromJSON AppSettings where
         -- .:? で受けるのは compileTimeAppSettings が環境変数なしで
         -- この YAML をパースするため。"_env:NAME:" の空デフォルトは
         -- Null になり .: だとコンパイル時に落ちる。
-        -- 未設定の検出は起動時に行う（Foundation の makeSessionBackend 等）。
+        -- 起動時に未設定を検出するのは SESSION_KEY だけ
+        -- （Application.nativeSessionBackend）。OAuth のクライアント ID と
+        -- 秘密は空のまま GitHub へ渡り、ログインの時点で失敗する。
         appGithubOauthClientId     <- o .:? "github-oauth-client-id"     .!= ""
         appGithubOauthClientSecret <- o .:? "github-oauth-client-secret" .!= ""
 
