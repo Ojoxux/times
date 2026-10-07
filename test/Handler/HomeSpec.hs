@@ -5,7 +5,7 @@ module Handler.HomeSpec (spec) where
 import TestImport
 
 -- GitHub OAuth しか認証手段が無いため、ログイン済みの検証はここでは行えない。
--- タイムラインの中身は Service.TimelineSpec が Web アプリを起動せずに検証する。
+-- ログの中身は Service.LogSpec が Web アプリを起動せずに検証する。
 -- ここでは「認可が既定拒否のまま保たれているか」だけを見る。
 spec :: Spec
 spec = withApp $ do
