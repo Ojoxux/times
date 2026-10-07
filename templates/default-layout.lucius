@@ -116,6 +116,12 @@ a:hover { color: var(--accent); }
 
 /* ただし投稿本文の中は別。周囲が地の文なので、色を落とすと
  * リンクだと分からなくなる。薄い下線を常時出して手がかりを残す。 */
+.log-body a {
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 2px;
+}
+.log-body a:hover { text-decoration-color: var(--accent); }
 
 :focus-visible {
     outline: 2px solid var(--accent);
@@ -469,7 +475,7 @@ a:hover { color: var(--accent); }
 .preview-toggle.previewing .icon-preview { display: none; }
 .preview-toggle.previewing .icon-edit { display: block; }
 
-.composer-input, .reply-form textarea {
+.composer-input {
     display: block;
     width: 100%;
     padding: .875rem 1rem;
@@ -480,7 +486,7 @@ a:hover { color: var(--accent); }
     line-height: 1.7;
     resize: vertical;
 }
-.composer-input:focus, .reply-form textarea:focus { outline: none; }
+.composer-input:focus { outline: none; }
 
 .hidden { display: none; }
 
@@ -709,35 +715,6 @@ button.danger:hover { color: var(--danger); }
     .log-line,
     .day-change,
     .log-notice { font-size: var(--text-md); }
-}
-
-/* スレッド */
-
-.replies {
-    margin-left: 1.25rem;
-    padding-left: 1rem;
-    border-left: 1px solid var(--border);
-}
-
-.reply-form {
-    margin-top: 1.5rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-    overflow: hidden;
-}
-.reply-form button {
-    margin: 0 .625rem .625rem;
-    padding: .375rem .875rem;
-    background: var(--fg);
-    border: none;
-    border-radius: var(--radius-sm);
-    color: var(--bg);
-    cursor: pointer;
-    font: inherit;
-    font-size: var(--text-md);
-    font-weight: 500;
 }
 
 /* 削除の確認 */
