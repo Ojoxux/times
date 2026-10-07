@@ -17,7 +17,6 @@ import Import.NoFoundation
 import qualified Service.Allowlist as Allowlist
 import Support.GitHubProfile (GitHubProfile (..), parseGitHubProfile)
 import Support.Theme (Theme, defaultTheme, parseTheme, themeName, themeSessionKey)
-import System.Environment (lookupEnv)
 
 -- NoImplicitPrelude のため ~ がスコープ外になる。
 -- GHC 9.4 以降 ~ は Data.Type.Equality から export される通常の型演算子。
@@ -49,7 +48,10 @@ data App = App
     , appConnPool :: ConnectionPool
     -- ^ Database connection pool.
     , appHttpManager :: Manager
+    -- ^ 外向き HTTP（GitHub OAuth）に使う。実行環境ごとに用意する。
     , appLogger :: Logger
+    , appSessionBackend :: SessionBackend
+    -- ^ makeSessionBackend が返す。実行環境ごとに用意する。
     }
 
 -- scaffold の MenuItem / MenuTypes は削除した。
@@ -89,39 +91,20 @@ instance Yesod App where
             Nothing -> getApprootText guessApproot app req
             Just root -> root
 
-    -- Store session data on the client in encrypted cookies,
-    -- default session idle timeout is 120 minutes
-    -- セッション鍵は環境変数から読む。
+    -- Store session data on the client in encrypted cookies.
     --
-    -- scaffold の既定は config/client_session_key.aes への自動生成だが、
-    -- それだとコンテナ環境で再起動のたびに鍵が変わり、全員がログアウトされる。
-    -- ローカルでは動いてしまいデプロイ時に初めて顕在化する種類の不具合なので、
-    -- 最初から環境変数に寄せる。
-    --
-    -- 鍵が未設定なら envClientSessionBackend が起動時に失敗する。
-    -- 黙って自動生成する経路を残さないことが目的。
+    -- 暗号化の方式と鍵の読み方は実行環境ごとに違うので、起動時に作った
+    -- SessionBackend を App に持たせ、ここではそれを返すだけにする。
+    -- ネイティブ版は Application.nativeSessionBackend（clientsession、
+    -- 鍵は SESSION_KEY）が作る。
     --
     -- Cookie には Secure と SameSite=Lax を付ける。Secure が無いと
     -- http:// へのリクエストにセッションが平文で載り、盗聴されると
     -- そのまま所有者として使われる。ローカルの http://localhost は
     -- ブラウザが安全な文脈として扱うので、Secure でも Cookie が届く。
     makeSessionBackend :: App -> IO (Maybe SessionBackend)
-    makeSessionBackend _ = sslOnlySessions . laxSameSiteSessions $ do
-        mKey <- lookupEnv "SESSION_KEY"
-        case mKey of
-            Just k
-                | not (null k) ->
-                    Just
-                        <$> envClientSessionBackend
-                            120 -- timeout in minutes
-                            "SESSION_KEY"
-            _ ->
-                error
-                    $ unlines
-                        [ "SESSION_KEY が未設定です。"
-                        , "  openssl rand -base64 96 | tr -d '\\n'"
-                        , "で生成して .env に設定してください。"
-                        ]
+    makeSessionBackend app =
+        sslOnlySessions . laxSameSiteSessions $ pure (Just (appSessionBackend app))
 
     -- Yesod Middleware allows you to run code before and after each handler function.
     -- The defaultYesodMiddleware adds the response header "Vary: Accept, Accept-Language" and performs authorization checks.
@@ -271,6 +254,13 @@ instance YesodAuth App where
     -- Where to send a user after logout
     logoutDest :: App -> Route App
     logoutDest _ = HomeR
+
+    -- GitHub とのやりとり（トークン交換とプロフィール取得）に使う Manager。
+    -- yesod-auth の既定は http-client-tls の getGlobalManager で、ソケットを
+    -- 直接開く。実行環境ごとに用意した appHttpManager を使わせる。
+    authHttpManager ::
+        (MonadHandler m, HandlerSite m ~ App) => m Manager
+    authHttpManager = getsYesod appHttpManager
 
     -- redirectToReferer は既定の False のままにする。True にすると
     -- /auth/login を開いたときの Referer がログイン後の戻り先になり、
