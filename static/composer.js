@@ -84,28 +84,6 @@
     }
   });
 
-  // 編集モードに入ったら入力欄へカーソルを移す。
-  //
-  // autofocus 属性は初期表示のときしか効かず、htmx で差し込まれた要素では
-  // 働かないので、差し替え後のイベントで拾う。
-  //
-  // 既に開いている編集フォームからフォーカスを奪わないよう、一度当てたものに
-  // 印を付けて除外する。複数の投稿を同時に編集モードにできるため。
-  document.addEventListener("htmx:afterSwap", function (e) {
-    const scope = e.target && e.target.querySelectorAll ? e.target : document;
-    const inputs = scope.querySelectorAll(".post.editing .composer-input");
-
-    for (const input of inputs) {
-      if (input.dataset.focused) continue;
-      input.dataset.focused = "1";
-      input.focus();
-      // 末尾に置く。直しに来ているので、先頭よりも続きを書きやすい
-      const end = input.value.length;
-      input.setSelectionRange(end, end);
-      break;
-    }
-  });
-
   // Cmd+Enter / Ctrl+Enter で送信
   document.addEventListener("keydown", function (e) {
     if (!(e.metaKey || e.ctrlKey) || e.key !== "Enter") return;
