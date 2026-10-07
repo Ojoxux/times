@@ -184,7 +184,7 @@ a:hover { color: var(--accent); }
    行の右端がばらついて絵が崩れるため。等幅の半角 0.6em × 行送り 1.2 で
    1文字が縦横 1:2 になる比率でアートを変換してある。0.6em は OS の
    等幅フォントでは揃わない（Windows の Consolas は 0.55em）ので、
-   同梱の Login Art Mono（static/fonts.css）で保証する。
+   同梱の Login Art Mono（public/static/fonts.css）で保証する。
    区画に全体が収まる大きさにする（contain）。覆い切る大きさ（cover）だと、
    ほぼ正方形の区画でも縦長のアートが3割ほど切れていた。
    140桁×93行 → 幅 84em・高さ 111.6em。ここを変えたら文字数も直す。

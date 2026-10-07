@@ -9,7 +9,7 @@ on:
       - 'app/**'
       - 'src/**'
       - 'test/**'
-      - 'static/**'
+      - 'public/**'
       - 'config/**'
       - '*.cabal'
       - 'cabal.project*'
