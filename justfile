@@ -99,3 +99,27 @@ prod-build:
     echo "packages: $PWD" > {{ prod_dir }}/cabal.project
     cp cabal.project.freeze {{ prod_dir }}/
     cabal build --project-dir={{ prod_dir }} all
+
+# --- Workers 版。以下は nix develop .#wasm の中で動かす ---
+
+wasm_cabal := "wasm32-wasi-cabal --project-file=cabal.project.wasm --builddir=dist-newstyle/wasm"
+
+# Workers 版をビルドして worker/generated/ に置く
+build-worker:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{ wasm_cabal }} build exe:times-ojoxux-worker
+    mkdir -p worker/generated
+    # list-bin の出力には git のメッセージが混ざることがあるので最後の行を使う
+    cp "$({{ wasm_cabal }} list-bin exe:times-ojoxux-worker | tail -n 1)" worker/generated/app.wasm
+    "$(wasm32-wasi-ghc --print-libdir)/post-link.mjs" \
+        -i worker/generated/app.wasm -o worker/generated/ghc_wasm_jsffi.js
+
+# Workers 版をローカルの D1 で起動する（設定と秘密は .dev.vars）
+dev-worker: build-worker
+    wrangler d1 migrations apply DB --local
+    wrangler dev
+
+# Workers 版をデプロイする
+deploy-worker: build-worker
+    wrangler deploy
