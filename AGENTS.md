@@ -63,7 +63,7 @@ nix develop --command just prod-build 2>&1 | tail -20
 
 **作業ディレクトリは固定してある。** `mktemp -d` で毎回作り直すと `-O2` のビルド成果が残らず、毎回ゼロからコンパイルすることになる。`dist-newstyle/` は `.gitignore` 済みなので、そのままキャッシュとして置ける。
 
-デプロイ時に本番ビルドになるのは同じ理屈で、`Dockerfile` が `cabal.project` を `packages: .` で上書きして `flags: +dev` ごと捨てているため。
+本番（Workers）は `cabal.project.wasm` でビルドするので、こちらも `dev` フラグは付かない。
 
 ### ローカルで起動して見る
 
@@ -172,4 +172,5 @@ nix develop --command just check 2>&1 | tail -20
 
 - `docs/superpowers/specs/2026-08-11-times-design.md` — 設計判断とその理由
 - `docs/superpowers/plans/2026-08-11-times-implementation.md` — 実装計画
-- `docs/deploy.md` — デプロイの詳細な runbook（サーバー上の配置、環境変数の作り方、復元手順）
+- `docs/deploy.md` — VM で動かしていた頃の runbook（今は使わない）
+- `docs/superpowers/specs/2026-10-05-workers-migration-design.md` — Workers への移行の設計判断
