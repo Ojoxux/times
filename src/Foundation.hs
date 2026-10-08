@@ -25,7 +25,6 @@ import Control.Monad.Logger (LogSource)
 import Data.Type.Equality (type (~))
 import Database.Persist.Sql (ConnectionPool, runSqlPool)
 import Text.Hamlet (hamletFile)
-import Text.Jasmine (minifym)
 import Web.Cookie (SetCookie (..), defaultSetCookie, sameSiteLax)
 
 import qualified Data.CaseInsensitive as CI
@@ -34,7 +33,6 @@ import Yesod.Auth.Message (AuthMessage (InvalidLogin, NowLoggedIn), japaneseMess
 import Yesod.Auth.OAuth2.GitHub (oauth2GitHubWidget)
 import Yesod.Core.Types (Logger)
 import qualified Yesod.Core.Unsafe as Unsafe
-import Yesod.Default.Util (addStaticContentExternal)
 
 {- | The foundation datatype for your application. This can be a good place to
 keep settings and values requiring initialization before your application
@@ -181,32 +179,8 @@ instance Yesod App where
             Open -> pure Authorized
             Owner -> requireOwner
 
-    -- This function creates static content files in the static folder
-    -- and names them based on a hash of their content. This allows
-    -- expiration dates to be set far in the future without worry of
-    -- users receiving stale content.
-    addStaticContent ::
-        Text ->
-        -- \^ The file extension
-        Text ->
-        -- \^ The MIME content type
-        LByteString ->
-        -- \^ The contents of the file
-        Handler (Maybe (Either Text (Route App, [(Text, Text)])))
-    addStaticContent ext mime content = do
-        master <- getYesod
-        let staticDir = appStaticDir $ appSettings master
-        addStaticContentExternal
-            minifym
-            genFileName
-            staticDir
-            (StaticR . flip StaticRoute [])
-            ext
-            mime
-            content
-        where
-            -- Generate a unique filename based on the content itself
-            genFileName lbs = "autogen-" ++ base64md5 lbs
+    -- addStaticContent は既定（インライン）のまま。scaffold の
+    -- addStaticContentExternal はファイルを書くので Workers では使えない。
 
     -- What messages should be logged. The following includes all messages when
     -- in development, and warnings and errors in production.
@@ -353,7 +327,7 @@ instance YesodAuth App where
 
 {- | ログイン画面の左側に出すアイコンのアスキーアート。
 
-  static/img/login-art.jpg から一度だけ 140桁×93行に変換したテキスト。
+  public/static/img/login-art.jpg から一度だけ 140桁×93行に変換したテキスト。
   桁数と行数は lucius の文字サイズ計算が前提にしている。
 -}
 loginArt :: Text
