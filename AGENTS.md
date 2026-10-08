@@ -166,6 +166,19 @@ nix develop --command just check 2>&1 | tail -20
 
 https://times.ojoxux.com
 
+本番は Cloudflare Workers（2026-10-09 に VM から切り替えた）。静的ファイルは Static Assets、DB は D1。
+
+- デプロイは手元から `nix develop .#wasm --command just deploy-worker`
+- secret は `SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`（`wrangler secret put`）
+- 入り口は times.ojoxux.com のカスタムドメインだけ。workers.dev とプレビューの URL は止めてある
+- スキーマを変えたら `migrations/` に SQL を足し、`wrangler d1 migrations apply DB --remote`
+- バックアップは D1 の Time Travel（無料プランで 7 日、有料で 30 日）。旧 Post を含む切り替え前のデータは R2 の `archive/final-20261008.sqlite3.gz`
+- main へのマージで立つ release の issue は Close as not planned で閉じる。今の main を VM にデプロイすると起動しない
+
+### VM（切り戻し用、撤去予定）
+
+`times` コンテナとバックアップの timer、`backup-heartbeat.yml` は止めてある。`cloudflared` は SSH のために動かしている。
+
 ```
 ブラウザ ──HTTPS──> Cloudflare ──QUIC(outbound)──> cloudflared ──> times:3000
                                                   （Oracle Cloud 東京 / Always Free）
@@ -234,11 +247,11 @@ Zero Trust ダッシュボードでの場所（2026 年 8 月時点、構成は�
 
 > **シリアルコンソールは現状、逃げ道として機能しない。** `ubuntu` と `root` のパスワードがいずれもロック（`passwd -S` が `L`）で、コンソールに繋いでもログインプロンプトを通れない。Ubuntu のクラウドイメージは鍵認証前提でパスワードを設定しないため、この状態が既定。ホスト自体が壊れた場合の逃げ道が無いということなので、いずれ手当てする。
 
-DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と log_entry 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
+（切り替えで止めた）DB は毎日 09:00 JST に systemd timer が R2 へ退避していた。毎回 **R2 から取り戻して `integrity_check` と log_entry 件数の一致まで確認**し、通った場合のみ古い世代を消していた。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視していた。
 
 **このファイルに秘密情報を書かない。** トークン・鍵・オリジン IP はサーバー上の `/srv/times/.env` と `/etc/times-backup.env`（いずれも 600）にだけ置く。
 
-### Workers への切り替え（未実施）
+### Workers への切り替え（2026-10-09 実施）
 
 `wrangler` は `nix develop .#wasm` の中で動かす。VM は切り戻し用に残し、落ち着いてから撤去する。
 
@@ -270,8 +283,6 @@ DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 �
 5. ログイン、投稿、削除を確かめる
 
 切り戻しは、カスタムドメインを外してトンネルの公開ホスト名を戻し、`docker compose start times`。手順 2 で止めたものも `sudo systemctl enable --now times-backup.timer` と `gh workflow enable backup-heartbeat.yml` で戻す。切り替え後に Workers で書いたログは VM に戻らない。
-
-切り替え後は、main へのマージで立つ release の issue を Close as not planned で閉じる（VM のデプロイと release の流れは撤去するまで残る）。D1 のバックアップは Time Travel に任せる（無料プランで 7 日、有料で 30 日）。
 
 ## ドキュメント
 
