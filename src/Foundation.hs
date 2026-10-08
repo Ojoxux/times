@@ -191,9 +191,12 @@ instance Yesod App where
         Bool ->
         -- \^ Whether or not this is a "write" request.
         Handler AuthResult
-    isAuthorized route isWrite = case policyFor route isWrite of
-        Open -> pure Authorized
-        Owner -> requireOwner
+    isAuthorized route isWrite = do
+        let policy = policyFor route isWrite
+        forM_ (cacheControlFor policy) (addHeader "Cache-Control")
+        case policy of
+            Open -> pure Authorized
+            Owner -> requireOwner
 
     -- This function creates static content files in the static folder
     -- and names them based on a hash of their content. This allows
@@ -447,6 +450,16 @@ policyFor HomeR _ = Owner
 policyFor (LogR _) _ = Owner
 policyFor (DeleteR _) _ = Owner
 policyFor (LogBeforeR _) _ = Owner
+
+{- | 認可ポリシーに応じた Cache-Control。
+
+  Owner のレスポンスには投稿本文などの非公開情報が含まれるため、
+  ブラウザや中間キャッシュへ保存させない。認可と同じポリシーから
+  導出することで、新しい非公開ルートを追加した際の付け忘れを防ぐ。
+-}
+cacheControlFor :: Policy -> Maybe Text
+cacheControlFor Open = Nothing
+cacheControlFor Owner = Just "no-store"
 
 {- | 所有者権限。毎リクエストで DB を引く。
 
