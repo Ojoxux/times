@@ -168,10 +168,11 @@ https://times.ojoxux.com
 
 本番は Cloudflare Workers（2026-10-09 に VM から切り替えた）。静的ファイルは Static Assets、DB は D1。
 
-- デプロイは手元から `nix develop .#wasm --command just deploy-worker`
-- secret は `SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`（`wrangler secret put`）
+- main で Build & Test が通ると `release` の issue が立つ（`release.yml`）。**Close as completed** で閉じるとデプロイ（`deploy.yml`。新しい `migrations/` を D1 に適用してから `wrangler deploy`）、**Close as not planned** で見送る
+- GitHub の Secrets は `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID`。緊急時は手元から `nix develop .#wasm --command just deploy-worker`
+- Worker の secret は `SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`（`wrangler secret put`）
 - 入り口は times.ojoxux.com のカスタムドメインだけ。workers.dev とプレビューの URL は止めてある
-- スキーマを変えたら `migrations/` に SQL を足し、`wrangler d1 migrations apply DB --remote`
+- スキーマを変えたら `migrations/` に SQL を足す。デプロイのときに適用される
 - バックアップは D1 の Time Travel（無料プランで 7 日、有料で 30 日）。旧 Post を含む切り替え前のデータは R2 の `archive/final-20261008.sqlite3.gz`
 
 **このファイルに秘密情報を書かない。** 秘密は Workers の secret と、手元の `.env` / `.dev.vars`（gitignore 済み）にだけ置く。

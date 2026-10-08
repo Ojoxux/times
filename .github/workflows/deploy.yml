@@ -1,0 +1,127 @@
+name: Deploy
+
+# release の issue を Close as completed で閉じたときに、Workers へデプロイする
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: |
+      contains(github.event.issue.labels.*.name, 'release') &&
+      github.event.issue.state_reason == 'completed' &&
+      github.event.issue.user.login == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Extract SHA from issue body
+        id: sha
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          set -euo pipefail
+          mapfile -t SHAS < <(grep -oP '(?<=<!-- sha: )[0-9a-f]{40}(?= -->)' <<< "$ISSUE_BODY")
+          if [ "${#SHAS[@]}" -ne 1 ]; then
+            echo "::error::issue 本文の SHA は1個でなければならない"
+            exit 1
+          fi
+          echo "sha=${SHAS[0]}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      # wasm32-wasi-cabal は CABAL_DIR が無ければ ~/.ghc-wasm/.cabal を使う
+      - name: Cache wasm cabal build
+        id: cabal-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.ghc-wasm/.cabal/packages
+            ~/.ghc-wasm/.cabal/store
+            dist-newstyle/wasm
+          key: wasm-cabal-v1-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('cabal.project.wasm', '*.cabal') }}
+          restore-keys: |
+            wasm-cabal-v1-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+
+      - name: Fetch Hackage index
+        if: steps.cabal-cache.outputs.cache-hit != 'true'
+        run: nix develop .#wasm --command wasm32-wasi-cabal update
+
+      - name: Build the Worker
+        run: nix develop .#wasm --command just build-worker
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: worker-generated
+          path: worker/generated/
+          retention-days: 7
+
+  # API トークンを持つのはこのジョブだけ。実行するものを公式の action と
+  # 自分で書いたシェルに限る（ビルドのジョブはサードパーティの action を使う）。
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SHA: ${{ needs.build.outputs.sha }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: worker-generated
+          path: worker/generated/
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # pnpm-lock.yaml で固定した wrangler を入れる
+      - name: Install wrangler
+        run: npx --yes pnpm@11.20.0 install --frozen-lockfile
+
+      - name: Apply D1 migrations and deploy
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          node_modules/.bin/wrangler d1 migrations apply DB --remote
+          node_modules/.bin/wrangler deploy | tee deploy.log
+          VERSION=$(grep -oP '(?<=Current Version ID: )[0-9a-f-]+' deploy.log || true)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Report success
+        env:
+          VERSION: ${{ steps.deploy.outputs.version }}
+        run: gh issue comment "$ISSUE" --repo "${{ github.repository }}" --body "デプロイした（\`${SHA}\`、version \`${VERSION}\`）。"
+
+  # ビルドとデプロイのどちらで失敗しても、issue に残す
+  report-failure:
+    needs: [build, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue comment "${{ github.event.issue.number }}" --repo "${{ github.repository }}" --body "デプロイに失敗した。${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
