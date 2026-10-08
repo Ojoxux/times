@@ -55,7 +55,7 @@ nix develop --command just check 2>&1 | tail -20    # ビルドとテスト
 
 **`dev` はコマンドラインからは外せない。** `cabal.project` の `package times-ojoxux / flags: +dev` と衝突し、`--flags=-dev` も `--constraint='times-ojoxux -dev'` も依存解決に失敗する（Cabal-7107）。フラグ指定はプロジェクトファイル側でしか効かない。
 
-本番と同じ構成でビルドを確認したいときは `just prod-build` を使う。`packages:` だけを書いた別のプロジェクトディレクトリを `dist-newstyle/prod/` に作り、そちらでビルドする。`cabal.project.freeze` を一緒に置かないと依存が固定されず、無関係な箇所（`yesod-static` など）でコンパイルエラーになる。
+`dev` を外したネイティブのビルド（テンプレートを埋め込む）を確認したいときは `just prod-build` を使う。`packages:` だけを書いた別のプロジェクトディレクトリを `dist-newstyle/prod/` に作り、そちらでビルドする。`cabal.project.freeze` を一緒に置かないと依存が固定されず、無関係な箇所（`yesod-static` など）でコンパイルエラーになる。
 
 ```bash
 nix develop --command just prod-build 2>&1 | tail -20
@@ -63,7 +63,7 @@ nix develop --command just prod-build 2>&1 | tail -20
 
 **作業ディレクトリは固定してある。** `mktemp -d` で毎回作り直すと `-O2` のビルド成果が残らず、毎回ゼロからコンパイルすることになる。`dist-newstyle/` は `.gitignore` 済みなので、そのままキャッシュとして置ける。
 
-デプロイ時に本番ビルドになるのは同じ理屈で、`Dockerfile` が `cabal.project` を `packages: .` で上書きして `flags: +dev` ごと捨てているため。
+本番（Workers）は `cabal.project.wasm` でビルドする。こちらも `dev` フラグは付かない。本番と同じものを確かめるなら `nix develop .#wasm --command just build-worker`。
 
 ### ローカルで起動して見る
 
@@ -173,116 +173,10 @@ https://times.ojoxux.com
 - 入り口は times.ojoxux.com のカスタムドメインだけ。workers.dev とプレビューの URL は止めてある
 - スキーマを変えたら `migrations/` に SQL を足し、`wrangler d1 migrations apply DB --remote`
 - バックアップは D1 の Time Travel（無料プランで 7 日、有料で 30 日）。旧 Post を含む切り替え前のデータは R2 の `archive/final-20261008.sqlite3.gz`
-- main へのマージで立つ release の issue は Close as not planned で閉じる。今の main を VM にデプロイすると起動しない
 
-### VM（切り戻し用、撤去予定）
+**このファイルに秘密情報を書かない。** 秘密は Workers の secret と、手元の `.env` / `.dev.vars`（gitignore 済み）にだけ置く。
 
-`times` コンテナとバックアップの timer、`backup-heartbeat.yml` は止めてある。`cloudflared` は SSH のために動かしている。
-
-```
-ブラウザ ──HTTPS──> Cloudflare ──QUIC(outbound)──> cloudflared ──> times:3000
-                                                  （Oracle Cloud 東京 / Always Free）
-```
-
-**インターネットから届くポートは1つも無い。** cloudflared が Cloudflare へ外向きに接続し、その経路でリクエストが返る。SSH も同じトンネルを通し、22 番は OCI の Security List とホストの iptables の2層で塞いである。
-
-ホストは `VM.Standard.E2.1.Micro`（**x86_64**, 1 GB）。ARM Mac から作るので **`--platform linux/amd64` が必須**。エミュレーションでビルドに約 21 分かかる。
-
-イメージはレジストリを経由せず、手元でビルドして SSH で送り込む。
-
-```bash
-docker build --platform linux/amd64 -t times-ojoxux:amd64 .
-
-docker save times-ojoxux:amd64 | gzip -1 | ssh times 'gunzip | sudo docker load'
-
-ssh times '
-  sudo docker tag times-ojoxux:amd64 ghcr.io/ojoxux/times_ojoxux:latest
-  cd /srv/times && sudo docker compose up -d
-'
-```
-
-**上記は緊急時の手動デプロイ手順。通常は自動化されている。**
-
-main にマージされると `release.yml` が `build-test.yml` の成功を確認してから
-GHCR にイメージを push し、`release` ラベル付きの issue を立てる。
-その issue を **Close as completed** で閉じると `deploy.yml` が起動し、
-`cloudflared access ssh`（Cloudflare Access のサービストークン認証）で
-VM に入って該当タグを `docker compose pull && up -d` する。
-**Close as not planned** で閉じた場合はそのリリースを見送る（何もしない）。
-
-デプロイに使う SSH 鍵と Access サービストークンは、個人ログイン用の
-Access ポリシーとは別のポリシーとして追加してある（GitHub Secrets:
-`DEPLOY_SSH_PRIVATE_KEY`, `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`,
-`CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`）。
-
-`Dockerfile` は `cabal.project` を `packages: .` で上書きするので、`dev` フラグが外れて**常に本番ビルド**（`-O2` + テンプレート埋め込み）になる。
-
-`ssh times` は `~/.ssh/config` の定義で、`ProxyCommand cloudflared access ssh --hostname ssh.ojoxux.com` を通る。
-
-**トンネルの手前に Cloudflare Access を掛けてある。** GitHub でログインし、かつ GitHub が返すメールアドレスがポリシーに一致する場合だけ sshd に到達できる。ホストの 22 番は cloudflared コンテナからしか入れないので、Access を通らない相手は sshd に触れることすらできない。
-
-トークンが切れると `ssh times` が `failed to find Access application` で失敗する。次で入り直す。有効期間は1か月。
-
-```bash
-cloudflared access login https://ssh.ojoxux.com
-```
-
-**照合されるのは GitHub の primary email。** コミットに使っているアドレスとは別のことがある。ポリシーに入れる値を間違えると `That account does not have access.` で弾かれるので、`Insights & Logs → Access` の認証ログで実際に渡された値を確認する。
-
-ポリシーは3層で成り立っている。**どれか1つでも欠けると穴が開く。**
-
-| 層 | 場所 | 役割 |
-|---|---|---|
-| Include: Emails | ポリシー | 誰が入れるか。ここを `Everyone` にすると GitHub アカウントを持つ全員が通る |
-| 利用する IdP を github のみに限定 | アプリの Authentication → Identity | どの手段で証明するか。`Accept all available identity providers` が ON だと One-time PIN でも入れる |
-| Require: Login Methods = github | ポリシー | 上の設定を将来変えたときの歯止め |
-
-Zero Trust ダッシュボードでの場所（2026 年 8 月時点、構成は変わる）。
-
-- IdP の登録 — `Integrations → Identity providers`
-- アプリとポリシー — `Access controls → Applications`
-- 認証ログ — `Insights & Logs → Access`
-
-**切り戻しはダッシュボードから Access アプリケーションを削除するだけ。** ホスト側は何も変えていないので、削除すれば認証なしの状態に戻る。ブラウザだけで完結し、SSH は要らない。
-
-> **シリアルコンソールは現状、逃げ道として機能しない。** `ubuntu` と `root` のパスワードがいずれもロック（`passwd -S` が `L`）で、コンソールに繋いでもログインプロンプトを通れない。Ubuntu のクラウドイメージは鍵認証前提でパスワードを設定しないため、この状態が既定。ホスト自体が壊れた場合の逃げ道が無いということなので、いずれ手当てする。
-
-（切り替えで止めた）DB は毎日 09:00 JST に systemd timer が R2 へ退避していた。毎回 **R2 から取り戻して `integrity_check` と log_entry 件数の一致まで確認**し、通った場合のみ古い世代を消していた。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視していた。
-
-**このファイルに秘密情報を書かない。** トークン・鍵・オリジン IP はサーバー上の `/srv/times/.env` と `/etc/times-backup.env`（いずれも 600）にだけ置く。
-
-### Workers への切り替え（2026-10-09 実施）
-
-`wrangler` は `nix develop .#wasm` の中で動かす。VM は切り戻し用に残し、落ち着いてから撤去する。
-
-1. D1 を作り、表を作る。秘密を入れる
-   ```bash
-   wrangler d1 create times-ojoxux        # 出た ID を wrangler.toml の database_id に入れてコミット
-   wrangler d1 migrations apply DB --remote
-   wrangler secret put SESSION_KEY        # 32 バイト以上。openssl rand -base64 48 などで新しく作る
-   wrangler secret put GITHUB_OAUTH_CLIENT_ID
-   wrangler secret put GITHUB_OAUTH_CLIENT_SECRET
-   just deploy-worker
-   ```
-2. VM への書き込みを止め、監視も止める。`cloudflared` は SSH も通しているので止めない
-   ```bash
-   ssh times 'cd /srv/times && sudo docker compose stop times && sudo systemctl disable --now times-backup.timer'
-   gh workflow disable backup-heartbeat.yml
-   ```
-3. 最後の SQLite を取り、D1 へ流し込む。この SQLite が旧 Post を含む元データのアーカイブになるので、R2 にも置く。日次バックアップの `times/` の下に置くと古い世代として消されるので、`archive/` に置く
-   ```bash
-   ssh times 'sudo sqlite3 /srv/times/data/times-ojoxux.sqlite3 ".backup /tmp/final.sqlite3"'
-   ssh times 'sudo bash -c "set -a; . /etc/times-backup.env; gzip -c /tmp/final.sqlite3 > /tmp/final.sqlite3.gz \
-     && rclone copyto /tmp/final.sqlite3.gz r2:\$R2_BUCKET/archive/final-$(date -u +%Y%m%d).sqlite3.gz"'
-   ssh times 'sudo cat /tmp/final.sqlite3' > final.sqlite3
-   deploy/export-for-d1.sh final.sqlite3 > export.sql
-   wrangler d1 execute DB --remote --file export.sql
-   ```
-   `user` / `allowed_user` / `log_entry` の件数と最大 ID を、SQLite と D1 で照合する。
-4. ダッシュボードで、トンネルの公開ホスト名 times.ojoxux.com を消し、Worker のカスタムドメインに times.ojoxux.com を足す。OAuth の callback URL は同じドメインなので変えない
-5. ログイン、投稿、削除を確かめる
-
-切り戻しは、カスタムドメインを外してトンネルの公開ホスト名を戻し、`docker compose start times`。手順 2 で止めたものも `sudo systemctl enable --now times-backup.timer` と `gh workflow enable backup-heartbeat.yml` で戻す。切り替え後に Workers で書いたログは VM に戻らない。
+以前は Oracle Cloud の VM 上の Docker で動かしていた（2026-10 にやめた）。
 
 ## ドキュメント
 
@@ -290,4 +184,5 @@ Zero Trust ダッシュボードでの場所（2026 年 8 月時点、構成は�
 
 - `docs/superpowers/specs/2026-08-11-times-design.md` — 設計判断とその理由
 - `docs/superpowers/plans/2026-08-11-times-implementation.md` — 実装計画
-- `docs/deploy.md` — デプロイの詳細な runbook（サーバー上の配置、環境変数の作り方、復元手順）
+- `docs/deploy.md` — VM で動かしていた頃の runbook（今は使わない）
+- `docs/superpowers/specs/2026-10-05-workers-migration-design.md` — Workers への移行の設計判断
