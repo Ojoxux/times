@@ -34,3 +34,9 @@ spec = describe "認可ポリシーの対応表" $ do
             policyFor (DeleteR (toSqlKey 1)) True `shouldBe` Owner
         it "GET /log/:id/before は Owner" $
             policyFor (LogBeforeR (toSqlKey 1)) False `shouldBe` Owner
+
+    describe "キャッシュポリシー" $ do
+        it "Open は Cache-Control を追加しない" $
+            cacheControlFor Open `shouldBe` Nothing
+        it "Owner は保存を禁止する" $
+            cacheControlFor Owner `shouldBe` Just "no-store"
