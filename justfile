@@ -22,7 +22,7 @@ default:
 build:
     cabal build
 
-# テストする。引数は hspec の --match に渡る（例: just test Emoji）
+# テストする。引数は hspec の --match に渡る（例: just test PlainText）
 test match='':
     #!/usr/bin/env bash
     set -euo pipefail
