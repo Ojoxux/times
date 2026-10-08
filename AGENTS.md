@@ -63,7 +63,7 @@ nix develop --command just prod-build 2>&1 | tail -20
 
 **作業ディレクトリは固定してある。** `mktemp -d` で毎回作り直すと `-O2` のビルド成果が残らず、毎回ゼロからコンパイルすることになる。`dist-newstyle/` は `.gitignore` 済みなので、そのままキャッシュとして置ける。
 
-デプロイ時に本番ビルドになるのは同じ理屈で、`Dockerfile` が `cabal.project` を `packages: .` で上書きして `flags: +dev` ごと捨てているため。
+本番（Workers）は `cabal.project.wasm` でビルドするので、こちらも `dev` フラグは付かない。
 
 ### ローカルで起動して見る
 
