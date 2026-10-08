@@ -1,6 +1,6 @@
 name: Build & Test
 
-# main では paths で絞らない（release.yml がこの成功を起点にするため）
+# main への push では paths で絞らず、毎回確かめる
 on:
   push:
     branches: [main]
