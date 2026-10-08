@@ -5,8 +5,8 @@ dist-newstyle/
 *.hi
 *.o
 
-# Yesod が実行時に生成する静的アセット（addStaticContentExternal）
-static/tmp/
+# 以前の addStaticContentExternal が書き出したもの（今は何も書かない）
+public/static/tmp/
 
 # ローカル DB — 投稿本文が入るので絶対にコミットしない
 *.sqlite3
