@@ -55,7 +55,7 @@ nix develop --command just check 2>&1 | tail -20    # ビルドとテスト
 
 **`dev` はコマンドラインからは外せない。** `cabal.project` の `package times-ojoxux / flags: +dev` と衝突し、`--flags=-dev` も `--constraint='times-ojoxux -dev'` も依存解決に失敗する（Cabal-7107）。フラグ指定はプロジェクトファイル側でしか効かない。
 
-本番と同じ構成でビルドを確認したいときは `just prod-build` を使う。`packages:` だけを書いた別のプロジェクトディレクトリを `dist-newstyle/prod/` に作り、そちらでビルドする。`cabal.project.freeze` を一緒に置かないと依存が固定されず、無関係な箇所（`yesod-static` など）でコンパイルエラーになる。
+`dev` を外したネイティブのビルド（テンプレートを埋め込む）を確認したいときは `just prod-build` を使う。`packages:` だけを書いた別のプロジェクトディレクトリを `dist-newstyle/prod/` に作り、そちらでビルドする。`cabal.project.freeze` を一緒に置かないと依存が固定されず、無関係な箇所（`yesod-static` など）でコンパイルエラーになる。
 
 ```bash
 nix develop --command just prod-build 2>&1 | tail -20
@@ -63,7 +63,7 @@ nix develop --command just prod-build 2>&1 | tail -20
 
 **作業ディレクトリは固定してある。** `mktemp -d` で毎回作り直すと `-O2` のビルド成果が残らず、毎回ゼロからコンパイルすることになる。`dist-newstyle/` は `.gitignore` 済みなので、そのままキャッシュとして置ける。
 
-デプロイ時に本番ビルドになるのは同じ理屈で、`Dockerfile` が `cabal.project` を `packages: .` で上書きして `flags: +dev` ごと捨てているため。
+本番（Workers）は `cabal.project.wasm` でビルドする。こちらも `dev` フラグは付かない。本番と同じものを確かめるなら `nix develop .#wasm --command just build-worker`。
 
 ### ローカルで起動して見る
 
@@ -172,4 +172,5 @@ nix develop --command just check 2>&1 | tail -20
 
 - `docs/superpowers/specs/2026-08-11-times-design.md` — 設計判断とその理由
 - `docs/superpowers/plans/2026-08-11-times-implementation.md` — 実装計画
-- `docs/deploy.md` — デプロイの詳細な runbook（サーバー上の配置、環境変数の作り方、復元手順）
+- `docs/deploy.md` — VM で動かしていた頃の runbook（今は使わない）
+- `docs/superpowers/specs/2026-10-05-workers-migration-design.md` — Workers への移行の設計判断

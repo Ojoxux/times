@@ -1,9 +1,0 @@
-[Unit]
-Description=times-ojoxux の SQLite を R2 へバックアップ
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-EnvironmentFile=/etc/times-backup.env
-ExecStart=/usr/local/bin/times-backup.sh
