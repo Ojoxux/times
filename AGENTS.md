@@ -238,6 +238,38 @@ DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 �
 
 **このファイルに秘密情報を書かない。** トークン・鍵・オリジン IP はサーバー上の `/srv/times/.env` と `/etc/times-backup.env`（いずれも 600）にだけ置く。
 
+### Workers への切り替え（未実施）
+
+`wrangler` は `nix develop .#wasm` の中で動かす。VM は切り戻し用に残し、落ち着いてから撤去する。
+
+1. D1 を作り、表を作る。秘密を入れる
+   ```bash
+   wrangler d1 create times-ojoxux        # 出た ID を wrangler.toml の database_id に入れてコミット
+   wrangler d1 migrations apply DB --remote
+   wrangler secret put SESSION_KEY        # 32 バイト以上。openssl rand -base64 48 などで新しく作る
+   wrangler secret put GITHUB_OAUTH_CLIENT_ID
+   wrangler secret put GITHUB_OAUTH_CLIENT_SECRET
+   just deploy-worker
+   ```
+2. VM への書き込みを止め、監視も止める。`cloudflared` は SSH も通しているので止めない
+   ```bash
+   ssh times 'cd /srv/times && sudo docker compose stop times && sudo systemctl disable --now times-backup.timer'
+   gh workflow disable backup-heartbeat.yml
+   ```
+3. 最後の SQLite を取り、D1 へ流し込む。この SQLite が旧 Post を含む元データのアーカイブになるので、R2 にも置く
+   ```bash
+   ssh times 'sudo sqlite3 /srv/times/data/times-ojoxux.sqlite3 ".backup /tmp/final.sqlite3" && sudo cat /tmp/final.sqlite3' > final.sqlite3
+   deploy/export-for-d1.sh final.sqlite3 > export.sql
+   wrangler d1 execute DB --remote --file export.sql
+   ```
+   `user` / `allowed_user` / `log_entry` の件数と最大 ID を、SQLite と D1 で照合する。
+4. ダッシュボードで、トンネルの公開ホスト名 times.ojoxux.com を消し、Worker のカスタムドメインに times.ojoxux.com を足す。OAuth の callback URL は同じドメインなので変えない
+5. ログイン、投稿、削除を確かめる
+
+切り戻しは、カスタムドメインを外してトンネルの公開ホスト名を戻し、`docker compose start times`。切り替え後に Workers で書いたログは VM に戻らない。
+
+切り替え後は、main へのマージで立つ release の issue を Close as not planned で閉じる（VM のデプロイと release の流れは撤去するまで残る）。D1 のバックアップは Time Travel に任せる（無料プランで 7 日、有料で 30 日）。
+
 ## ドキュメント
 
 設計文書と運用手順は `docs/` にあるが、**機密扱いで `.gitignore` 済み**。git にコミットしない。**この Mac にしか無い**ので、失われても困らないよう要点はこのファイル側に書く。
