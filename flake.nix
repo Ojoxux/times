@@ -4,9 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
+    # Workers 版のビルド用。lock は workers-wai と同じコミットに揃える。
+    ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta";
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
+  outputs = { self, nixpkgs, flake-utils, ghc-wasm-meta }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
@@ -77,6 +79,23 @@
             echo "  just fmt-check   フォーマットを確認する"
             echo "  just lint        リントを確認する"
             echo "  just run         開発サーバー"
+          '';
+        };
+
+        # Workers 版のビルド用（GHC 9.12 の wasm 版）。
+        devShells.wasm = pkgs.mkShell {
+          name = "times-ojoxux-wasm";
+
+          packages = [
+            ghc-wasm-meta.packages.${system}.all_9_12
+            pkgs.just
+            pkgs.pnpm
+          ];
+
+          shellHook = ''
+            export LANG=C.UTF-8
+            export LC_ALL=C.UTF-8
+            export PATH="$PWD/node_modules/.bin:$PATH"
           '';
         };
       });
