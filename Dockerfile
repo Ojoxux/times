@@ -54,7 +54,7 @@ COPY --from=builder /build/times-ojoxux /app/times-ojoxux
 # config/settings.yml は実行時に loadYamlSettings が読む（コンパイル時の
 # 埋め込みとは別。環境変数の展開が実行時に行われる）。
 COPY config/ /app/config/
-COPY static/ /app/static/
+COPY public/static/ /app/public/static/
 
 ENV YESOD_PORT=3000
 ENV YESOD_SQLITE_DATABASE=/data/times-ojoxux.sqlite3

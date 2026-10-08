@@ -8,6 +8,18 @@ name:           times-ojoxux
 version:        0.0.0
 build-type:     Simple
 
+-- 静的ファイルを差し替えたら再ビルドさせるため（Settings.StaticFiles.Tracked）。
+extra-source-files:
+    public/static/*.js
+    public/static/*.css
+    public/static/fonts/*.woff2
+    public/static/fonts/*.txt
+    public/static/img/*.jpg
+    public/static/img/*.png
+    public/static/icons/lucide/*.svg
+    public/static/icons/lucide/LICENSE
+    public/static/icons/lucide/VERSION
+
 flag dev
   description: Turn on development settings, like auto-reload templates.
   manual: False
@@ -34,6 +46,7 @@ library
       Model.Schema
       Settings
       Settings.StaticFiles
+      Settings.StaticFiles.Tracked
       Support.Command
       Support.GitHubProfile
       Support.PlainText
@@ -60,7 +73,6 @@ library
     , fast-logger >=2.2
     , file-embed
     , foreign-store
-    , hjsmin >=0.1
     , http-client-tls >=0.3
     , http-conduit >=2.3
     , monad-control >=0.3
@@ -115,7 +127,6 @@ executable times-ojoxux
     , fast-logger >=2.2
     , file-embed
     , foreign-store
-    , hjsmin >=0.1
     , http-client-tls >=0.3
     , http-conduit >=2.3
     , monad-control >=0.3
@@ -190,7 +201,6 @@ test-suite times-ojoxux-test
     , fast-logger >=2.2
     , file-embed
     , foreign-store
-    , hjsmin >=0.1
     , hspec >=2.0.0
     , http-client-tls >=0.3
     , http-conduit >=2.3
