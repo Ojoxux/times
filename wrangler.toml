@@ -8,8 +8,7 @@ directory = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "times-ojoxux"
-# wrangler d1 create times-ojoxux で作った ID に置き換える。
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "943b0ad6-de64-4867-8ceb-f5fa7a972830"
 migrations_dir = "migrations"
 
 [vars]
