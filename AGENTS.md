@@ -256,9 +256,12 @@ DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 �
    ssh times 'cd /srv/times && sudo docker compose stop times && sudo systemctl disable --now times-backup.timer'
    gh workflow disable backup-heartbeat.yml
    ```
-3. 最後の SQLite を取り、D1 へ流し込む。この SQLite が旧 Post を含む元データのアーカイブになるので、R2 にも置く
+3. 最後の SQLite を取り、D1 へ流し込む。この SQLite が旧 Post を含む元データのアーカイブになるので、R2 にも置く。日次バックアップの `times/` の下に置くと古い世代として消されるので、`archive/` に置く
    ```bash
-   ssh times 'sudo sqlite3 /srv/times/data/times-ojoxux.sqlite3 ".backup /tmp/final.sqlite3" && sudo cat /tmp/final.sqlite3' > final.sqlite3
+   ssh times 'sudo sqlite3 /srv/times/data/times-ojoxux.sqlite3 ".backup /tmp/final.sqlite3"'
+   ssh times 'sudo bash -c "set -a; . /etc/times-backup.env; gzip -c /tmp/final.sqlite3 > /tmp/final.sqlite3.gz \
+     && rclone copyto /tmp/final.sqlite3.gz r2:\$R2_BUCKET/archive/final-$(date -u +%Y%m%d).sqlite3.gz"'
+   ssh times 'sudo cat /tmp/final.sqlite3' > final.sqlite3
    deploy/export-for-d1.sh final.sqlite3 > export.sql
    wrangler d1 execute DB --remote --file export.sql
    ```
@@ -266,7 +269,7 @@ DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 �
 4. ダッシュボードで、トンネルの公開ホスト名 times.ojoxux.com を消し、Worker のカスタムドメインに times.ojoxux.com を足す。OAuth の callback URL は同じドメインなので変えない
 5. ログイン、投稿、削除を確かめる
 
-切り戻しは、カスタムドメインを外してトンネルの公開ホスト名を戻し、`docker compose start times`。切り替え後に Workers で書いたログは VM に戻らない。
+切り戻しは、カスタムドメインを外してトンネルの公開ホスト名を戻し、`docker compose start times`。手順 2 で止めたものも `sudo systemctl enable --now times-backup.timer` と `gh workflow enable backup-heartbeat.yml` で戻す。切り替え後に Workers で書いたログは VM に戻らない。
 
 切り替え後は、main へのマージで立つ release の issue を Close as not planned で閉じる（VM のデプロイと release の流れは撤去するまで残る）。D1 のバックアップは Time Travel に任せる（無料プランで 7 日、有料で 30 日）。
 
