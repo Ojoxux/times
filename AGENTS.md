@@ -79,6 +79,17 @@ nix develop --command just run
 - `dev` フラグが既定で有効なので、テンプレートの変更はプロセスを再起動せずリロードだけで反映される。`.hs` を変更した場合は再起動が要る
 - 起動しっぱなしのプロセスが残りやすい。`just stop` で落とす。無関係なプロセスを巻き込まないよう、対象を表示してから `kill` する
 
+### Workers 版を起動して見る
+
+```bash
+nix develop .#wasm --command pnpm install
+nix develop .#wasm --command just dev-worker   # http://localhost:8787
+```
+
+- ビルドは wasm 用の devShell（GHC 9.12）と `cabal.project.wasm` で行う。workers-wai をコミット固定で取り込んでいる
+- 設定と秘密は `.dev.vars`（gitignore 済み）。`SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`YESOD_APPROOT=http://localhost:8787`
+- DB はローカルの D1（`.wrangler/`）。表は `migrations/` から作る
+
 ## アーキテクチャ
 
 **レイヤードアーキテクチャ + Service Layer。** Yesod の慣習から導出したものではない。「Yesod 的にはこう書く」より優先する。
@@ -102,6 +113,8 @@ Handler ──→ Service ──→ Model/Schema ──→ DB
 | `templates/` | 描画のみ | |
 
 Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler` モナドに依存しないので、**Web アプリを起動せずテストできる。**
+
+**Workers 版の DB（D1）にはトランザクションが無い。** `runSqlPool` で囲んでも途中で失敗した分は巻き戻らない。一人用なので「読んでから書く」処理の競合は受け入れているが、原子性が要る処理を足すときは注意する。
 
 ## 崩してはいけない不変条件
 
