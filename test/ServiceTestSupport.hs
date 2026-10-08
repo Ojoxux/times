@@ -9,7 +9,6 @@ module ServiceTestSupport
     , seedUser
     , seedAllowed
     , seedLogEntryAt
-    , seedPostAt
     ) where
 
 import Control.Exception (bracket)
@@ -73,15 +72,5 @@ seedLogEntryAt ::
     IO LogEntryId
 seedLogEntryAt pool body referenceId createdAt deleted =
     runSqlPool
-        (insert $ LogEntry body referenceId createdAt deleted Nothing)
+        (insert $ LogEntry body referenceId createdAt deleted)
         pool
-
-{- | 時刻を指定してルート投稿を作る。
-
-  Service.Posting.create は getCurrentTime を内部で呼ぶため、
-  日境界の検証ができない。テストからのみ使うこと。
-  本番コードが Post を作る入口は Service.Posting だけに保つ。
--}
-seedPostAt :: ConnectionPool -> UserId -> Text -> UTCTime -> IO PostId
-seedPostAt pool authorId body at =
-    runSqlPool (insert (Post authorId Nothing body at at Nothing)) pool

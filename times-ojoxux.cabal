@@ -29,21 +29,13 @@ library
       Import
       Import.NoFoundation
       Model.Log
-      Model.Reaction
       Service.Allowlist
       Service.Log
-      Service.LogMigration
-      Service.Posting
-      Service.Reacting
-      Service.Timeline
-      Model.Timeline
       Model.Schema
       Settings
       Settings.StaticFiles
       Support.Command
-      Support.Emoji
       Support.GitHubProfile
-      Support.MarkdownToPlainText
       Support.PlainText
       Support.Theme
       Support.Time
@@ -60,8 +52,6 @@ library
     , classy-prelude >=1.5
     , classy-prelude-conduit >=1.5
     , classy-prelude-yesod >=1.5
-    , commonmark
-    , commonmark-extensions
     , conduit >=1.0
     , cookie
     , containers
@@ -79,7 +69,6 @@ library
     , persistent-sqlite >=2.9
     , safe
     , shakespeare >=2.0
-    , tagsoup
     , template-haskell
     , text >=0.11
     , time
@@ -168,19 +157,12 @@ test-suite times-ojoxux-test
       ServiceTestSupport
       Service.AuthzSpec
       Service.AllowlistSpec
-      Service.LogMigrationSpec
       Service.LogSpec
-      Service.PostingSpec
-      Service.ReactingSpec
-      Service.TimelineSpec
       ServiceTestSupportSpec
       Model.LogSpec
       Model.SchemaSpec
-      Model.TimelineSpec
       Support.CommandSpec
-      Support.EmojiSpec
       Support.GitHubProfileSpec
-      Support.MarkdownToPlainTextSpec
       Support.PlainTextSpec
       Support.ThemeSpec
       Support.TimeSpec

@@ -52,7 +52,7 @@ jobs:
 
           EPOCH=$(sed -n 1p ./last-success.txt)
           STAMP=$(sed -n 2p ./last-success.txt)
-          POSTS=$(sed -n 3p ./last-success.txt)
+          ENTRIES=$(sed -n 3p ./last-success.txt)
 
           if ! [ "$EPOCH" -eq "$EPOCH" ] 2>/dev/null; then
               echo "::error::ハートビートの中身が壊れている"
@@ -62,7 +62,7 @@ jobs:
           NOW=$(date -u +%s)
           AGE_H=$(( (NOW - EPOCH) / 3600 ))
 
-          echo "最後に成功したバックアップ: $STAMP (post 件数 $POSTS)"
+          echo "最後に成功したバックアップ: $STAMP (log_entry 件数 $ENTRIES)"
           echo "経過時間: ${AGE_H} 時間 / 許容 ${MAX_AGE_HOURS} 時間"
 
           if [ "$AGE_H" -gt "$MAX_AGE_HOURS" ]; then
