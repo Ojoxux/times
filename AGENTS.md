@@ -177,7 +177,7 @@ https://times.ojoxux.com
 
 ### VM（切り戻し用、撤去予定）
 
-`times` コンテナとバックアップの timer は止めてある。`cloudflared` は SSH のために動かしている。
+`times` コンテナとバックアップの timer、`backup-heartbeat.yml` は止めてある。`cloudflared` は SSH のために動かしている。
 
 ```
 ブラウザ ──HTTPS──> Cloudflare ──QUIC(outbound)──> cloudflared ──> times:3000
@@ -247,7 +247,7 @@ Zero Trust ダッシュボードでの場所（2026 年 8 月時点、構成は�
 
 > **シリアルコンソールは現状、逃げ道として機能しない。** `ubuntu` と `root` のパスワードがいずれもロック（`passwd -S` が `L`）で、コンソールに繋いでもログインプロンプトを通れない。Ubuntu のクラウドイメージは鍵認証前提でパスワードを設定しないため、この状態が既定。ホスト自体が壊れた場合の逃げ道が無いということなので、いずれ手当てする。
 
-DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と log_entry 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
+（切り替えで止めた）DB は毎日 09:00 JST に systemd timer が R2 へ退避していた。毎回 **R2 から取り戻して `integrity_check` と log_entry 件数の一致まで確認**し、通った場合のみ古い世代を消していた。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視していた。
 
 **このファイルに秘密情報を書かない。** トークン・鍵・オリジン IP はサーバー上の `/srv/times/.env` と `/etc/times-backup.env`（いずれも 600）にだけ置く。
 
@@ -283,8 +283,6 @@ DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 �
 5. ログイン、投稿、削除を確かめる
 
 切り戻しは、カスタムドメインを外してトンネルの公開ホスト名を戻し、`docker compose start times`。手順 2 で止めたものも `sudo systemctl enable --now times-backup.timer` と `gh workflow enable backup-heartbeat.yml` で戻す。切り替え後に Workers で書いたログは VM に戻らない。
-
-切り替え後は、main へのマージで立つ release の issue を Close as not planned で閉じる（VM のデプロイと release の流れは撤去するまで残る）。D1 のバックアップは Time Travel に任せる（無料プランで 7 日、有料で 30 日）。
 
 ## ドキュメント
 
