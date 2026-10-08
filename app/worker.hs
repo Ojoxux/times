@@ -11,6 +11,9 @@ import Database.Persist.D1 (createD1Pool)
 import Import
 import Network.HTTP.Client.Cloudflare (newFetchManager)
 import Network.Wai.Handler.Cloudflare (runCloudflareWith)
+import Network.Wai.Middleware.AcceptOverride (acceptOverride)
+import Network.Wai.Middleware.Autohead (autohead)
+import Network.Wai.Middleware.MethodOverride (methodOverride)
 import System.Log.FastLogger (defaultBufSize, newStdoutLoggerSet)
 import Yesod.Cloudflare.Session (SessionKeys (..), cloudflareSessionBackend)
 import Yesod.Cloudflare.Static (assetsStatic)
@@ -27,12 +30,16 @@ main = runCloudflareWith $ \env -> do
     current <- Env.var env "SESSION_KEY"
     old <- Env.lookupVar env "SESSION_KEY_OLD"
     session <- cloudflareSessionBackend (SessionKeys current (maybeToList old)) 120
-    toWaiAppPlain
-        App
-            { appSettings = settings
-            , appStatic = assetsStatic
-            , appConnPool = pool
-            , appHttpManager = manager
-            , appLogger = logger
-            , appSessionBackend = session
-            }
+    -- ネイティブ版の defaultMiddlewaresNoLogging から gzip を除いたもの（圧縮は Workers がする）。
+    acceptOverride
+        . autohead
+        . methodOverride
+        <$> toWaiAppPlain
+            App
+                { appSettings = settings
+                , appStatic = assetsStatic
+                , appConnPool = pool
+                , appHttpManager = manager
+                , appLogger = logger
+                , appSessionBackend = session
+                }
