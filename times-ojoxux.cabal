@@ -172,6 +172,7 @@ executable times-ojoxux-worker
       , persistent-d1
       , text
       , times-ojoxux
+      , wai-extra
       , wai-handler-cloudflare
       , yaml
       , yesod-cloudflare
