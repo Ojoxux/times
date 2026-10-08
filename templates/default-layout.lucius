@@ -40,7 +40,7 @@
     /* 文字サイズ。rem はルート要素（html）基準で、html には指定が無いので
        ブラウザ既定の 16px が基準になる。body の 17px は body 以下の継承を
        決めるだけで、rem の基準にはならない。
-       html に font-size を置くと .shell や .thread の max-width も
+       html に font-size を置くと .shell の max-width も
        一緒に膨らむので、型サイズはこちらのトークンで持つ。
        サイズはテーマに依存しないので、ダークモード側では再定義しない。 */
     --text-xs: .8125rem;   /* 13px */
@@ -116,12 +116,12 @@ a:hover { color: var(--accent); }
 
 /* ただし投稿本文の中は別。周囲が地の文なので、色を落とすと
  * リンクだと分からなくなる。薄い下線を常時出して手がかりを残す。 */
-.post-body a, .log-body a {
+.log-body a {
     text-decoration: underline;
     text-decoration-color: var(--border-strong);
     text-underline-offset: 2px;
 }
-.post-body a:hover, .log-body a:hover { text-decoration-color: var(--accent); }
+.log-body a:hover { text-decoration-color: var(--accent); }
 
 :focus-visible {
     outline: 2px solid var(--accent);
@@ -268,12 +268,6 @@ a:hover { color: var(--accent); }
 
 /* 本文の器 */
 
-.thread {
-    max-width: 52rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 6rem;
-}
-
 /* IRC のクライアントに倣い、中央寄せの列を作らず画面幅いっぱいに使う。
    左右の余白はここでは取らない。番号の左に空きを作らないためで、
    行の内側の余白（.log-line の padding）だけで済ませる。
@@ -309,7 +303,6 @@ a:hover { color: var(--accent); }
 .year:last-child { border-bottom: 0; }
 
 /* summary の既定マーカーは消す。開閉の合図は自前の chevron が担う。
-   リアクションピッカーの .reaction-add と同じ手当て。
 
    summary に display: flex を当ててはいけない。summary の既定の display は
    list-item で、これを上書きすると開閉の既定動作が壊れるブラウザがある。
@@ -430,217 +423,16 @@ a:hover { color: var(--accent); }
 
 /* 投稿 */
 
-.post {
-    padding: 1.25rem 0;
-    border-bottom: 1px solid var(--border);
-}
-
-.post-header {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    margin-bottom: .5rem;
-    font-size: var(--text-md);
-    color: var(--subtle);
-}
-.post-header .login {
-    font-weight: 500;
-    color: var(--fg);
-}
-
-/* 履歴を持たないので、押せる要素にはしない */
-.edited {
-    color: var(--subtle);
-    font-size: var(--text-sm);
-}
-
-.post-body { color: var(--prose); }
 .log-body { white-space: pre-wrap; }
 .log-number, .log-reference {
     color: var(--subtle);
     font-family: var(--font-mono);
 }
 .log-reference { color: var(--accent); }
-.post-body > :first-child { margin-top: 0; }
-.post-body > :last-child { margin-bottom: 0; }
-
-.post-body h1, .post-body h2, .post-body h3 {
-    color: var(--fg);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.4;
-    margin: 1.5rem 0 .5rem;
-}
-.post-body h1 { font-size: 1.375rem; }
-.post-body h2 { font-size: 1.25rem; }
-.post-body h3 { font-size: 1.125rem; }
-
-.post-body strong { color: var(--fg); font-weight: 600; }
-
-.post-body pre {
-    background: var(--muted-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: .875rem 1rem;
-    overflow-x: auto;
-    font-size: var(--text-md);
-    line-height: 1.6;
-}
-
-.post-body code {
-    background: var(--muted-bg);
-    border-radius: var(--radius-sm);
-    padding: .125rem .3rem;
-    font-size: .875em;
-    font-family: var(--font-mono);
-}
-
-.post-body pre code {
-    background: none;
-    padding: 0;
-    font-size: inherit;
-}
-
-.post-body blockquote {
-    margin: 1rem 0;
-    padding-left: 1rem;
-    border-left: 2px solid var(--border-strong);
-    color: var(--muted);
-}
-
-.post-body img {
-    max-width: 100%;
-    border-radius: var(--radius);
-}
-
-.post-body table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-lg);
-}
-.post-body th, .post-body td {
-    border: 1px solid var(--border);
-    padding: .5rem .75rem;
-    text-align: left;
-}
-.post-body th {
-    background: var(--muted-bg);
-    color: var(--fg);
-    font-weight: 600;
-}
 
 .deleted { color: var(--subtle); }
 
-.post-footer {
-    display: flex;
-    align-items: center;
-    gap: .875rem;
-    margin-top: .75rem;
-    font-size: var(--text-md);
-}
-.post-footer a { color: var(--muted); }
-.post-footer a:hover { color: var(--accent); }
-
 .delete-form { display: inline; }
-
-/* リアクション */
-
-.reactions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .375rem;
-    margin-top: .75rem;
-}
-
-.reaction {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    padding: .1875rem .5rem;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: var(--muted);
-    cursor: pointer;
-    font: inherit;
-    font-size: var(--text-md);
-    line-height: 1.5;
-}
-.reaction:hover { border-color: var(--border-strong); }
-.reaction.reacted {
-    background: var(--accent-weak);
-    border-color: var(--accent);
-    color: var(--fg);
-}
-.reaction .count {
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-sm);
-}
-
-.reaction-picker {
-    position: relative;
-    display: inline-flex;
-}
-
-.reaction-add {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: var(--muted);
-    cursor: pointer;
-    font-size: var(--text-md);
-    line-height: 1.5;
-    list-style: none;
-    user-select: none;
-    transition: transform .15s ease, background .15s ease, border-color .15s ease;
-}
-.reaction-add::-webkit-details-marker { display: none; }
-.reaction-add:hover { border-color: var(--border-strong); }
-.reaction-picker[open] > .reaction-add {
-    background: var(--accent-weak);
-    border-color: var(--accent);
-    color: var(--fg);
-    transform: rotate(45deg);
-}
-
-.reaction-picker-panel {
-    position: absolute;
-    top: calc(100% + .375rem);
-    left: 0;
-    z-index: 20;
-    display: flex;
-    gap: .25rem;
-    padding: .5rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-}
-
-.reaction-option {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    cursor: pointer;
-    font-size: 1rem;
-    line-height: 1.5;
-}
-.reaction-option:hover { border-color: var(--border-strong); }
-.reaction-option.reacted {
-    background: var(--accent-weak);
-    border-color: var(--accent);
-}
 
 /* 投稿フォーム */
 
@@ -651,15 +443,6 @@ a:hover { color: var(--accent); }
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow);
     overflow: hidden;
-}
-
-/* 投稿の中に入ったコンポーザ。タイムライン上部に置く前提の余白を打ち消す。
-   投稿アイテムごと差し替わるので、罫線も投稿側のものは出さない。 */
-.post.editing {
-    border-bottom: 0;
-}
-.post.editing .composer {
-    margin-bottom: 0;
 }
 
 .toolbar {
@@ -692,7 +475,7 @@ a:hover { color: var(--accent); }
 .preview-toggle.previewing .icon-preview { display: none; }
 .preview-toggle.previewing .icon-edit { display: block; }
 
-.composer-input, .reply-form textarea {
+.composer-input {
     display: block;
     width: 100%;
     padding: .875rem 1rem;
@@ -703,7 +486,7 @@ a:hover { color: var(--accent); }
     line-height: 1.7;
     resize: vertical;
 }
-.composer-input:focus, .reply-form textarea:focus { outline: none; }
+.composer-input:focus { outline: none; }
 
 .hidden { display: none; }
 
@@ -734,7 +517,6 @@ a:hover { color: var(--accent); }
     font-size: var(--text-sm);
     color: var(--subtle);
 }
-
 
 button[type=submit] {
     padding: .375rem .875rem;
@@ -933,35 +715,6 @@ button.danger:hover { color: var(--danger); }
     .log-line,
     .day-change,
     .log-notice { font-size: var(--text-md); }
-}
-
-/* スレッド */
-
-.replies {
-    margin-left: 1.25rem;
-    padding-left: 1rem;
-    border-left: 1px solid var(--border);
-}
-
-.reply-form {
-    margin-top: 1.5rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-    overflow: hidden;
-}
-.reply-form button {
-    margin: 0 .625rem .625rem;
-    padding: .375rem .875rem;
-    background: var(--fg);
-    border: none;
-    border-radius: var(--radius-sm);
-    color: var(--bg);
-    cursor: pointer;
-    font: inherit;
-    font-size: var(--text-md);
-    font-weight: 500;
 }
 
 /* 削除の確認 */

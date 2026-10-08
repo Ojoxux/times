@@ -105,14 +105,14 @@ Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler
 
 ## 崩してはいけない不変条件
 
-- **`Emoji` 型のコンストラクタは非公開。** `parseEmoji` が唯一の生成手段。「`Emoji` の値が存在する時点で検証済み」を型で保証しているので、Service や Handler で再検証しない
 - **同一性の根拠は GitHub の数値 ID (`githubId`)。** `login` は改名可能で、空いた旧 login を第三者が取得すると成りすませる
-- **スレッドは深さ1段固定。** 返信への返信は親の `parentId` を引き継ぐ。`Service/Posting.hs` が `Post` を生成する唯一の入口
-- **本文の表示用 HTML を生成してよいのは `Support/PlainText.hs` のみ。** 通常文字列は必ずエスケープし、`http://` / `https://` だけをリンクにする。旧 Post の移行で使う `Support/MarkdownToPlainText.hs` の HTML は中間表現であり、View へ渡さない
-- **`LogEntryId` は表示番号と permalink の番号になる。** 読み書きの正は `LogEntry`。新規行は `Service.Log.create`だけから作り、`legacyPostId = Nothing`とする。旧`Post`は本番確認まで残し、起動時の移行で既存対応行だけを同期・検証する
-- **削除済み `LogEntry` に本文を残さない。** `body = Nothing`, `deleted = True` とし、本番で移行結果を確認するまでは旧 `Post` / `Reaction` テーブルを削除しない
+- **本文の表示用 HTML を生成してよいのは `Support/PlainText.hs` のみ。** 通常文字列は必ずエスケープし、`http://` / `https://` だけをリンクにする
+- **`LogEntryId` は表示番号と permalink の番号になる。** 新規行は `Service.Log.create` だけから作る
+- **削除済み `LogEntry` に本文を残さない。** `body = Nothing`, `deleted = True` とする
 - **認可は `Foundation.hs` の `policyFor` に一元化する。** 既定拒否のホワイトリストで、網羅パターンマッチによりルート追加時にコンパイラが漏れを検出する
 - **設定は全て環境変数から読む。** セッション鍵をファイルに置かない（コンテナで再起動のたびに全員ログアウトする）
+
+旧 `Post` / `Reaction`（スレッドとリアクションのあった投稿型）は `LogEntry` へ移行済みで、コードとスキーマから外した。移行前の元データは、外した時点の本番 SQLite ファイルのアーカイブにだけ残っている。
 
 ## テスト
 
@@ -221,7 +221,7 @@ Zero Trust ダッシュボードでの場所（2026 年 8 月時点、構成は�
 
 > **シリアルコンソールは現状、逃げ道として機能しない。** `ubuntu` と `root` のパスワードがいずれもロック（`passwd -S` が `L`）で、コンソールに繋いでもログインプロンプトを通れない。Ubuntu のクラウドイメージは鍵認証前提でパスワードを設定しないため、この状態が既定。ホスト自体が壊れた場合の逃げ道が無いということなので、いずれ手当てする。
 
-DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と post 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
+DB は毎日 09:00 JST に systemd timer が R2 へ退避する。毎回 **R2 から取り戻して `integrity_check` と log_entry 件数の一致まで確認**し、通った場合のみ古い世代を消す。成否は GitHub Actions のデッドマンズスイッチ（`.github/workflows/backup-heartbeat.yml`）が監視する。
 
 **このファイルに秘密情報を書かない。** トークン・鍵・オリジン IP はサーバー上の `/srv/times/.env` と `/etc/times-backup.env`（いずれも 600）にだけ置く。
 

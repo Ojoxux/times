@@ -19,28 +19,9 @@ AllowedUser
     UniqueAllowedLogin login
     deriving Show Eq
 
-Post
-    authorId      UserId
-    parentId      PostId Maybe
-    body          Text
-    createdAt     UTCTime
-    updatedAt     UTCTime
-    deletedAt     UTCTime Maybe
-    deriving Show Eq
-
-Reaction
-    postId        PostId
-    userId        UserId
-    emoji         Text
-    createdAt     UTCTime
-    UniqueReaction postId userId emoji
-    deriving Show Eq
-
 LogEntry
     body          Text Maybe
     referenceId   LogEntryId Maybe
     createdAt     UTCTime
     deleted       Bool
-    legacyPostId  PostId Maybe
-    UniqueLegacyPostId legacyPostId !force
     deriving Show Eq
