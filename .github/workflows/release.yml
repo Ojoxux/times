@@ -1,0 +1,134 @@
+name: Release
+
+# main への push で Build & Test が成功したときだけ起動する
+on:
+  workflow_run:
+    workflows: [Build & Test]
+    types: [completed]
+    branches: [main]
+
+# 短時間に連続で push された場合、古い方の実行は結果が古くなるだけなので
+# 待たずにキャンセルする(このジョブは毎回まっさらに再計算する設計なので
+# 安全に打ち切れる)。
+concurrency:
+  group: release-tracking
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  release:
+    # branches はブランチ名しか見ないので、同名ブランチからの PR を除く
+    if: |
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      # github.sha ではなく、テストしたコミット
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # 前回リリースからの差分PR一覧を出すために全履歴を取る
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      # ビルドはしない。issue を Close as completed で閉じたときに
+      # deploy.yml が初めてビルドする（まとめてリリースするときに無駄にならない）。
+      - name: release issueを作成/更新する
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          CREATED_AT=$(TZ='Asia/Tokyo' date '+%Y-%m-%dT%H:%M:%S%:z')
+
+          # 更新対象: 今開いている release issue(無ければ新規作成)
+          OPEN_ISSUE=$(gh issue list \
+            --repo "${{ github.repository }}" \
+            --label release \
+            --state open \
+            --json number \
+            --jq 'max_by(.number).number // empty')
+
+          # 差分の基準点: 直近に Close as completed で閉じた（＝デプロイした）
+          # release issue の SHA マーカー。not planned で見送った分は次の一覧に含める
+          PREV_BODY=$(gh issue list \
+            --repo "${{ github.repository }}" \
+            --label release \
+            --state closed \
+            --limit 200 \
+            --json number,body,stateReason \
+            --jq 'map(select(.stateReason == "COMPLETED")) | max_by(.number).body // empty')
+
+          PREV_SHA=""
+          if [ -n "$PREV_BODY" ]; then
+            PREV_SHA=$(grep -oP '(?<=<!-- sha: )[0-9a-f]{40}(?= -->)' <<< "$PREV_BODY" || true)
+          fi
+
+          # コミットメッセージのパースではなく、GitHub の
+          # 「コミットに紐づくPR」APIでPR単位の一覧を作る。
+          # (merge commit のメッセージはPRブランチのコミット数によって
+          # 形が変わるので、コミットメッセージのパースは頼りにならない)
+          PR_LIST=""
+          if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "$SHA" ] && git cat-file -e "$PREV_SHA" 2>/dev/null; then
+            while IFS= read -r MERGE_SHA; do
+              # #\(.number) だけで十分。GitHub が自動でリンクにし、
+              # ホバーでタイトルも見えるのでタイトルを手で埋め込む必要は無い
+              PR_LINE=$(gh api "repos/${{ github.repository }}/commits/${MERGE_SHA}/pulls" \
+                --jq '.[0] | select(. != null) | "- #\(.number)"' 2>/dev/null || true)
+              if [ -z "$PR_LINE" ]; then
+                PR_LINE="- $(git log -1 --format=%s "$MERGE_SHA")"
+              fi
+              PR_LIST="${PR_LIST}${PR_LINE}"$'\n'
+            # tformat（format ではない）にするのは、format だと最後の行に
+            # 改行が付かず、while read がその最後の1行(範囲内で最も古い
+            # コミット)を読み損ねて黙って落とすため
+            done < <(git log --pretty=tformat:'%H' --first-parent "${PREV_SHA}..${SHA}")
+          fi
+
+          if [ -z "$PR_LIST" ]; then
+            PR_LIST="(前回リリースの記録が無いため一覧なし)"
+          fi
+
+          # 前回のリリース以降に足された D1 のマイグレーション。デプロイの前に適用される
+          MIGRATIONS="(前回リリースの記録が無いため不明)"
+          if [ -n "$PREV_SHA" ] && git cat-file -e "$PREV_SHA" 2>/dev/null; then
+            MIGRATIONS=$(git diff --name-only --diff-filter=A "${PREV_SHA}..${SHA}" -- migrations/ | sed 's/^/- /')
+            [ -n "$MIGRATIONS" ] || MIGRATIONS="なし"
+          fi
+
+          BODY="$(cat <<EOF
+          このリリースをデプロイする準備ができました。
+
+          - commit: \`${SHA}\`
+
+          ## 含まれるPR
+
+          ${PR_LIST}
+
+          ## 適用する D1 のマイグレーション
+
+          ${MIGRATIONS}
+
+          **Close as completed でデプロイ、Close as not planned でスキップ。**
+
+          <!-- sha: ${SHA} -->
+          EOF
+          )"
+
+          if [ -n "$OPEN_ISSUE" ]; then
+            gh issue edit "$OPEN_ISSUE" \
+              --repo "${{ github.repository }}" \
+              --title "Release ${CREATED_AT}" \
+              --body "$BODY"
+          else
+            gh issue create \
+              --repo "${{ github.repository }}" \
+              --title "Release ${CREATED_AT}" \
+              --label release \
+              --body "$BODY"
+          fi
