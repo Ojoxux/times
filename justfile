@@ -120,6 +120,7 @@ dev-worker: build-worker
     wrangler d1 migrations apply DB --local
     wrangler dev
 
-# Workers 版をデプロイする
+# Workers 版をデプロイする（CI の deploy.yml と同じく、先に D1 のマイグレーションを適用する）
 deploy-worker: build-worker
+    wrangler d1 migrations apply DB --remote
     wrangler deploy

@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy
+  # release 以外の issue を閉じた実行が、待っているデプロイを押し出さないように分ける
+  group: ${{ contains(github.event.issue.labels.*.name, 'release') && github.event.issue.state_reason == 'completed' && 'deploy' || format('deploy-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
