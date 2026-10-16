@@ -14,18 +14,9 @@ spec = withApp $ do
             get HomeR
             statusIs 303
 
-        -- before は廃止した。過去へ移動する導線は /date に一本化する。
+        -- before クエリは廃止した。過去分は /log/:id/before が返す。
         it "before を付けても未ログインなら通さない" $ do
             get ((HomeR, [("before", "2026-08-17")]) :: (Route App, [(Text, Text)]))
-            statusIs 303
-
-        it "date を付けても未ログインなら通さない" $ do
-            get ((HomeR, [("date", "2026-08-17")]) :: (Route App, [(Text, Text)]))
-            statusIs 303
-
-        -- 不正な日付は dayField が弾く。500 で落ちないこと。
-        it "不正な date でも 500 にしない" $ do
-            get ((HomeR, [("date", "not-a-date")]) :: (Route App, [(Text, Text)]))
             statusIs 303
 
     describe "GET /log/:id" $ do

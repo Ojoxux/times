@@ -2,7 +2,6 @@
 
 module Support.CommandSpec (spec) where
 
-import Data.Time (fromGregorian)
 import Support.Command
 import Support.Theme (Theme (..))
 import Test.Hspec
@@ -26,9 +25,13 @@ spec = describe "Support.Command" $ do
         it "未知のコマンド名は本文にする" $
             parseInput "/dalete 136" `shouldBe` Right (Append "/dalete 136" Nothing)
 
+        it "廃止した date は本文にする" $
+            parseInput "/date 2026-09-18"
+                `shouldBe` Right (Append "/date 2026-09-18" Nothing)
+
         it "二行目以降のコマンドには触らない" $
-            parseInput "メモ\n/date 2026-09-18"
-                `shouldBe` Right (Append "メモ\n/date 2026-09-18" Nothing)
+            parseInput "メモ\n/delete 136"
+                `shouldBe` Right (Append "メモ\n/delete 136" Nothing)
 
         it "本文内の改行と空白を保つ" $
             parseInput "一行目\n  字下げ\n\n空行のあと"
@@ -39,8 +42,8 @@ spec = describe "Support.Command" $ do
 
     describe "エスケープ" $ do
         it "コマンドの形に一致するならスラッシュを1つ外す" $
-            parseInput "//date 2026-09-18"
-                `shouldBe` Right (Append "/date 2026-09-18" Nothing)
+            parseInput "//theme dark"
+                `shouldBe` Right (Append "/theme dark" Nothing)
 
         it "delete もエスケープできる" $
             parseInput "//delete 136" `shouldBe` Right (Append "/delete 136" Nothing)
@@ -55,8 +58,8 @@ spec = describe "Support.Command" $ do
             parseInput "//logout" `shouldBe` Right (Append "/logout" Nothing)
 
         it "妥当でなくてもコマンドの形ならエスケープする" $
-            parseInput "//date こわれた日付"
-                `shouldBe` Right (Append "/date こわれた日付" Nothing)
+            parseInput "//delete abc"
+                `shouldBe` Right (Append "/delete abc" Nothing)
 
         it "コマンドの形でなければスラッシュを残す" $
             parseInput "// TODO: あとで直す"
@@ -76,17 +79,6 @@ spec = describe "Support.Command" $ do
 
         it "空白だけの本文を拒否する" $
             parseInput "/136   " `shouldBe` Left EmptyBody
-
-    describe "日付移動" $ do
-        it "JST の日を返す" $
-            parseInput "/date 2026-09-18"
-                `shouldBe` Right (Navigate (Just (fromGregorian 2026 9 18)))
-
-        it "壊れた日付を拒否する" $
-            parseInput "/date 2026-13-45" `shouldBe` Left InvalidDate
-
-        it "引数が無ければ最新へ戻る" $
-            parseInput "/date" `shouldBe` Right (Navigate Nothing)
 
     describe "削除" $ do
         it "番号を返す" $
@@ -130,13 +122,12 @@ spec = describe "Support.Command" $ do
         it "本文が二行目から始まる参照を CRLF でも解釈する" $
             parseInput "/136\r\n本文" `shouldBe` Right (Append "本文" (Just 136))
 
-        it "CRLF の日付移動を解釈する" $
-            parseInput "/date 2026-09-18\r\n"
-                `shouldBe` Right (Navigate (Just (fromGregorian 2026 9 18)))
+        it "CRLF の削除を解釈する" $
+            parseInput "/delete 136\r\n" `shouldBe` Right (ConfirmDelete 136)
 
         it "本文の CRLF を LF へそろえる" $
             parseInput "一行目\r\n二行目" `shouldBe` Right (Append "一行目\n二行目" Nothing)
 
         it "エスケープを CRLF でも判定する" $
-            parseInput "//date 2026-09-18\r\nメモ"
-                `shouldBe` Right (Append "/date 2026-09-18\nメモ" Nothing)
+            parseInput "//delete 136\r\nメモ"
+                `shouldBe` Right (Append "/delete 136\nメモ" Nothing)
