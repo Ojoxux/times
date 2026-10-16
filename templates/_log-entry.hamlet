@@ -1,6 +1,6 @@
 <article .log-line id=#{logDomId (liId item)}
          :isTarget:data-target-log=true>
-  <a .log-number href=@{LogR (liId item)}>#{formatEntryId (liId item)}
+  <span .log-number>#{formatEntryId (liId item)}
   <time .log-time datetime=#{formatIso (liCreatedAt item)}>#{formatJst (liCreatedAt item)}
   <span .log-login>&lt;ojoxux&gt;
   $maybe referenceId <- liReferenceId item
