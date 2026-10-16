@@ -19,7 +19,7 @@ import Support.Time (jstDay)
 
 {- | 初期画面で取る件数。
 
-  日境界で切らずにちょうどこの件数を取る。足りない分は /date で辿る。
+  日境界で切らずにちょうどこの件数を取る。足りない分は無限スクロールで辿る。
 
   IRC 行は単一行なら約30px。100件で約3000pxになり、変更前のカード型
   20件（実測3288px）と同程度のページ長になるため100件とする。
@@ -34,24 +34,16 @@ initialLimit = 100
 olderChunkLimit :: Int
 olderChunkLimit = 50
 
-{- | ログを返す。
+{- | 直近 initialLimit 件のログを古い順に返す。
 
-  date が付いていればその日だけを、無ければ直近 initialLimit 件を
-  古い順に返す。
-
-  before とカーソルは廃止した。過去へ移動する導線は /date に一本化する
-  （設計書「日付への移動」）。htmx の断片追記も併せて廃止したので、
-  ここは常にレイアウト込みで返す。
+  過去分は getLogBeforeR が断片で返すので、ここは常にレイアウト込みで返す。
 -}
 getHomeR :: Handler Html
 getHomeR = do
     _ <- requireAuthId
     pool <- getsYesod appConnPool
-    date <- runInputGet (iopt dayField "date")
-    days <- liftIO $ case date of
-        Just d -> Log.onDay pool d
-        Nothing -> Log.recent pool initialLimit
-    timelinePage date Nothing days "" Nothing
+    days <- liftIO (Log.recent pool initialLimit)
+    timelinePage Nothing Nothing days "" Nothing
 
 {- | 投稿番号のパーマリンク。
 
@@ -127,10 +119,6 @@ postHomeR = do
 
     case parseInput raw of
         Left err -> renderToday raw (Just (messageFor err))
-        Right (Navigate (Just day)) ->
-            redirect ((HomeR, [("date", toPathPiece day)]) :: (Route App, [(Text, Text)]))
-        Right (Navigate Nothing) ->
-            redirect HomeR
         Right (SetTheme mt) -> do
             current <- currentTheme
             let next = fromMaybe (toggleTheme current) mt
@@ -163,7 +151,6 @@ postHomeR = do
         missing entryId = T.pack (formatEntryId entryId) <> " は存在しません"
 
         messageFor EmptyBody = "本文がありません"
-        messageFor InvalidDate = "日付は YYYY-MM-DD で指定する"
         messageFor InvalidNumber = "番号は数字で指定する"
         messageFor InvalidTheme = "テーマは dark か light を指定する"
 
