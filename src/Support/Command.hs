@@ -2,8 +2,8 @@
 
 {- | 入力欄の一行目をコマンドとして解釈する。
 
-  コマンドは許可リストで、`/<番号>`、`/date`、`/delete`、`/theme`、
-  `/logout` の5つだけ。それ以外の `/` 始まりは本文として扱う。
+  コマンドは許可リストで、`/<番号>`、`/delete`、`/theme`、`/logout` の
+  4つだけ。それ以外の `/` 始まりは本文として扱う。
   `/srv/...` のようなパスをそのまま書けるようにするため。
 
   一行目が `//` で始まり、`/` を1つ外すとコマンドの形に一致する場合だけ、
@@ -26,16 +26,12 @@ import Data.Char (isDigit)
 import Data.Int (Int64)
 import Data.Text (Text)
 import qualified Data.Text as T
-import Data.Time (Day)
-import Data.Time.Format.ISO8601 (iso8601ParseM)
 import Support.Theme (Theme, parseTheme)
 import Text.Read (readMaybe)
 
 data Command
     = -- | 本文と、あれば参照先の番号
       Append Text (Maybe Int64)
-    | -- | 指定した JST の日へ移動する。Nothing は引数なし＝最新へ戻る
-      Navigate (Maybe Day)
     | -- | 削除の確認を出す
       ConfirmDelete Int64
     | -- | テーマを切り替える。Nothing は引数なし＝トグルを表す
@@ -46,7 +42,6 @@ data Command
 
 data CommandError
     = EmptyBody
-    | InvalidDate
     | InvalidNumber
     | InvalidTheme
     deriving (Eq, Show)
@@ -100,7 +95,6 @@ command raw = do
         dispatch (token, argPart)
             | T.null token = Nothing
             | T.all isDigit token = Just (reference token (multiline argPart))
-            | token == "date" = Just (navigate (T.strip argPart))
             | token == "delete" = Just (confirmDelete (T.strip argPart))
             | token == "theme" = Just (setTheme (T.strip argPart))
             | token == "logout" = Just (Right Logout)
@@ -114,12 +108,6 @@ command raw = do
             | otherwise = case number token of
                 Nothing -> Left InvalidNumber
                 Just n -> Right (Append body (Just n))
-
-        navigate arg
-            | T.null arg = Right (Navigate Nothing)
-            | otherwise = case iso8601ParseM (T.unpack arg) of
-                Nothing -> Left InvalidDate
-                Just day -> Right (Navigate (Just day))
 
         confirmDelete arg = case number arg of
             Nothing -> Left InvalidNumber
