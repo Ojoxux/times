@@ -1,10 +1,9 @@
-<article .log-line id=#{logDomId (liId item)}
-         :isTarget:data-target-log=true>
+<article .log-line id=#{logDomId (liId item)}>
   <span .log-number>#{formatEntryId (liId item)}
   <time .log-time datetime=#{formatIso (liCreatedAt item)}>#{formatJst (liCreatedAt item)}
   <span .log-login>&lt;ojoxux&gt;
   $maybe referenceId <- liReferenceId item
-    <a .log-reference href=@{LogR referenceId}>#{formatReference referenceId}
+    <span .log-reference>#{formatReference referenceId}
   $nothing
     <span .log-reference aria-hidden=true>
   $if liDeleted item
