@@ -411,7 +411,6 @@ policyFor (AuthR _) _ = Open
 policyFor FaviconR _ = Open
 policyFor RobotsR _ = Open
 policyFor HomeR _ = Owner
-policyFor (LogR _) _ = Owner
 policyFor (LogBeforeR _) _ = Owner
 
 {- | 認可ポリシーに応じた Cache-Control。

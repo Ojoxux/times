@@ -1,4 +1,4 @@
-// ログ画面のキーボード操作、時計、パーマリンク移動。
+// ログ画面のキーボード操作、時計、投稿した行への移動。
 //
 // document に一度だけリスナーを置き、イベントの発生元から所属フォームを辿る。
 // 読み込み時に要素を掴む方式だと、htmx で後から差し込まれた編集フォームに
@@ -151,15 +151,14 @@
     e.preventDefault();
   });
 
-  // /log/:id は data 属性、投稿直後の /#log-id は :target で対象を示す。
-  const target = document.querySelector("[data-target-log], .log-line:target");
+  // 投稿の直後は /#log-id の :target で対象を示す。
+  const target = document.querySelector(".log-line:target");
   if (target) {
-    target.classList.add("is-target");
     window.requestAnimationFrame(function () {
       target.scrollIntoView({ block: "center" });
     });
-  } else if (!document.querySelector(".back")) {
-    // 対象も戻るリンク（.back）も無ければ最新画面。一番下まで送る。
+  } else {
+    // 対象が無ければ一番下まで送る。
     window.requestAnimationFrame(function () {
       window.scrollTo(0, document.body.scrollHeight);
     });

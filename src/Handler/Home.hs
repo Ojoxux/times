@@ -9,7 +9,7 @@ module Handler.Home where
 
 import qualified Data.Text as T
 import Database.Persist.Sql (toSqlKey)
-import Handler.LogWidgets (entryIdText, formatDay, formatEntryId, logBeforeFragment, logComposer, logDaysWidget, logDomId)
+import Handler.LogWidgets (entryIdText, formatEntryId, logBeforeFragment, logComposer, logDaysWidget, logDomId)
 import Import
 import Model.Log (LogDay, LogItem (..), oldestId)
 import qualified Service.Log as Log
@@ -43,21 +43,7 @@ getHomeR = do
     _ <- requireAuthId
     pool <- getsYesod appConnPool
     days <- liftIO (Log.recent pool initialLimit)
-    timelinePage Nothing Nothing days "" Nothing
-
-{- | 投稿番号のパーマリンク。
-
-  対象と同じ JST の日のログを通常画面で描画し、対象行を印付けする。
-  スクロールと一時的な強調はブラウザー側がこの印を使って行う。
--}
-getLogR :: LogEntryId -> Handler Html
-getLogR entryId = do
-    _ <- requireAuthId
-    pool <- getsYesod appConnPool
-    found <- liftIO (Log.dayOf pool entryId)
-    case found of
-        Nothing -> notFound
-        Just (day, days) -> timelinePage (Just day) (Just entryId) days "" Nothing
+    timelinePage days "" Nothing
 
 {- | 無限スクロールで過去分を取得する。
 
@@ -85,8 +71,8 @@ getLogBeforeR cursor = do
   投稿の失敗時にも同じ画面を出すため、getHomeR と postHomeR で共有する。
   失敗時はリダイレクトしない。リダイレクトすると書いた本文が失われる。
 -}
-timelinePage :: Maybe Day -> Maybe LogEntryId -> [LogDay] -> Text -> Maybe Text -> Handler Html
-timelinePage date targetId days draft composerError = do
+timelinePage :: [LogDay] -> Text -> Maybe Text -> Handler Html
+timelinePage days draft composerError = do
     -- 認証成功のフラッシュは、画面上部の通知ではなくログ末尾の通知行にする。
     -- 体裁は Day changed と同じで、発言の列には載せない（発言ではないため）。
     -- getMessage は読み出すと消えるため、defaultLayout 側では重複表示されない。
@@ -101,7 +87,7 @@ renderToday :: Text -> Maybe Text -> Handler Html
 renderToday draft composerError = do
     pool <- getsYesod appConnPool
     days <- liftIO (Log.recent pool initialLimit)
-    timelinePage Nothing Nothing days draft composerError
+    timelinePage days draft composerError
 
 {- | 入力欄の内容を解釈して実行する。
 
@@ -130,12 +116,13 @@ postHomeR = do
         Right (Delete n) -> do
             -- 確認は挟まない。消しすぎても書き直せば済むので、
             -- 確認画面へ移る手間のほうを重く見る。
-            -- 戻り先はパーマリンクにする。最新画面は直近 initialLimit 件しか
-            -- 描かないので、それより古い行を消すと /#log-N では行が見つからない。
+            -- 戻り先は最新画面の末尾。消すのはたいてい直近の行で、入力欄の
+            -- 近くに見えている。消した行へ移すと、最新画面に描かれていない
+            -- 古い行で行き先を失う。
             let entryId = toSqlKey n
             erased <- liftIO (Log.erase pool entryId)
             if erased
-                then redirect (LogR entryId)
+                then redirect HomeR
                 else renderToday raw (Just (missing entryId))
         Right (Append body Nothing) -> do
             entryId <- liftIO (Log.create pool body Nothing)

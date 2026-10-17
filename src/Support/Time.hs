@@ -7,18 +7,14 @@
 module Support.Time
     ( jst
     , jstDay
-    , dayStartUtc
     ) where
 
 import Data.Time
     ( Day
-    , LocalTime (..)
     , TimeZone
     , UTCTime
     , hoursToTimeZone
     , localDay
-    , localTimeToUTC
-    , midnight
     , utcToLocalTime
     )
 
@@ -29,9 +25,3 @@ jst = hoursToTimeZone 9
 -- | その時刻が JST でどの日に属するか
 jstDay :: UTCTime -> Day
 jstDay = localDay . utcToLocalTime jst
-
-{- | JST のその日の 00:00 にあたる UTC 時刻。
-  SQL の範囲比較の境界に使う（下限は含む、上限は含まない）
--}
-dayStartUtc :: Day -> UTCTime
-dayStartUtc d = localTimeToUTC jst (LocalTime d midnight)
