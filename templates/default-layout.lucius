@@ -282,14 +282,6 @@ a:hover { color: var(--accent); }
     min-width: 0;
 }
 
-.back {
-    display: inline-block;
-    margin-bottom: 1.25rem;
-    font-size: var(--text-md);
-    color: var(--muted);
-}
-.back:hover { color: var(--accent); }
-
 .empty {
     color: var(--subtle);
     text-align: center;
@@ -562,7 +554,7 @@ button[type=submit]:hover { opacity: .85; }
     column-gap: .25em;
     min-width: 0;
     /* 左右の余白は取らない。番号を画面の左端から始める。
-       permalink の :target で出る強調も端まで伸びる。 */
+       投稿直後の :target で出る強調も端まで伸びる。 */
     padding: 0;
     border-radius: var(--radius-sm);
     /* font-size は指定しない。画面がログだけになったので body の 17px を
@@ -605,8 +597,7 @@ button[type=submit]:hover { opacity: .85; }
     white-space: pre-wrap;
 }
 
-.log-line:target,
-.log-line.is-target {
+.log-line:target {
     animation: target-log 2.8s ease-out both;
 }
 
@@ -616,8 +607,7 @@ button[type=submit]:hover { opacity: .85; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .log-line:target,
-    .log-line.is-target {
+    .log-line:target {
         animation-duration: .01ms;
     }
 }

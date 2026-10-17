@@ -77,32 +77,6 @@ spec = describe "Service.Log" $ do
             map ldDay days `shouldBe` [fromGregorian 2026 9 17, fromGregorian 2026 9 18]
             map liId (flat days) `shouldBe` [older, newer]
 
-    describe "onDay" $ do
-        it "その日だけを古い順に返す" $ withTestPool $ \pool -> do
-            _ <- seedLogEntryAt pool (Just "前日") Nothing (jstNoon 2026 9 17) False
-            morning <- seedLogEntryAt pool (Just "朝") Nothing (jstNoon 2026 9 18) False
-            night <- seedLogEntryAt pool (Just "夜") Nothing (jstNoon 2026 9 18) False
-            _ <- seedLogEntryAt pool (Just "翌日") Nothing (jstNoon 2026 9 19) False
-
-            days <- Log.onDay pool (fromGregorian 2026 9 18)
-            map liId (flat days) `shouldBe` [morning, night]
-
-        it "投稿の無い日は空を返す" $ withTestPool $ \pool -> do
-            _ <- seedLogEntryAt pool (Just "別の日") Nothing (jstNoon 2026 9 17) False
-
-            days <- Log.onDay pool (fromGregorian 2026 9 18)
-            days `shouldBe` []
-
-        -- recent と同じ理由。日の絞り込みは created_at のままなので、
-        -- 絞り込みと並び順で別の列を使っていることを合わせて確かめる。
-        it "秒未満で並んだ2件を投稿番号の順で返す" $ withTestPool $ \pool -> do
-            let base = UTCTime (fromGregorian 2026 9 18) (3 * 3600)
-            earlier <- seedLogEntryAt pool (Just "先") Nothing (addUTCTime 0.8 base) False
-            later <- seedLogEntryAt pool (Just "後") Nothing (addUTCTime 0.80001 base) False
-
-            days <- Log.onDay pool (fromGregorian 2026 9 18)
-            map liId (flat days) `shouldBe` [earlier, later]
-
     describe "olderThan" $ do
         it "カーソルより古い投稿だけを古い順に返す" $ withTestPool $ \pool -> do
             first <- Log.create pool "1件目" Nothing
@@ -179,25 +153,3 @@ spec = describe "Service.Log" $ do
         it "存在しない番号では False を返す" $ withTestPool $ \pool -> do
             erased <- Log.erase pool (toSqlKey 999)
             erased `shouldBe` False
-
-    describe "dayOf" $ do
-        -- /delete の戻り先。最新画面（recent 100件）から外れた行を消しても
-        -- 戻り先にその行が描かれることを確かめる。
-        it "最新の100件から外れた削除済みの行も含める" $ withTestPool $ \pool -> do
-            target <- seedLogEntryAt pool (Just "古い本文") Nothing (jstNoon 2026 10 1) False
-            mapM_
-                (\i -> seedLogEntryAt pool (Just "新しい本文") Nothing (addUTCTime (fromIntegral i) (jstNoon 2026 10 2)) False)
-                [1 .. 100 :: Int]
-            _ <- Log.erase pool target
-
-            latest <- Log.recent pool 100
-            map liId (flat latest) `shouldNotContain` [target]
-
-            found <- Log.dayOf pool target
-            fst <$> found `shouldBe` Just (fromGregorian 2026 10 1)
-            let items = maybe [] (flat . snd) found
-            map liDeleted (filter ((== target) . liId) items) `shouldBe` [True]
-
-        it "存在しない番号では Nothing を返す" $ withTestPool $ \pool -> do
-            found <- Log.dayOf pool (toSqlKey 999)
-            found `shouldSatisfy` isNothing

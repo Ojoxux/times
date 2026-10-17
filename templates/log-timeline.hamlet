@@ -1,21 +1,11 @@
 <div .shell>
   <main .timeline>
-    $maybe d <- date
-      <a .back href=@{HomeR}>← 最新に戻る
-
-      $if null days
-        <p .empty>#{formatDay d} の投稿はありません。
-      $else
-        $maybe cursor <- oldestCursorText
-          <div .log-sentinel data-oldest-id=#{cursor}>
-        ^{logDaysWidget targetId days}
-    $nothing
-      $if null days
-        <p .empty>まだ投稿がありません。
-      $else
-        $maybe cursor <- oldestCursorText
-          <div .log-sentinel data-oldest-id=#{cursor}>
-        ^{logDaysWidget targetId days}
+    $if null days
+      <p .empty>まだ投稿がありません。
+    $else
+      $maybe cursor <- oldestCursorText
+        <div .log-sentinel data-oldest-id=#{cursor}>
+      ^{logDaysWidget days}
 
     $# 発言ではない行なので、投稿の列には載せず Day changed と同じ形で出す。
     $# 名前の列に載せると、本人が書いた投稿と見分けがつかなくなる。
