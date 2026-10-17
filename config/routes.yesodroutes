@@ -8,5 +8,4 @@
 /robots.txt  RobotsR  GET
 
 /                            HomeR        GET POST
-/log/#LogEntryId            LogR         GET
 /log/#LogEntryId/before     LogBeforeR   GET

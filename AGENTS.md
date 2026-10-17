@@ -120,7 +120,7 @@ Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler
 
 - **同一性の根拠は GitHub の数値 ID (`githubId`)。** `login` は改名可能で、空いた旧 login を第三者が取得すると成りすませる
 - **本文の表示用 HTML を生成してよいのは `Support/PlainText.hs` のみ。** 通常文字列は必ずエスケープし、`http://` / `https://` だけをリンクにする
-- **`LogEntryId` は表示番号と permalink の番号になる。** 新規行は `Service.Log.create` だけから作る
+- **`LogEntryId` は表示番号と `/#log-N` の番号になる。** 新規行は `Service.Log.create` だけから作る
 - **削除済み `LogEntry` に本文を残さない。** `body = Nothing`, `deleted = True` とする
 - **認可は `Foundation.hs` の `policyFor` に一元化する。** 既定拒否のホワイトリストで、網羅パターンマッチによりルート追加時にコンパイラが漏れを検出する
 - **設定は全て環境変数から読む。** セッション鍵をファイルに置かない（コンテナで再起動のたびに全員ログアウトする）

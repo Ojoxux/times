@@ -17,7 +17,6 @@ module Handler.LogWidgets
     , formatReference
     , formatIso
     , formatJst
-    , formatDay
     , formatDayChange
     ) where
 
@@ -48,9 +47,6 @@ formatIso = formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%SZ"
 formatJst :: UTCTime -> String
 formatJst = formatTime defaultTimeLocale "%H:%M:%S" . utcToLocalTime jst
 
-formatDay :: Day -> String
-formatDay = formatTime defaultTimeLocale "%Y年%-m月%-d日"
-
 formatDayChange :: Day -> String
 formatDayChange = formatTime defaultTimeLocale "%a %b %-d %Y"
 
@@ -60,13 +56,11 @@ formatDayChange = formatTime defaultTimeLocale "%a %b %-d %Y"
 logComposer :: Text -> Maybe Text -> Widget
 logComposer draft composerError = $(widgetFile "_log-composer")
 
-logEntryWidget :: Maybe LogEntryId -> LogItem -> Widget
-logEntryWidget targetId item = $(widgetFile "_log-entry")
-    where
-        isTarget = Just (liId item) == targetId
+logEntryWidget :: LogItem -> Widget
+logEntryWidget item = $(widgetFile "_log-entry")
 
-logDaysWidget :: Maybe LogEntryId -> [LogDay] -> Widget
-logDaysWidget targetId days = $(widgetFile "_log-days")
+logDaysWidget :: [LogDay] -> Widget
+logDaysWidget days = $(widgetFile "_log-days")
     where
         withBoundary :: [LogDay] -> [(Bool, LogDay)]
         withBoundary = zip (False : repeat True)
@@ -84,7 +78,7 @@ needsTrailingBoundary days currentOldestDay = ldDay (List.last days) /= currentO
 {- | GET /log/:id/before が返す断片。
 
   logDaysWidget をそのまま使い、末尾に継ぎ目の Day changed を
-  必要なときだけ足す。ハイライト対象は無いので targetId は常に Nothing。
+  必要なときだけ足す。
 -}
 logBeforeFragment :: [LogDay] -> Day -> Widget
 logBeforeFragment fetchedDays currentOldestDay = $(widgetFile "_log-before-fragment")
