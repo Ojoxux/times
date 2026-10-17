@@ -54,13 +54,10 @@ getLogR :: LogEntryId -> Handler Html
 getLogR entryId = do
     _ <- requireAuthId
     pool <- getsYesod appConnPool
-    found <- liftIO (Log.find pool entryId)
+    found <- liftIO (Log.dayOf pool entryId)
     case found of
         Nothing -> notFound
-        Just item -> do
-            let day = jstDay (liCreatedAt item)
-            days <- liftIO (Log.onDay pool day)
-            timelinePage (Just day) (Just entryId) days "" Nothing
+        Just (day, days) -> timelinePage (Just day) (Just entryId) days "" Nothing
 
 {- | 無限スクロールで過去分を取得する。
 
@@ -130,12 +127,16 @@ postHomeR = do
             -- clearCreds は必ず例外でリダイレクトして抜けるため後続には
             -- 来ないが、型を Handler Html に合わせるため redirect を続ける。
             clearCreds True >> redirect HomeR
-        Right (ConfirmDelete n) -> do
+        Right (Delete n) -> do
+            -- 確認は挟まない。消しすぎても書き直せば済むので、
+            -- 確認画面へ移る手間のほうを重く見る。
+            -- 戻り先はパーマリンクにする。最新画面は直近 initialLimit 件しか
+            -- 描かないので、それより古い行を消すと /#log-N では行が見つからない。
             let entryId = toSqlKey n
-            found <- liftIO (Log.find pool entryId)
-            case found of
-                Nothing -> renderToday raw (Just (missing entryId))
-                Just _ -> redirect (DeleteR entryId)
+            erased <- liftIO (Log.erase pool entryId)
+            if erased
+                then redirect (LogR entryId)
+                else renderToday raw (Just (missing entryId))
         Right (Append body Nothing) -> do
             entryId <- liftIO (Log.create pool body Nothing)
             redirectToEntry entryId

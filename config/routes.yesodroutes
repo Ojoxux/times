@@ -9,5 +9,4 @@
 
 /                            HomeR        GET POST
 /log/#LogEntryId            LogR         GET
-/log/#LogEntryId/delete     DeleteR      GET POST
 /log/#LogEntryId/before     LogBeforeR   GET

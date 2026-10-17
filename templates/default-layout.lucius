@@ -432,8 +432,6 @@ a:hover { color: var(--accent); }
 
 .deleted { color: var(--subtle); }
 
-.delete-form { display: inline; }
-
 /* 投稿フォーム */
 
 .composer {
@@ -530,18 +528,6 @@ button[type=submit] {
     font-weight: 500;
 }
 button[type=submit]:hover { opacity: .85; }
-
-button.danger {
-    padding: 0;
-    background: none;
-    border: none;
-    color: var(--subtle);
-    cursor: pointer;
-    font: inherit;
-    font-size: var(--text-md);
-    font-weight: 400;
-}
-button.danger:hover { color: var(--danger); }
 
 /* IRC 形式のログ */
 
@@ -715,25 +701,4 @@ button.danger:hover { color: var(--danger); }
     .log-line,
     .day-change,
     .log-notice { font-size: var(--text-md); }
-}
-
-/* 削除の確認 */
-
-.delete-title {
-    margin-bottom: .5rem;
-    font-size: var(--text-lg);
-    font-weight: 600;
-}
-
-.delete-warning {
-    margin-bottom: 1rem;
-    color: var(--danger);
-    font-size: var(--text-sm);
-}
-
-.delete-form { margin-top: 1rem; }
-
-button.danger-confirm {
-    background: var(--danger);
-    color: var(--bg);
 }

@@ -5,6 +5,7 @@ module Service.Log
     , erase
     , recent
     , onDay
+    , dayOf
     , olderThan
     ) where
 
@@ -14,7 +15,7 @@ import Database.Persist.Sql
 
 import Model.Log (LogDay, LogItem (..), groupByDay)
 import Model.Schema
-import Support.Time (dayStartUtc)
+import Support.Time (dayStartUtc, jstDay)
 
 -- | 新しいログを末尾へ追加する。参照先があれば一緒に保存する。
 create :: ConnectionPool -> Text -> Maybe LogEntryId -> IO LogEntryId
@@ -59,6 +60,21 @@ onDay pool day = runSqlPool go pool
                     [Asc LogEntryId]
             pure (groupByDay (map toItem rows))
 
+{- | 番号の行がある JST の日を、その日のログと一緒に返す。パーマリンクの画面に使う。
+
+  最新画面は直近 recent 件しか描かないので、古い行を見せるにはこちらを使う。
+  削除済みの行も含める。対象が無ければ Nothing を返す。
+-}
+dayOf :: ConnectionPool -> LogEntryId -> IO (Maybe (Day, [LogDay]))
+dayOf pool entryId = do
+    found <- find pool entryId
+    case found of
+        Nothing -> pure Nothing
+        Just item -> do
+            let day = jstDay (liCreatedAt item)
+            days <- onDay pool day
+            pure (Just (day, days))
+
 {- | cursor より古い投稿を最大 limit 件、古い順に返す。
 
   recent と同じ形（新しい順に取ってから反転する）に、cursor による
@@ -74,7 +90,7 @@ olderThan pool cursor limit = runSqlPool go pool
                     [Desc LogEntryId, LimitTo limit]
             pure (groupByDay (map toItem (reverse rows)))
 
--- | 番号から1件取り出す。削除の確認画面と参照先の存在確認に使う。
+-- | 番号から1件取り出す。参照先と cursor の存在確認に使う。
 find :: ConnectionPool -> LogEntryId -> IO (Maybe LogItem)
 find pool entryId = runSqlPool go pool
     where
