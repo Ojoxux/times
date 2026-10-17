@@ -20,9 +20,9 @@ spec = withApp $ do
             statusIs 303
 
     describe "GET /log/:id" $ do
-        it "未ログインなら通さない" $ do
+        it "パーマリンクを公開しない" $ do
             get ("/log/1" :: Text)
-            statusIs 303
+            statusIs 404
 
     describe "削除の確認画面" $ do
         it "/log/:id/delete を公開しない" $ do

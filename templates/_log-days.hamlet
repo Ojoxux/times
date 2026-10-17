@@ -4,4 +4,4 @@ $forall (hasBoundary, day) <- withBoundary days
       <div .day-change role=separator>
         --- Day changed #{formatDayChange (ldDay day)} ---
     $forall item <- ldItems day
-      ^{logEntryWidget targetId item}
+      ^{logEntryWidget item}

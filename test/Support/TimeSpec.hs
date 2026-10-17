@@ -22,12 +22,3 @@ spec = describe "Support.Time" $ do
         it "UTC の日付が変わっても JST の日は変わらない" $
             jstDay (UTCTime (fromGregorian 2026 8 17) 0)
                 `shouldBe` fromGregorian 2026 8 17
-
-    describe "dayStartUtc" $ do
-        it "JST の日の始まりは UTC では前日 15:00" $
-            dayStartUtc (fromGregorian 2026 8 17)
-                `shouldBe` UTCTime (fromGregorian 2026 8 16) (15 * 3600)
-
-        it "jstDay と往復する" $
-            jstDay (dayStartUtc (fromGregorian 2026 8 17))
-                `shouldBe` fromGregorian 2026 8 17
