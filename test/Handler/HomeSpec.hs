@@ -24,10 +24,10 @@ spec = withApp $ do
             get ("/log/1" :: Text)
             statusIs 303
 
-    describe "GET /log/:id/delete" $ do
-        it "未ログインなら通さない" $ do
+    describe "削除の確認画面" $ do
+        it "/log/:id/delete を公開しない" $ do
             get ("/log/1/delete" :: Text)
-            statusIs 303
+            statusIs 404
 
         it "旧URLは公開しない" $ do
             get ("/delete/1" :: Text)

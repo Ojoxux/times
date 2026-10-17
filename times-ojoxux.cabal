@@ -35,7 +35,6 @@ library
       Application
       Foundation
       Handler.Common
-      Handler.Delete
       Handler.Home
       Handler.LogWidgets
       Import

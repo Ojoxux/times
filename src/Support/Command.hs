@@ -32,8 +32,8 @@ import Text.Read (readMaybe)
 data Command
     = -- | 本文と、あれば参照先の番号
       Append Text (Maybe Int64)
-    | -- | 削除の確認を出す
-      ConfirmDelete Int64
+    | -- | 本文を消す。確認は挟まない
+      Delete Int64
     | -- | テーマを切り替える。Nothing は引数なし＝トグルを表す
       SetTheme (Maybe Theme)
     | -- | ログアウトする
@@ -95,7 +95,7 @@ command raw = do
         dispatch (token, argPart)
             | T.null token = Nothing
             | T.all isDigit token = Just (reference token (multiline argPart))
-            | token == "delete" = Just (confirmDelete (T.strip argPart))
+            | token == "delete" = Just (deleteEntry (T.strip argPart))
             | token == "theme" = Just (setTheme (T.strip argPart))
             | token == "logout" = Just (Right Logout)
             | otherwise = Nothing
@@ -109,9 +109,9 @@ command raw = do
                 Nothing -> Left InvalidNumber
                 Just n -> Right (Append body (Just n))
 
-        confirmDelete arg = case number arg of
+        deleteEntry arg = case number arg of
             Nothing -> Left InvalidNumber
-            Just n -> Right (ConfirmDelete n)
+            Just n -> Right (Delete n)
 
         setTheme arg
             | T.null arg = Right (SetTheme Nothing)
