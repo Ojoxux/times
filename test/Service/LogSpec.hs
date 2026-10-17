@@ -179,3 +179,25 @@ spec = describe "Service.Log" $ do
         it "存在しない番号では False を返す" $ withTestPool $ \pool -> do
             erased <- Log.erase pool (toSqlKey 999)
             erased `shouldBe` False
+
+    describe "dayOf" $ do
+        -- /delete の戻り先。最新画面（recent 100件）から外れた行を消しても
+        -- 戻り先にその行が描かれることを確かめる。
+        it "最新の100件から外れた削除済みの行も含める" $ withTestPool $ \pool -> do
+            target <- seedLogEntryAt pool (Just "古い本文") Nothing (jstNoon 2026 10 1) False
+            mapM_
+                (\i -> seedLogEntryAt pool (Just "新しい本文") Nothing (addUTCTime (fromIntegral i) (jstNoon 2026 10 2)) False)
+                [1 .. 100 :: Int]
+            _ <- Log.erase pool target
+
+            latest <- Log.recent pool 100
+            map liId (flat latest) `shouldNotContain` [target]
+
+            found <- Log.dayOf pool target
+            fst <$> found `shouldBe` Just (fromGregorian 2026 10 1)
+            let items = maybe [] (flat . snd) found
+            map liDeleted (filter ((== target) . liId) items) `shouldBe` [True]
+
+        it "存在しない番号では Nothing を返す" $ withTestPool $ \pool -> do
+            found <- Log.dayOf pool (toSqlKey 999)
+            found `shouldSatisfy` isNothing
