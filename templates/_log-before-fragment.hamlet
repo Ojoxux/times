@@ -1,4 +1,4 @@
-^{logDaysWidget Nothing fetchedDays}
+^{logDaysWidget fetchedDays}
 $if showTrailingBoundary
   <div .day-change role=separator>
     --- #{formatDayChange currentOldestDay} ---
