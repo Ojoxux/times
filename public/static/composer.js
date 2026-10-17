@@ -151,7 +151,7 @@
     e.preventDefault();
   });
 
-  // 投稿や削除の直後は /#log-id の :target で対象を示す。
+  // 投稿の直後は /#log-id の :target で対象を示す。
   const target = document.querySelector(".log-line:target");
   if (target) {
     window.requestAnimationFrame(function () {

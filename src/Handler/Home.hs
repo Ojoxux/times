@@ -116,13 +116,13 @@ postHomeR = do
         Right (Delete n) -> do
             -- 確認は挟まない。消しすぎても書き直せば済むので、
             -- 確認画面へ移る手間のほうを重く見る。
-            -- 最新画面は直近 initialLimit 件しか描かないので、それより古い行を
-            -- 消すと戻り先に行が無く末尾へ送られる。古い行を消すことはまれなので
-            -- 受け入れる。
+            -- 戻り先は最新画面の末尾。消すのはたいてい直近の行で、入力欄の
+            -- 近くに見えている。消した行へ移すと、最新画面に描かれていない
+            -- 古い行で行き先を失う。
             let entryId = toSqlKey n
             erased <- liftIO (Log.erase pool entryId)
             if erased
-                then redirectToEntry entryId
+                then redirect HomeR
                 else renderToday raw (Just (missing entryId))
         Right (Append body Nothing) -> do
             entryId <- liftIO (Log.create pool body Nothing)
