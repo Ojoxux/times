@@ -130,12 +130,14 @@ postHomeR = do
             -- clearCreds は必ず例外でリダイレクトして抜けるため後続には
             -- 来ないが、型を Handler Html に合わせるため redirect を続ける。
             clearCreds True >> redirect HomeR
-        Right (ConfirmDelete n) -> do
+        Right (Delete n) -> do
+            -- 確認は挟まない。消しすぎても書き直せば済むので、
+            -- 確認画面へ移る手間のほうを重く見る。
             let entryId = toSqlKey n
-            found <- liftIO (Log.find pool entryId)
-            case found of
-                Nothing -> renderToday raw (Just (missing entryId))
-                Just _ -> redirect (DeleteR entryId)
+            erased <- liftIO (Log.erase pool entryId)
+            if erased
+                then redirectToEntry entryId
+                else renderToday raw (Just (missing entryId))
         Right (Append body Nothing) -> do
             entryId <- liftIO (Log.create pool body Nothing)
             redirectToEntry entryId
