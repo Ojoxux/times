@@ -62,7 +62,6 @@ import System.Log.FastLogger
 -- Import all relevant handler modules here.
 -- Don't forget to add new modules to your cabal file!
 import Handler.Common
-import Handler.Delete
 import Handler.Home
 
 -- This line actually creates our YesodDispatch instance. It is the second half

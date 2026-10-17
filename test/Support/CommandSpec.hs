@@ -82,7 +82,7 @@ spec = describe "Support.Command" $ do
 
     describe "削除" $ do
         it "番号を返す" $
-            parseInput "/delete 136" `shouldBe` Right (ConfirmDelete 136)
+            parseInput "/delete 136" `shouldBe` Right (Delete 136)
 
         it "数字でない番号を拒否する" $
             parseInput "/delete abc" `shouldBe` Left InvalidNumber
@@ -123,7 +123,7 @@ spec = describe "Support.Command" $ do
             parseInput "/136\r\n本文" `shouldBe` Right (Append "本文" (Just 136))
 
         it "CRLF の削除を解釈する" $
-            parseInput "/delete 136\r\n" `shouldBe` Right (ConfirmDelete 136)
+            parseInput "/delete 136\r\n" `shouldBe` Right (Delete 136)
 
         it "本文の CRLF を LF へそろえる" $
             parseInput "一行目\r\n二行目" `shouldBe` Right (Append "一行目\n二行目" Nothing)
