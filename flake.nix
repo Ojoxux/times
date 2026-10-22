@@ -4,11 +4,13 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    # Workers 版のビルド用。lock は workers-wai と同じコミットに揃える。
-    ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta";
+    # Workers 版のビルド用。wasm のツールチェーンは workers-hs のリリースが
+    # 固定したものに従う。タグは cabal.project.wasm と package.json に揃える。
+    workers-hs.url = "github:Ojoxux/workers-hs/v0.1.0";
+    ghc-wasm-meta.follows = "workers-hs/ghc-wasm-meta";
   };
 
-  outputs = { self, nixpkgs, flake-utils, ghc-wasm-meta }:
+  outputs = { self, nixpkgs, flake-utils, ghc-wasm-meta, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
