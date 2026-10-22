@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      workers-hs:
+        specifier: github:Ojoxux/workers-hs#v0.1.0&path:/runtime
+        version: https://codeload.github.com/Ojoxux/workers-hs/tar.gz/d6df4ac5a8964f4106eaa87494782d1128ad56d6#path:/runtime
     devDependencies:
       oxfmt:
         specifier: 0.65.0
@@ -754,6 +758,10 @@ packages:
     engines: {node: '>=16'}
     hasBin: true
 
+  workers-hs@https://codeload.github.com/Ojoxux/workers-hs/tar.gz/d6df4ac5a8964f4106eaa87494782d1128ad56d6#path:/runtime:
+    resolution: {gitHosted: true, path: /runtime, tarball: https://codeload.github.com/Ojoxux/workers-hs/tar.gz/d6df4ac5a8964f4106eaa87494782d1128ad56d6}
+    version: 0.1.0
+
   wrangler@4.129.1:
     resolution: {integrity: sha512-u1Q8dMAczlmj41K0xk5LkfcHHmbwq5xZRctlyrErVqpcoGsSIW07i74phv3B9xt6mTEO1dX3U5d9WVxR3GFRfA==}
     engines: {node: '>=22.0.0'}
@@ -1297,6 +1305,8 @@ snapshots:
       '@cloudflare/workerd-linux-64': 1.20260907.1
       '@cloudflare/workerd-linux-arm64': 1.20260907.1
       '@cloudflare/workerd-windows-64': 1.20260907.1
+
+  workers-hs@https://codeload.github.com/Ojoxux/workers-hs/tar.gz/d6df4ac5a8964f4106eaa87494782d1128ad56d6#path:/runtime: {}
 
   wrangler@4.129.1:
     dependencies:
