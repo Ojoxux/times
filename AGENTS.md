@@ -86,7 +86,7 @@ nix develop .#wasm --command pnpm install
 nix develop .#wasm --command just dev-worker   # http://localhost:8787
 ```
 
-- ビルドは wasm 用の devShell（GHC 9.12）と `cabal.project.wasm` で行う。workers-wai をコミット固定で取り込んでいる
+- ビルドは wasm 用の devShell（GHC 9.12）と `cabal.project.wasm` で行う。workers-hs はリリースのタグで取り込んでいる。タグは `cabal.project.wasm`（`import:`）、`package.json`（JS のランタイム）、`flake.nix`（wasm のツールチェーン）の 3 か所にあり、更新するときは揃えて変える
 - 設定と秘密は `.dev.vars`（gitignore 済み）。`SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`YESOD_APPROOT=http://localhost:8787`
 - DB はローカルの D1（`.wrangler/`）。表は `migrations/` から作る
 
