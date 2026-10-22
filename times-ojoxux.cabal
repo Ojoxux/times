@@ -156,7 +156,7 @@ executable times-ojoxux
   if flag(library-only)
     buildable: False
 
--- Workers 版。workers-wai は wasm 専用なので依存ごと arch で分ける。
+-- Workers 版。workers-hs は wasm 専用なので依存ごと arch で分ける。
 executable times-ojoxux-worker
   main-is: worker.hs
   hs-source-dirs:

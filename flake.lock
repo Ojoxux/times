@@ -39,7 +39,7 @@
     "ghc-wasm-meta": {
       "inputs": {
         "flake-utils": "flake-utils_2",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs_2"
       },
       "locked": {
         "lastModified": 1788797772,
@@ -57,22 +57,6 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1788645589,
-        "narHash": "sha256-efzwl1LfOTAneLY06gmqeYS4vroDR1utvBqstsdvZyQ=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "8b6d0ac8759bbc2499386ef5bcd7f11ee7f7ff52",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixpkgs-26.05-darwin",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_2": {
-      "locked": {
         "lastModified": 1786098110,
         "narHash": "sha256-shi1tjDhCGGd0kIgVPNY03V8NBWSTzhMSFDb7IqSoec=",
         "owner": "NixOS",
@@ -87,11 +71,31 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1788645589,
+        "narHash": "sha256-efzwl1LfOTAneLY06gmqeYS4vroDR1utvBqstsdvZyQ=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "8b6d0ac8759bbc2499386ef5bcd7f11ee7f7ff52",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-26.05-darwin",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "flake-utils": "flake-utils",
-        "ghc-wasm-meta": "ghc-wasm-meta",
-        "nixpkgs": "nixpkgs_2"
+        "ghc-wasm-meta": [
+          "workers-hs",
+          "ghc-wasm-meta"
+        ],
+        "nixpkgs": "nixpkgs",
+        "workers-hs": "workers-hs"
       }
     },
     "systems": {
@@ -121,6 +125,35 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "workers-hs": {
+      "inputs": {
+        "flake-utils": [
+          "workers-hs",
+          "ghc-wasm-meta",
+          "flake-utils"
+        ],
+        "ghc-wasm-meta": "ghc-wasm-meta",
+        "nixpkgs": [
+          "workers-hs",
+          "ghc-wasm-meta",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792633604,
+        "narHash": "sha256-6F6zIzuu3WvyBw2Y07JPtUJu120k7KP8nzM+1pNHFNM=",
+        "owner": "Ojoxux",
+        "repo": "workers-hs",
+        "rev": "d6df4ac5a8964f4106eaa87494782d1128ad56d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Ojoxux",
+        "ref": "v0.1.0",
+        "repo": "workers-hs",
         "type": "github"
       }
     }
