@@ -143,11 +143,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792633604,
-        "narHash": "sha256-6F6zIzuu3WvyBw2Y07JPtUJu120k7KP8nzM+1pNHFNM=",
+        "lastModified": 1792724278,
+        "narHash": "sha256-7ZcWHLiRZXzIEIsjTt8Cjy+sAM8hf/t1TxWYDCzUNro=",
         "owner": "Ojoxux",
         "repo": "workers-hs",
-        "rev": "d6df4ac5a8964f4106eaa87494782d1128ad56d6",
+        "rev": "777fa996d9b3a51122cd67fd6daceb0393e633aa",
         "type": "github"
       },
       "original": {
