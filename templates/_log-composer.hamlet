@@ -1,8 +1,9 @@
-<form .composer method=post action=@{HomeR}>
+<form .composer method=post action=@{HomeR} hx-post=@{HomeR} hx-target="#log-entries" hx-swap=beforeend hx-sync="this:drop" hx-disabled-elt="find button" hx-request="{&quot;timeout&quot;:30000}">
   ^{csrfField}
   <div .composer-row>
     <span .composer-prompt aria-hidden=true>&gt;
     <textarea .composer-input name=body rows=1 required aria-label="投稿本文">#{draft}
     <button type=submit .composer-submit>send
-  $maybe message <- composerError
-    <p .composer-error role=alert>#{message}
+  <div #composer-error role=alert>
+    $maybe message <- composerError
+      <p .composer-error>#{message}
