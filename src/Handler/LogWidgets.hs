@@ -10,6 +10,7 @@ module Handler.LogWidgets
     , logEntryWidget
     , logDaysWidget
     , logBeforeFragment
+    , logAppendFragment
     , needsTrailingBoundary
     , logDomId
     , entryIdText
@@ -26,7 +27,7 @@ import Database.Persist.Sql (fromSqlKey)
 import Import
 import Model.Log (LogDay (..), LogItem (..))
 import Support.PlainText (renderPlainText)
-import Support.Time (jst)
+import Support.Time (jst, jstDay)
 
 formatEntryId :: LogEntryId -> String
 formatEntryId entryId = "#" <> show (fromSqlKey entryId)
@@ -84,3 +85,10 @@ logBeforeFragment :: [LogDay] -> Day -> Widget
 logBeforeFragment fetchedDays currentOldestDay = $(widgetFile "_log-before-fragment")
     where
         showTrailingBoundary = needsTrailingBoundary fetchedDays currentOldestDay
+
+-- | POST / が返す新しい1行。表示済みの末尾と JST の日付が違えば境界を足す。
+logAppendFragment :: LogItem -> Maybe Text -> Widget
+logAppendFragment item previousDay = $(widgetFile "_log-append-fragment")
+    where
+        day = jstDay (liCreatedAt item)
+        showLeadingBoundary = maybe False (/= tshow day) previousDay

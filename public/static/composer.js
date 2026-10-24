@@ -12,6 +12,71 @@
     return form ? form.querySelector(".composer-input") : null;
   }
 
+  document.addEventListener("htmx:configRequest", function (e) {
+    if (!e.detail.elt.matches(".composer")) return;
+    const days = document.querySelectorAll("#log-entries .day-group");
+    const last = days[days.length - 1];
+    if (last) e.detail.parameters["last-day"] = last.dataset.day;
+  });
+
+  document.addEventListener("htmx:beforeRequest", function (e) {
+    if (!e.detail.elt.matches(".composer")) return;
+    inputFor(e.detail.elt).readOnly = true;
+    document.getElementById("composer-error").replaceChildren();
+  });
+
+  function showSendError() {
+    const error = document.getElementById("composer-error");
+    const message = document.createElement("p");
+    message.className = "composer-error";
+    message.textContent =
+      "送信を確認できませんでした。本文は残しています。再送する前に、別タブで投稿済みか確認してください。";
+    error.replaceChildren(message);
+  }
+
+  // 認可・CSRF 拒否や予期しない応答のページ全体をログへ差し込まない。
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    if (!e.detail.requestConfig.elt.matches(".composer")) return;
+    const xhr = e.detail.xhr;
+    if (
+      !xhr.getResponseHeader("X-Log-Id") &&
+      xhr.getResponseHeader("HX-Retarget") !== "#composer-error"
+    ) {
+      e.detail.shouldSwap = false;
+      showSendError();
+    }
+  });
+
+  document.addEventListener("htmx:afterRequest", function (e) {
+    if (!e.detail.elt.matches(".composer")) return;
+    const input = inputFor(e.detail.elt);
+    input.readOnly = false;
+    const id = e.detail.xhr.getResponseHeader("X-Log-Id");
+    if (!e.detail.successful || !id) return;
+    document.querySelector("#log-entries .empty")?.remove();
+    input.value = "";
+    input.focus({ preventScroll: true });
+    // htmx の履歴キャッシュには非公開の本文を保存しない。
+    history.replaceState(null, "", "#" + id);
+    document.getElementById(id).scrollIntoView({ block: "center" });
+  });
+
+  for (const event of ["htmx:sendError", "htmx:timeout", "htmx:responseError"]) {
+    document.addEventListener(event, function (e) {
+      if (e.detail.elt.matches(".composer")) showSendError();
+    });
+  }
+
+  const composer = document.querySelector(".timeline > .composer");
+  if (composer) {
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty(
+        "--composer-height",
+        composer.getBoundingClientRect().height + "px",
+      );
+    }).observe(composer);
+  }
+
   document.addEventListener("click", function (e) {
     // 選択範囲を記法で囲む。選択が無ければ記法だけ挿入してカーソルを中へ。
     const wrap = e.target.closest(".toolbar button[data-wrap]");
@@ -87,6 +152,7 @@
   // Cmd+Enter / Ctrl+Enter で送信
   document.addEventListener("keydown", function (e) {
     if (!(e.metaKey || e.ctrlKey) || e.key !== "Enter") return;
+    if (e.isComposing || e.keyCode === 229) return;
     const input = e.target.closest(".composer-input");
     if (!input) return;
     const form = input.closest(".composer");
