@@ -432,11 +432,29 @@ requireOwner :: Handler AuthResult
 requireOwner = do
     mUser <- maybeAuthId
     case mUser of
-        Nothing -> pure AuthenticationRequired
+        Nothing -> do
+            htmx <- isHtmxRequest
+            if htmx
+                then redirectForRequest (AuthR LoginR)
+                else pure AuthenticationRequired
         Just uid -> do
             pool <- getsYesod appConnPool
             ok <- liftIO (Allowlist.isOwner pool uid)
             pure (if ok then Authorized else Unauthorized "このアカウントにはアクセスできません")
+
+isHtmxRequest :: Handler Bool
+isHtmxRequest = (== Just "true") <$> lookupHeader "HX-Request"
+
+-- | XHR に通常のリダイレクトを返すと、遷移先のページ全体が差し込まれてしまう。
+redirectForRequest :: Route App -> Handler a
+redirectForRequest route = do
+    htmx <- isHtmxRequest
+    if htmx
+        then do
+            render <- getUrlRender
+            addHeader "HX-Redirect" (render route)
+            sendResponse ("" :: Text)
+        else redirect route
 
 -- | HSTS の有効期間。1年。
 hstsMinutes :: Int

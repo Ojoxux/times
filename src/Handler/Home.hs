@@ -9,7 +9,7 @@ module Handler.Home where
 
 import qualified Data.Text as T
 import Database.Persist.Sql (toSqlKey)
-import Handler.LogWidgets (entryIdText, formatEntryId, logBeforeFragment, logComposer, logDaysWidget, logDomId)
+import Handler.LogWidgets (entryIdText, formatEntryId, logAppendFragment, logBeforeFragment, logComposer, logDaysWidget, logDomId)
 import Import
 import Model.Log (LogDay, LogItem (..), oldestId)
 import qualified Service.Log as Log
@@ -85,9 +85,19 @@ timelinePage days draft composerError = do
 -- | 最新のログを、入力欄の状態を指定して描画する。
 renderToday :: Text -> Maybe Text -> Handler Html
 renderToday draft composerError = do
-    pool <- getsYesod appConnPool
-    days <- liftIO (Log.recent pool initialLimit)
-    timelinePage days draft composerError
+    htmx <- isHtmxRequest
+    if htmx
+        then do
+            addHeader "HX-Retarget" "#composer-error"
+            addHeader "HX-Reswap" "innerHTML"
+            withUrlRenderer
+                [hamlet|$maybe message <- composerError
+    <p .composer-error>#{message}
+|]
+        else do
+            pool <- getsYesod appConnPool
+            days <- liftIO (Log.recent pool initialLimit)
+            timelinePage days draft composerError
 
 {- | 入力欄の内容を解釈して実行する。
 
@@ -97,7 +107,7 @@ renderToday draft composerError = do
 postHomeR :: Handler Html
 postHomeR = do
     _ <- requireAuthId
-    raw <- runInputPost (ireq textField "body")
+    raw <- fromMaybe "" <$> lookupPostParam "body"
     pool <- getsYesod appConnPool
 
     case parseInput raw of
@@ -106,13 +116,11 @@ postHomeR = do
             current <- currentTheme
             let next = fromMaybe (toggleTheme current) mt
             setSession themeSessionKey (themeName next)
-            redirect HomeR
+            redirectForRequest HomeR
         Right Logout ->
             -- clearCreds はログインセッション（credsKey）だけを消す。
             -- テーマなど他のセッション値は残るので、失われるのはログインだけ。
-            -- clearCreds は必ず例外でリダイレクトして抜けるため後続には
-            -- 来ないが、型を Handler Html に合わせるため redirect を続ける。
-            clearCreds True >> redirect HomeR
+            clearCreds False >> redirectForRequest HomeR
         Right (Delete n) -> do
             -- 確認は挟まない。消しすぎても書き直せば済むので、
             -- 確認画面へ移る手間のほうを重く見る。
@@ -122,11 +130,11 @@ postHomeR = do
             let entryId = toSqlKey n
             erased <- liftIO (Log.erase pool entryId)
             if erased
-                then redirect HomeR
+                then redirectForRequest HomeR
                 else renderToday raw (Just (missing entryId))
         Right (Append body Nothing) -> do
             entryId <- liftIO (Log.create pool body Nothing)
-            redirectToEntry entryId
+            respondWithEntry entryId
         Right (Append body (Just n)) -> do
             let entryId = toSqlKey n
             found <- liftIO (Log.find pool entryId)
@@ -134,13 +142,26 @@ postHomeR = do
                 Nothing -> renderToday raw (Just (missing entryId))
                 Just _ -> do
                     createdId <- liftIO (Log.create pool body (Just entryId))
-                    redirectToEntry createdId
+                    respondWithEntry createdId
     where
         missing entryId = T.pack (formatEntryId entryId) <> " は存在しません"
 
         messageFor EmptyBody = "本文がありません"
         messageFor InvalidNumber = "番号は数字で指定する"
         messageFor InvalidTheme = "テーマは dark か light を指定する"
+
+respondWithEntry :: LogEntryId -> Handler Html
+respondWithEntry entryId = do
+    htmx <- isHtmxRequest
+    if htmx
+        then do
+            pool <- getsYesod appConnPool
+            item <- liftIO (Log.find pool entryId) >>= maybe notFound pure
+            previousDay <- lookupPostParam "last-day"
+            addHeader "X-Log-Id" (logDomId entryId)
+            pc <- widgetToPageContent (logAppendFragment item previousDay)
+            withUrlRenderer (pageBody pc)
+        else redirectToEntry entryId
 
 -- | 最新画面の作成した行へ移動する。fragment はサーバーへ送られない。
 redirectToEntry :: LogEntryId -> Handler Html
