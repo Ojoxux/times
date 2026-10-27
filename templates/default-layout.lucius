@@ -275,7 +275,7 @@ a:hover { color: var(--accent); }
    サイドバーを廃止したので1カラム。grid のままにすると、子が1つでも
    自動配置で最初の列に入るため、列を明示しないと幅が壊れる。 */
 .shell {
-    padding: .5rem 0 5rem;
+    padding: .5rem 0 max(5rem, calc(var(--composer-height, 0px) + .5rem));
 }
 
 .timeline {

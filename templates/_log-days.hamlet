@@ -1,5 +1,5 @@
 $forall (hasBoundary, day) <- withBoundary days
-  <div .day-group>
+  <div .day-group data-day=#{tshow (ldDay day)}>
     $if hasBoundary
       <div .day-change role=separator>
         --- Day changed #{formatDayChange (ldDay day)} ---
