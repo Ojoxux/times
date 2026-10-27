@@ -1,16 +1,17 @@
 <div .shell>
   <main .timeline>
-    $if null days
-      <p .empty>まだ投稿がありません。
-    $else
-      $maybe cursor <- oldestCursorText
-        <div .log-sentinel data-oldest-id=#{cursor}>
-      ^{logDaysWidget days}
+    <div #log-entries>
+      $if null days
+        <p .empty>まだ投稿がありません。
+      $else
+        $maybe cursor <- oldestCursorText
+          <div .log-sentinel data-oldest-id=#{cursor}>
+        ^{logDaysWidget days}
 
-    $# 発言ではない行なので、投稿の列には載せず Day changed と同じ形で出す。
-    $# 名前の列に載せると、本人が書いた投稿と見分けがつかなくなる。
-    $maybe message <- timelineMessage
-      <div .log-notice role=status>
-        --- #{message} ---
+      $# 発言ではない行なので、投稿の列には載せず Day changed と同じ形で出す。
+      $# 名前の列に載せると、本人が書いた投稿と見分けがつかなくなる。
+      $maybe message <- timelineMessage
+        <div .log-notice role=status>
+          --- #{message} ---
 
     ^{logComposer draft composerError}
