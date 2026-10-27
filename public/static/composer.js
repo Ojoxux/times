@@ -54,6 +54,8 @@
     const id = e.detail.xhr.getResponseHeader("X-Log-Id");
     if (!e.detail.successful || !id) return;
     document.querySelector("#log-entries .empty")?.remove();
+    // 再読み込みしていた頃と同じく、ログイン直後の通知は投稿したら消す。
+    document.querySelector("#log-entries .log-notice")?.remove();
     input.value = "";
     input.focus({ preventScroll: true });
     // htmx の履歴キャッシュには非公開の本文を保存しない。
