@@ -8,6 +8,15 @@ preview_urls = false
 [assets]
 directory = "public"
 
+# Workers Logs とトレースを残す（無料プランは 1 日 0.5 GB、7 日保持）。
+# GitHub OAuth のコールバックはクエリに code と state を持つので、URL から外す。
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.traces]
+enabled = true
+
 [[d1_databases]]
 binding = "DB"
 database_name = "times-ojoxux"
