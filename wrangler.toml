@@ -23,6 +23,11 @@ database_name = "times-ojoxux"
 database_id = "943b0ad6-de64-4867-8ceb-f5fa7a972830"
 migrations_dir = "migrations"
 
+# /ask が使う Workers AI。ローカルでも Cloudflare 側で動き、無料枠を使う。
+[ai]
+binding = "AI"
+remote = true
+
 [vars]
 YESOD_APPROOT = "https://times.ojoxux.com"
 # SESSION_KEY, GITHUB_OAUTH_CLIENT_ID, GITHUB_OAUTH_CLIENT_SECRET は secret。

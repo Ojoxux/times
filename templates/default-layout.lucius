@@ -582,6 +582,7 @@ button[type=submit]:hover { opacity: .85; }
 .log-number { color: var(--accent); }
 .log-time { color: var(--subtle); }
 .log-login { color: var(--fg); }
+.log-login.by-ai { color: var(--subtle); }
 .log-reference { color: var(--accent); }
 
 /* 参照先と本文の間だけは列間（.25em）では足りず、`-> #44` が本文に
@@ -678,6 +679,13 @@ button[type=submit]:hover { opacity: .85; }
 .composer button.composer-submit:hover {
     background: var(--muted-bg);
     opacity: 1;
+}
+
+/* 送信中。/ask は数秒以上かかるので、待っていることを見せる。 */
+.composer.htmx-request .composer-prompt { animation: composer-wait 1s ease-in-out infinite alternate; }
+
+@keyframes composer-wait {
+    to { opacity: .2; }
 }
 
 .timeline > .composer .composer-error {

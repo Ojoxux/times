@@ -2,8 +2,8 @@
 
 {- | 入力欄の一行目をコマンドとして解釈する。
 
-  コマンドは許可リストで、`/<番号>`、`/delete`、`/theme`、`/logout` の
-  4つだけ。それ以外の `/` 始まりは本文として扱う。
+  コマンドは許可リストで、`/<番号>`、`/delete`、`/theme`、`/logout`、
+  `/ask` の5つだけ。それ以外の `/` 始まりは本文として扱う。
   `/srv/...` のようなパスをそのまま書けるようにするため。
 
   一行目が `//` で始まり、`/` を1つ外すとコマンドの形に一致する場合だけ、
@@ -38,6 +38,8 @@ data Command
       SetTheme (Maybe Theme)
     | -- | ログアウトする
       Logout
+    | -- | AI に質問する
+      Ask Text
     deriving (Eq, Show)
 
 data CommandError
@@ -97,6 +99,7 @@ command raw = do
             | T.all isDigit token = Just (reference token (multiline argPart))
             | token == "delete" = Just (deleteEntry (T.strip argPart))
             | token == "theme" = Just (setTheme (T.strip argPart))
+            | token == "ask" = Just (askQuestion (multiline argPart))
             | token == "logout" = Just (Right Logout)
             | otherwise = Nothing
 
@@ -108,6 +111,10 @@ command raw = do
             | otherwise = case number token of
                 Nothing -> Left InvalidNumber
                 Just n -> Right (Append body (Just n))
+
+        askQuestion question
+            | T.null question = Left EmptyBody
+            | otherwise = Right (Ask question)
 
         deleteEntry arg = case number arg of
             Nothing -> Left InvalidNumber
