@@ -88,6 +88,7 @@ nix develop .#wasm --command just dev-worker   # http://localhost:8787
 
 - ビルドは wasm 用の devShell（GHC 9.12）と `cabal.project.wasm` で行う。workers-hs はリリースのタグで取り込んでいる。タグは `cabal.project.wasm`（`import:`）、`package.json`（JS のランタイム）、`flake.nix`（wasm のツールチェーン）の 3 か所にあり、更新するときは揃えて変える
 - 設定と秘密は `.dev.vars`（gitignore 済み）。`SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`YESOD_APPROOT=http://localhost:8787`
+- `/ask` は Workers AI の binding（`env.AI`）で呼ぶ。ローカルでも Cloudflare 側で動くので `wrangler login` が要り、無料枠（1 日 10,000 Neurons）を使う。ネイティブ版では使えない
 - DB はローカルの D1（`.wrangler/`）。表は `migrations/` から作る
 
 ## アーキテクチャ
@@ -120,8 +121,9 @@ Service は `ConnectionPool` を受け取り `IO` を返す。Yesod の `Handler
 
 - **同一性の根拠は GitHub の数値 ID (`githubId`)。** `login` は改名可能で、空いた旧 login を第三者が取得すると成りすませる
 - **本文の表示用 HTML を生成してよいのは `Support/PlainText.hs` のみ。** 通常文字列は必ずエスケープし、`http://` / `https://` だけをリンクにする
-- **`LogEntryId` は表示番号と `/#log-N` の番号になる。** 新規行は `Service.Log.create` だけから作る
-- **削除済み `LogEntry` に本文を残さない。** `body = Nothing`, `deleted = True` とする
+- **`LogEntryId` は表示番号と `/#log-N` の番号になる。** 新規行は `Service.Log` の `create` と `createAnswered` だけから作る
+- **削除済み `LogEntry` に本文を残さない。** `body = Nothing`, `deleted = True` とする。`/ask` の質問を消したら、参照している AI の回答も消す
+- **投稿を AI に渡すのは `/ask` を打ったときだけ。** 渡すのは直近の自分の投稿で、削除済みと AI の回答（`byAi`）は除く
 - **認可は `Foundation.hs` の `policyFor` に一元化する。** 既定拒否のホワイトリストで、網羅パターンマッチによりルート追加時にコンパイラが漏れを検出する
 - **設定は全て環境変数から読む。** セッション鍵をファイルに置かない（コンテナで再起動のたびに全員ログアウトする）
 

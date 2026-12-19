@@ -40,7 +40,23 @@ spec = describe "Support.Command" $ do
         it "前後の空白を除く" $
             parseInput "  書く  \n" `shouldBe` Right (Append "書く" Nothing)
 
+    describe "ask" $ do
+        it "質問を取り出す" $
+            parseInput "/ask 何してた？" `shouldBe` Right (Ask "何してた？")
+
+        it "二行目以降も質問に含める" $
+            parseInput "/ask\r\n一行目\r\n二行目" `shouldBe` Right (Ask "一行目\n二行目")
+
+        it "質問が無ければ本文なしにする" $
+            parseInput "/ask " `shouldBe` Left EmptyBody
+
+        it "続けて書いた語はコマンドにしない" $
+            parseInput "/asking" `shouldBe` Right (Append "/asking" Nothing)
+
     describe "エスケープ" $ do
+        it "ask もエスケープできる" $
+            parseInput "//ask 質問" `shouldBe` Right (Append "/ask 質問" Nothing)
+
         it "コマンドの形に一致するならスラッシュを1つ外す" $
             parseInput "//theme dark"
                 `shouldBe` Right (Append "/theme dark" Nothing)

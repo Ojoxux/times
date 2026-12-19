@@ -47,6 +47,7 @@ oneDay year month day =
                 , liReferenceId = Nothing
                 , liCreatedAt = UTCTime (fromGregorian year month day) 0
                 , liDeleted = False
+                , liByAi = False
                 }
             ]
         }
