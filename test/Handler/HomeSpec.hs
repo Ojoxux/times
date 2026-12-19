@@ -4,12 +4,14 @@
 
 module Handler.HomeSpec (spec) where
 
+import Data.Aeson (Value, object, (.=))
 import qualified Data.ByteString.Char8 as B8
 import Data.CaseInsensitive (CI)
 import qualified Data.Map.Strict as Map
 import qualified Data.Text.Encoding as TE
 import Database.Persist.Sql (toSqlKey)
 import Network.Wai.Test (simpleHeaders)
+import Service.Ask (RunModel)
 import Support.Time (jstDay)
 import TestImport
 import Yesod.Core (toPathPiece)
@@ -58,7 +60,7 @@ spec = withApp $ do
     describe "POST / の部分更新" $ do
         it "フォームのリクエスト設定を有効な JSON 属性として描画する" $ do
             loginAs True
-            bodyContains "hx-request=\"{&quot;timeout&quot;:30000}\""
+            bodyContains "hx-request=\"{&quot;timeout&quot;:90000}\""
 
         it "未ログインなら断片の代わりにログイン画面への遷移を返す" $ do
             get (AuthR LoginR)
@@ -187,6 +189,42 @@ spec = withApp $ do
                 logEntryBody saved `shouldBe` Nothing
                 logEntryDeleted saved `shouldBe` True
 
+        it "/ask は質問と回答の2行を返す" $ do
+            loginAs True
+            withModel (\_ _ -> pure (Right answerOutput))
+            submitLog True "/ask 質問" (Just "2000-01-01")
+            statusIs 200
+            assertHeader "X-Log-Id" "log-2"
+            htmlCount ".log-line" 2
+            htmlCount ".day-change" 1
+            htmlCount ".by-ai" 1
+            bodyContains "&lt;b&gt;回答&lt;/b&gt;"
+            assertLogCount 2
+
+        it "/ask が失敗したら何も残さず理由を返す" $ do
+            loginAs True
+            withModel (\_ _ -> pure (Left "枠を使い切った"))
+            submitLog True "/ask 質問" Nothing
+            assertHeader "HX-Retarget" "#composer-error"
+            bodyContains "枠を使い切った"
+            assertLogCount 0
+
+        it "AI の無い環境では /ask をエラーにする" $ do
+            loginAs True
+            submitLog True "/ask 質問" Nothing
+            assertHeader "HX-Retarget" "#composer-error"
+            assertLogCount 0
+
+        it "所有者でなければ AI を呼ばない" $ do
+            loginAs False
+            called <- newIORef False
+            withModel (\_ _ -> writeIORef called True >> pure (Right answerOutput))
+            get (AuthR LoginR)
+            submitLog True "/ask 質問" Nothing
+            statusIs 403
+            wasCalled <- readIORef called
+            liftIO $ wasCalled `shouldBe` False
+
         it "ログアウトは通常のリダイレクトを XHR に返さない" $ do
             loginAs True
             submitLog True "/logout" Nothing
@@ -213,6 +251,12 @@ loginAs owner = do
                 pure (initial, save)
         pure (app {appSessionBackend = backend}, id)
     get HomeR
+
+withModel :: RunModel -> YesodExample App ()
+withModel run = testModifySite $ \app -> pure (app {appRunModel = Just run}, id)
+
+answerOutput :: Value
+answerOutput = object ["choices" .= [object ["message" .= object ["content" .= ("<b>回答</b>" :: Text)]]]]
 
 submitLog :: Bool -> Text -> Maybe Text -> YesodExample App ()
 submitLog htmx body previousDay = request $ do

@@ -72,5 +72,5 @@ seedLogEntryAt ::
     IO LogEntryId
 seedLogEntryAt pool body referenceId createdAt deleted =
     runSqlPool
-        (insert $ LogEntry body referenceId createdAt deleted)
+        (insert $ LogEntry body referenceId createdAt deleted False)
         pool

@@ -60,4 +60,5 @@ at entryId year month day seconds =
         , liReferenceId = Nothing
         , liCreatedAt = UTCTime (fromGregorian year month day) seconds
         , liDeleted = False
+        , liByAi = False
         }

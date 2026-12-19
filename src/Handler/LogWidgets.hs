@@ -25,9 +25,9 @@ import qualified Data.List as List
 import Data.Time (utcToLocalTime)
 import Database.Persist.Sql (fromSqlKey)
 import Import
-import Model.Log (LogDay (..), LogItem (..))
+import Model.Log (LogDay (..), LogItem (..), groupByDay)
 import Support.PlainText (renderPlainText)
-import Support.Time (jst, jstDay)
+import Support.Time (jst)
 
 formatEntryId :: LogEntryId -> String
 formatEntryId entryId = "#" <> show (fromSqlKey entryId)
@@ -86,9 +86,11 @@ logBeforeFragment fetchedDays currentOldestDay = $(widgetFile "_log-before-fragm
     where
         showTrailingBoundary = needsTrailingBoundary fetchedDays currentOldestDay
 
--- | POST / が返す新しい1行。表示済みの末尾と JST の日付が違えば境界を足す。
-logAppendFragment :: LogItem -> Maybe Text -> Widget
-logAppendFragment item previousDay = $(widgetFile "_log-append-fragment")
+-- | POST / が返す新しい行。表示済みの末尾と JST の日付が違えば境界を足す。
+logAppendFragment :: [LogItem] -> Maybe Text -> Widget
+logAppendFragment items previousDay = $(widgetFile "_log-append-fragment")
     where
-        day = jstDay (liCreatedAt item)
-        showLeadingBoundary = maybe False (/= tshow day) previousDay
+        days = groupByDay items
+        -- 各日の直前に表示されている日。先頭だけは画面の末尾の日になる。
+        previousDays = previousDay : map (Just . tshow . ldDay) days
+        withLeadingBoundary = [(maybe False (/= tshow (ldDay day)) previous, day) | (previous, day) <- zip previousDays days]
