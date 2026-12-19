@@ -15,6 +15,7 @@ import Data.FileEmbed (embedStringFile)
 import Data.Kind (Type)
 import Import.NoFoundation
 import qualified Service.Allowlist as Allowlist
+import Service.Ask (RunModel)
 import Support.GitHubProfile (GitHubProfile (..), parseGitHubProfile)
 import Support.Theme (Theme, defaultTheme, parseTheme, themeName, themeSessionKey)
 
@@ -47,6 +48,8 @@ data App = App
     -- ^ Database connection pool.
     , appHttpManager :: Manager
     -- ^ 外向き HTTP（GitHub OAuth）に使う。実行環境ごとに用意する。
+    , appRunModel :: Maybe RunModel
+    -- ^ /ask が使う AI。Workers の binding でしか呼べないので、ネイティブ版では Nothing。
     , appLogger :: Logger
     , appSessionBackend :: SessionBackend
     -- ^ makeSessionBackend が返す。実行環境ごとに用意する。

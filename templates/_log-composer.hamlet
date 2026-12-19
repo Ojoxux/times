@@ -1,4 +1,4 @@
-<form .composer method=post action=@{HomeR} hx-post=@{HomeR} hx-target="#log-entries" hx-swap=beforeend hx-sync="this:drop" hx-disabled-elt="find button" hx-request="{&quot;timeout&quot;:30000}">
+<form .composer method=post action=@{HomeR} hx-post=@{HomeR} hx-target="#log-entries" hx-swap=beforeend hx-sync="this:drop" hx-disabled-elt="find button" hx-request="{&quot;timeout&quot;:90000}">
   ^{csrfField}
   <div .composer-row>
     <span .composer-prompt aria-hidden=true>&gt;

@@ -1,7 +1,10 @@
 <article .log-line id=#{logDomId (liId item)}>
   <span .log-number>#{formatEntryId (liId item)}
   <time .log-time datetime=#{formatIso (liCreatedAt item)}>#{formatJst (liCreatedAt item)}
-  <span .log-login>&lt;ojoxux&gt;
+  $if liByAi item
+    <span .log-login .by-ai>&lt;ai&gt;
+  $else
+    <span .log-login>&lt;ojoxux&gt;
   $maybe referenceId <- liReferenceId item
     <span .log-reference>#{formatReference referenceId}
   $nothing

@@ -1,5 +1,7 @@
-<div .day-group data-day=#{tshow day}>
-  $if showLeadingBoundary
-    <div .day-change role=separator>
-      --- Day changed #{formatDayChange day} ---
-  ^{logEntryWidget item}
+$forall (showLeadingBoundary, day) <- withLeadingBoundary
+  <div .day-group data-day=#{tshow (ldDay day)}>
+    $if showLeadingBoundary
+      <div .day-change role=separator>
+        --- Day changed #{formatDayChange (ldDay day)} ---
+    $forall item <- ldItems day
+      ^{logEntryWidget item}
