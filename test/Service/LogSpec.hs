@@ -150,6 +150,15 @@ spec = describe "Service.Log" $ do
             again <- Log.erase pool entryId
             again `shouldBe` True
 
+        it "質問を消すと AI の回答も消えるが、自分の返信は残る" $ withTestPool $ \pool -> do
+            (question, answer) <- Log.createAnswered pool "/ask 質問" "回答"
+            reply <- Log.create pool "返信" (Just question)
+
+            _ <- Log.erase pool question
+
+            bodies <- runSqlPool (mapM (fmap (logEntryBody =<<) . get) [question, answer, reply]) pool
+            bodies `shouldBe` [Nothing, Nothing, Just "返信"]
+
         it "存在しない番号では False を返す" $ withTestPool $ \pool -> do
             erased <- Log.erase pool (toSqlKey 999)
             erased `shouldBe` False

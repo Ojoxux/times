@@ -22,6 +22,7 @@ data LogItem = LogItem
     , liReferenceId :: Maybe LogEntryId
     , liCreatedAt :: UTCTime
     , liDeleted :: Bool
+    , liByAi :: Bool
     }
     deriving (Eq, Show)
 

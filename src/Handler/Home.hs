@@ -12,6 +12,7 @@ import Database.Persist.Sql (toSqlKey)
 import Handler.LogWidgets (entryIdText, formatEntryId, logAppendFragment, logBeforeFragment, logComposer, logDaysWidget, logDomId)
 import Import
 import Model.Log (LogDay, LogItem (..), oldestId)
+import qualified Service.Ask as Ask
 import qualified Service.Log as Log
 import Support.Command (Command (..), CommandError (..), parseInput)
 import Support.Theme (themeName, themeSessionKey, toggleTheme)
@@ -132,6 +133,15 @@ postHomeR = do
             if erased
                 then redirectForRequest HomeR
                 else renderToday raw (Just (missing entryId))
+        Right (Ask question) -> do
+            runModel <- getsYesod appRunModel
+            case runModel of
+                Nothing -> renderToday raw (Just "この環境では /ask を使えない")
+                Just run -> do
+                    result <- liftIO (Ask.ask run pool question)
+                    case result of
+                        Left reason -> renderToday raw (Just ("AI の回答を得られなかった: " <> reason))
+                        Right (questionId, answerId) -> respondWithEntries [questionId] answerId
         Right (Append body Nothing) -> do
             entryId <- liftIO (Log.create pool body Nothing)
             respondWithEntry entryId
@@ -151,15 +161,20 @@ postHomeR = do
         messageFor InvalidTheme = "テーマは dark か light を指定する"
 
 respondWithEntry :: LogEntryId -> Handler Html
-respondWithEntry entryId = do
+respondWithEntry = respondWithEntries []
+
+-- | 追加した行を番号順に返す。画面は最後の行へ移る。
+respondWithEntries :: [LogEntryId] -> LogEntryId -> Handler Html
+respondWithEntries earlier entryId = do
     htmx <- isHtmxRequest
     if htmx
         then do
             pool <- getsYesod appConnPool
-            item <- liftIO (Log.find pool entryId) >>= maybe notFound pure
+            items <- forM (earlier <> [entryId]) $ \i ->
+                liftIO (Log.find pool i) >>= maybe notFound pure
             previousDay <- lookupPostParam "last-day"
             addHeader "X-Log-Id" (logDomId entryId)
-            pc <- widgetToPageContent (logAppendFragment item previousDay)
+            pc <- widgetToPageContent (logAppendFragment items previousDay)
             withUrlRenderer (pageBody pc)
         else redirectToEntry entryId
 

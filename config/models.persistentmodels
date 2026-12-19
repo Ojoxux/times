@@ -24,4 +24,5 @@ LogEntry
     referenceId   LogEntryId Maybe
     createdAt     UTCTime
     deleted       Bool
+    byAi          Bool default=false
     deriving Show Eq
