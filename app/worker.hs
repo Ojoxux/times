@@ -5,6 +5,7 @@
 module Main (main) where
 
 import Application ()
+import qualified Cloudflare.Workers.AI as AI
 import qualified Cloudflare.Workers.D1 as D1
 import qualified Cloudflare.Workers.Env as Env
 import Database.Persist.D1 (createD1Pool)
@@ -25,6 +26,8 @@ main = runCloudflareWith $ \env -> do
     -- Worker の vars と secrets は環境変数として見える。
     settings <- loadYamlSettings [] [configSettingsYmlValue] useEnv
     pool <- D1.d1 env "DB" >>= createD1Pool
+    ai <- AI.ai env "AI"
+    let runModel model input = first AI.aiMessage <$> try (AI.run ai model input)
     manager <- newFetchManager
     logger <- newStdoutLoggerSet defaultBufSize >>= makeYesodLogger
     current <- Env.var env "SESSION_KEY"
@@ -40,6 +43,7 @@ main = runCloudflareWith $ \env -> do
                 , appStatic = assetsStatic
                 , appConnPool = pool
                 , appHttpManager = manager
+                , appRunModel = Just runModel
                 , appLogger = logger
                 , appSessionBackend = session
                 }

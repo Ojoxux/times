@@ -41,11 +41,13 @@ library
       Import.NoFoundation
       Model.Log
       Service.Allowlist
+      Service.Ask
       Service.Log
       Model.Schema
       Settings
       Settings.StaticFiles
       Settings.StaticFiles.Tracked
+      Support.AskPrompt
       Support.Command
       Support.GitHubProfile
       Support.PlainText
@@ -191,10 +193,12 @@ test-suite times-ojoxux-test
       ServiceTestSupport
       Service.AuthzSpec
       Service.AllowlistSpec
+      Service.AskSpec
       Service.LogSpec
       ServiceTestSupportSpec
       Model.LogSpec
       Model.SchemaSpec
+      Support.AskPromptSpec
       Support.CommandSpec
       Support.GitHubProfileSpec
       Support.PlainTextSpec
