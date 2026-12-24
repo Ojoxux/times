@@ -94,20 +94,22 @@ jobs:
         with:
           node-version: 24
 
-      # pnpm-lock.yaml で固定した wrangler を入れる
-      - name: Install wrangler
+      # pnpm-lock.yaml で固定した alchemy を入れる
+      - name: Install dependencies
         run: npx --yes pnpm@11.20.0 install --frozen-lockfile
 
-      - name: Apply D1 migrations and deploy
+      - name: Deploy to Cloudflare Workers
         id: deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SESSION_KEY: ${{ secrets.SESSION_KEY }}
+          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          GITHUB_OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
         run: |
           set -euo pipefail
-          node_modules/.bin/wrangler d1 migrations apply DB --remote
-          node_modules/.bin/wrangler deploy | tee deploy.log
-          VERSION=$(grep -oP '(?<=Current Version ID: )[0-9a-f-]+' deploy.log || true)
+          node_modules/.bin/alchemy deploy --stage prod --yes | tee deploy.log
+          VERSION=$(grep -oP "(?<=versionId: ')[0-9a-f-]+" deploy.log || true)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Report success

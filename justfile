@@ -120,7 +120,7 @@ dev-worker: build-worker
     wrangler d1 migrations apply DB --local
     wrangler dev
 
-# Workers 版をデプロイする（CI の deploy.yml と同じく、先に D1 のマイグレーションを適用する）
+# Workers 版をデプロイする（CI の deploy.yml と同じく alchemy deploy を使う）。
+# Worker の secret も上書きするので、ローカル用の .env ではなく本番の値を書いた .env.prod を読む
 deploy-worker: build-worker
-    wrangler d1 migrations apply DB --remote
-    wrangler deploy
+    pnpm exec alchemy deploy --stage prod --env-file .env.prod
