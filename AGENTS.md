@@ -170,14 +170,17 @@ https://times.ojoxux.com
 
 本番は Cloudflare Workers（2026-10-09 に VM から切り替えた）。静的ファイルは Static Assets、DB は D1。
 
-- main で Build & Test が通ると `release` の issue が立つ（`release.yml`）。**Close as completed** で閉じるとデプロイ（`deploy.yml`。新しい `migrations/` を D1 に適用してから `wrangler deploy`）、**Close as not planned** で見送る
-- GitHub の Secrets は `CF_API_TOKEN` と `CF_ACCOUNT_ID`（Workers: Editor、D1: Edit、Account Settings: Read のアカウントの API トークン）。緊急時は手元から `nix develop .#wasm --command just deploy-worker`
-- Worker の secret は `SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`（`wrangler secret put`）
+- **本番の構成（Worker、D1、binding、secret、カスタムドメイン、Observability）は `alchemy.run.ts` を正典にする。** `wrangler.toml` は `just dev-worker` 用で、本番には効かない。binding を足すときは両方に書く（`app/worker.hs` は起動時に全ての binding を引くので、1 つ欠けると全リクエストが 500 になる）
+- main で Build & Test が通ると `release` の issue が立つ（`release.yml`）。**Close as completed** で閉じるとデプロイ（`deploy.yml`。`alchemy deploy` が新しい `migrations/` の適用と Worker の更新をまとめて行う）、**Close as not planned** で見送る
+- GitHub の Secrets は `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`SESSION_KEY`、`OAUTH_CLIENT_ID`、`OAUTH_CLIENT_SECRET`（`GITHUB_` で始まる名前は GitHub が許さない）
+- `CLOUDFLARE_API_TOKEN` の権限: Account = Workers Scripts: Edit、D1: Edit、KV Storage: Edit、Secrets Store: Read + Edit、Account Settings: Read、Zone `ojoxux.com` = DNS: Edit、Zone: Read。Secrets Store は CI で state の認証トークンを読むのに要る（Read だけでは足りない）
+- Worker の secret は `SESSION_KEY`、`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`。**デプロイのたびに渡した値で上書きされる**ので、変えるときは GitHub の Secrets を変えてデプロイする
+- 緊急時は手元から `nix develop .#wasm --command just deploy-worker`。`.env.prod`（gitignore 済み）を読むので、上の 3 つの secret の本番の値を全部書いておく。欠けた項目は環境変数で補われ、`.env` のローカル用の値が本番に入りうる
 - 入り口は times.ojoxux.com のカスタムドメインだけ。workers.dev とプレビューの URL は止めてある
-- スキーマを変えたら `migrations/` に SQL を足す。デプロイのときに適用される
+- スキーマを変えたら `migrations/` に SQL を足す。デプロイのときに適用される。適用履歴は Alchemy の `__alchemy_migrations` 表にあるので、**`wrangler d1 migrations apply DB --remote` は使わない**
 - バックアップは D1 の Time Travel（無料プランで 7 日、有料で 30 日）。旧 Post を含む切り替え前のデータは R2 の `archive/final-20261008.sqlite3.gz`
 
-**このファイルに秘密情報を書かない。** 秘密は Workers の secret と、手元の `.env` / `.dev.vars`（gitignore 済み）にだけ置く。
+**このファイルに秘密情報を書かない。** 秘密は Workers の secret、GitHub の Secrets、手元の `.env` / `.env.prod` / `.dev.vars`（gitignore 済み）にだけ置く。
 
 以前は Oracle Cloud の VM 上の Docker で動かしていた（2026-10 にやめた）。
 
