@@ -44,7 +44,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          CREATED_AT=$(TZ='Asia/Tokyo' date '+%Y-%m-%dT%H:%M:%S%:z')
+          CREATED_AT=$(TZ='Asia/Tokyo' date '+%Y-%m-%dT%H:%M:%S')
 
           # 更新対象: 今開いている release issue(無ければ新規作成)
           OPEN_ISSUE=$(gh issue list \
