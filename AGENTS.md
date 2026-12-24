@@ -166,7 +166,11 @@ nix develop --command just check 2>&1 | tail -20
 
 ## デプロイ
 
-デプロイの詳細は `docs/deploy-workers.md`（非公開）にある。
+本番は Cloudflare Workers。静的ファイルは Static Assets、DB は D1。
+
+- **本番の構成（Worker、D1、binding、secret、カスタムドメイン、Observability）は `alchemy.run.ts` を正典にする。** `wrangler.toml` は `just dev-worker` 用で、本番には効かない。binding を足すときは両方に書く（`app/worker.hs` は起動時に全ての binding を引くので、1 つ欠けると全リクエストが 500 になる）
+- スキーマを変えたら `migrations/` に SQL を足す。デプロイのときに適用される
+- デプロイの手順、secret、権限、バックアップの詳細は `docs/deploy-workers.md`（非公開）にある
 
 ## ドキュメント
 
