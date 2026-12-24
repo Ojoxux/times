@@ -12,18 +12,9 @@ export default Alchemy.Stack(
 		state: Cloudflare.state(),
 	},
 	Effect.gen(function* () {
-		yield* Cloudflare.Access.Organization("ZeroTrust", {
-			authDomain: "times-ojoxux.cloudflareaccess.com",
-			name: "times-ojoxux",
-		});
-
-		const github = yield* Cloudflare.Access.IdentityProvider("GitHub", {
-			type: "github",
+		const github = Cloudflare.Access.IdentityProvider.lookup({
 			name: "GitHub",
-			config: {
-				clientId: yield* Config.String("ACCESS_GITHUB_CLIENT_ID"),
-				clientSecret: yield* Config.Redacted("ACCESS_GITHUB_CLIENT_SECRET"),
-			},
+			type: "github",
 		});
 
 		const db = yield* Cloudflare.D1.Database("Db", {
