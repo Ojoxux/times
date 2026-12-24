@@ -12,11 +12,18 @@ export default Alchemy.Stack(
 		state: Cloudflare.state(),
 	},
 	Effect.gen(function* () {
-		const allowEmail = yield* Config.String("ACCESS_ALLOW_EMAIL");
-
 		yield* Cloudflare.Access.Organization("ZeroTrust", {
 			authDomain: "times-ojoxux.cloudflareaccess.com",
 			name: "times-ojoxux",
+		});
+
+		const github = yield* Cloudflare.Access.IdentityProvider("GitHub", {
+			type: "github",
+			name: "GitHub",
+			config: {
+				clientId: yield* Config.String("ACCESS_GITHUB_CLIENT_ID"),
+				clientSecret: yield* Config.Redacted("ACCESS_GITHUB_CLIENT_SECRET"),
+			},
 		});
 
 		const db = yield* Cloudflare.D1.Database("Db", {
@@ -36,10 +43,12 @@ export default Alchemy.Stack(
 				policies: [
 					{
 						decision: "allow",
-						include: [{ email: allowEmail }],
+						include: [{ email: "ojoxux@gmail.com" }],
 						sessionDuration: "24h",
 					},
 				],
+				allowedIdps: [github.identityProviderId],
+				autoRedirectToIdentity: true,
 				sessionDuration: "24h",
 				previews: false,
 			},

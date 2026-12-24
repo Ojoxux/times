@@ -106,7 +106,8 @@ jobs:
           SESSION_KEY: ${{ secrets.SESSION_KEY }}
           GITHUB_OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
           GITHUB_OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
-          ACCESS_ALLOW_EMAIL: ${{ secrets.ACCESS_ALLOW_EMAIL }}
+          ACCESS_GITHUB_CLIENT_ID: ${{ secrets.ACCESS_GITHUB_CLIENT_ID }}
+          ACCESS_GITHUB_CLIENT_SECRET: ${{ secrets.ACCESS_GITHUB_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           node_modules/.bin/alchemy deploy --stage prod --yes | tee deploy.log
