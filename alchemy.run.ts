@@ -12,6 +12,11 @@ export default Alchemy.Stack(
 		state: Cloudflare.state(),
 	},
 	Effect.gen(function* () {
+		const github = Cloudflare.Access.IdentityProvider.lookup({
+			name: "GitHub",
+			type: "github",
+		});
+
 		const db = yield* Cloudflare.D1.Database("Db", {
 			name: "times-ojoxux",
 			migrations: "./migrations",
@@ -24,6 +29,20 @@ export default Alchemy.Stack(
 			compatibility: { date: "2026-09-01" },
 			domain: "times.ojoxux.com",
 			workersDev: false,
+			access: {
+				name: "times-ojoxux",
+				policies: [
+					{
+						decision: "allow",
+						include: [{ email: "ojoxux@gmail.com" }],
+						sessionDuration: "24h",
+					},
+				],
+				allowedIdps: [github.identityProviderId],
+				autoRedirectToIdentity: true,
+				sessionDuration: "24h",
+				previews: false,
+			},
 			env: {
 				DB: db,
 				AI: Cloudflare.Workers.AI(),
