@@ -36,3 +36,6 @@ node_modules/
 worker/generated/
 .wrangler/
 .dev.vars
+
+.alchemy
+.env.prod
