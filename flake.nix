@@ -6,7 +6,7 @@
     flake-utils.url = "github:numtide/flake-utils";
     # Workers 版のビルド用。wasm のツールチェーンは workers-hs のリリースが
     # 固定したものに従う。タグは cabal.project.wasm と package.json に揃える。
-    workers-hs.url = "github:Ojoxux/workers-hs/v0.1.3";
+    workers-hs.url = "github:Ojoxux/workers-hs/v0.1.16";
     ghc-wasm-meta.follows = "workers-hs/ghc-wasm-meta";
   };
 
